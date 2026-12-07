@@ -17,6 +17,7 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 `/` · `features/home/`.
 - Encabezado simétrico: logo PIXELVAULT + botón Conectar, con un contador de solicitudes pendientes (`home-connect-badge`).
 - Centro: el prisma con halo de 36 píxeles en órbita (ambiental). Tocar el prisma abre tres pétalos: imagen, audio, video. Solo imagen está disponible; los otros dicen "Pronto".
+- **Abrir y cerrar** es una sola animación continua (~0,76 s), reversible a mitad de camino sin saltos: el prisma toma aire y separa su diagonal de luz escalón por escalón, el halo se enciende con una onda que baja desde arriba, los secretos en órbita entran al prisma en espiral, los tres pétalos salen del centro uno tras otro, en curva y con una estela de píxeles, y se asientan con un leve rebote; los textos de abajo se cruzan con un fundido. Cada pétalo se puede tocar desde que va a mitad de su camino (nunca mientras se cierra).
 - Hasta 4 secretos sin abrir orbitan en las diagonales; tocar uno lo revela.
 - Abajo: Revelar y Bóveda.
 - **CA:** prisma → pétalo imagen abre `/hide/image`; Revelar abre `/inbox`; Bóveda abre `/vault`; Conectar abre `/connect`. Los secretos en órbita dicen "Tuyo" o "Nuevo".

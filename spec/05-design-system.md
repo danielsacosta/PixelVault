@@ -74,6 +74,7 @@ Se mueve al ritmo del dato: continuo, en orden y sin cortes.
    - Mientras el motor trabaja, un bucle suave (`working`) sigue moviéndose; al terminar, un pulso cierra (`done`). Al soltar, frena suave y no retrocede.
 5. **Mantener para actuar** (`HoldDriver`): acelera al mantener, frena suave al soltar, **nunca retrocede**.
 6. **Tacto:** vibración corta por fase, clic seco al abrir (⏳).
+6b. **Transiciones de estado** (como abrir el prisma): un solo `AnimationController` de 0 a 1 maneja todo, con fases solapadas (`segment`); se puede revertir en cualquier momento y cada elemento vuelve desde donde estaba.
 7. **Modo prueba:** `--dart-define=PV_FAST_MOTION=true` acelera 8× y apaga los bucles ambientales para que los frames se asienten en E2E.
 
 ## Sin mascota
