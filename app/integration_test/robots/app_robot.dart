@@ -50,6 +50,8 @@ class AppRobot {
   Future<void> hideImage(String message, {String? password, String hint = ''}) async {
     await tap(PvKeys.prism);
     await tap(PvKeys.petal('image'));
+    await tap(PvKeys.hidePick);
+    await waitForText('Te quedan');
     await type(PvKeys.hideMessage, message);
     await tap(PvKeys.hideNext);
     if (password != null) {
@@ -77,5 +79,15 @@ class AppRobot {
   /// Visible texts, one line: a cheap "screenshot" for failure output.
   String _screen() => find.byType(Text).evaluate().map((e) => (e.widget as Text).data).whereType<String>().take(20).join(' | ');
 
-  void seesText(String text) => expect(find.text(text), findsOneWidget);
+  void seesText(String text, {int times = 1}) => expect(find.text(text), findsNWidgets(times));
+
+  /// Waits until some visible text starts with [prefix].
+  Future<void> waitForText(String prefix, {Duration timeout = const Duration(seconds: 20)}) async {
+    final end = DateTime.now().add(timeout);
+    final finder = find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith(prefix));
+    while (finder.evaluate().isEmpty) {
+      if (DateTime.now().isAfter(end)) fail('timeout waiting for "$prefix" · screen: ${_screen()}');
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
 }

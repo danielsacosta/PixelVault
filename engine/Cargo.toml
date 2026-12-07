@@ -16,7 +16,7 @@ crc32fast = "1"
 rand = "0.8"
 zeroize = "1"
 reed-solomon = "0.2"
-image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 
 [profile.release]
 lto = true

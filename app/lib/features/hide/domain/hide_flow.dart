@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../engine/engine_gateway.dart';
 
 /// The three gestures of "Esconder" plus the result.
@@ -25,7 +27,8 @@ const lockOptions = [
 class HideState {
   const HideState({
     required this.format,
-    required this.capacity,
+    this.capacity,
+    this.preview,
     this.step = HideStep.message,
     this.message = '',
     this.lockIndex = 0,
@@ -34,10 +37,18 @@ class HideState {
     this.busy = false,
     this.error,
     this.resultId,
+    this.result,
+    this.survival,
+    this.notice,
   });
 
   final MediaFormat format;
-  final int capacity;
+
+  /// Message bytes the chosen photo can carry; null until a photo is chosen.
+  final int? capacity;
+
+  /// PNG of the prepared cover, to show what will be sealed.
+  final Uint8List? preview;
   final HideStep step;
   final String message;
   final int lockIndex;
@@ -47,11 +58,21 @@ class HideState {
   final String? error;
   final String? resultId;
 
+  /// The sealed file (PNG), once sealed.
+  final Uint8List? result;
+
+  /// Measured survival per channel; null while it is being measured.
+  final List<ChannelSurvival>? survival;
+
+  /// Short confirmation after an action (saved).
+  final String? notice;
+
   LockOption get lock => lockOptions[lockIndex];
-  int get remaining => capacity - message.length;
+  bool get hasPhoto => capacity != null;
+  int get remaining => (capacity ?? 0) - message.length;
 
   bool get canAdvance => switch (step) {
-    HideStep.message => message.trim().isNotEmpty && remaining >= 0,
+    HideStep.message => hasPhoto && message.trim().isNotEmpty && remaining >= 0,
     HideStep.lock => lock.available && (lock.type != LockType.password || password.isNotEmpty),
     HideStep.seal || HideStep.done => false,
   };
@@ -59,6 +80,8 @@ class HideState {
   LockChoice get lockChoice => lock.type == LockType.password ? PasswordLock(password: password, hint: hint) : const OpenLock();
 
   HideState copyWith({
+    int? capacity,
+    Uint8List? preview,
     HideStep? step,
     String? message,
     int? lockIndex,
@@ -68,9 +91,13 @@ class HideState {
     String? error,
     bool clearError = false,
     String? resultId,
+    Uint8List? result,
+    List<ChannelSurvival>? survival,
+    String? notice,
   }) => HideState(
     format: format,
-    capacity: capacity,
+    capacity: capacity ?? this.capacity,
+    preview: preview ?? this.preview,
     step: step ?? this.step,
     message: message ?? this.message,
     lockIndex: lockIndex ?? this.lockIndex,
@@ -79,6 +106,9 @@ class HideState {
     busy: busy ?? this.busy,
     error: clearError ? null : (error ?? this.error),
     resultId: resultId ?? this.resultId,
+    result: result ?? this.result,
+    survival: survival ?? this.survival,
+    notice: notice ?? this.notice,
   );
 
   HideState next() {

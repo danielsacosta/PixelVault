@@ -9,7 +9,7 @@ PixelVault es una app móvil (Android e iOS) que **esconde mensajes cifrados den
 1. **Sin servidor.** Esconder, cifrar y revelar ocurre en el dispositivo. No hay backend, telemetría ni cuentas.
 2. **Nada sale sin cifrar.** Salvo el candado *Libre*, el mensaje va siempre cifrado con criptografía estándar (AES-256-GCM, Argon2id).
 3. **Verificable.** El formato es abierto ([03-engine](03-engine.md)) y el código es abierto.
-4. **Límites honestos.** La app dice cuánto cabe y qué sobrevive antes de sellar. No promete autodestrucción: una copia del archivo siempre puede existir.
+4. **Límites honestos.** La app dice cuánto cabe antes de sellar y, antes de compartir, qué sobrevive en cada app (medido, no supuesto). No promete autodestrucción: una copia del archivo siempre puede existir.
 5. **La animación es la explicación.** Cada revelación muestra fases reales (escanear, extraer, reparar, descifrar) con contadores reales. Sirve igual a la persona curiosa y a la técnica.
 6. **Simple primero.** Todo cabe alrededor del prisma. Sin pestañas, sin formularios: esconder es escribir, girar el candado y mantener.
 7. **Sin gamificación vacía.** Sin puntos, niveles, rachas ni insignias. Lo que engancha es el secreto.

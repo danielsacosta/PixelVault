@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/back_square.dart';
 import '../../../core/design/widgets/hold_button.dart';
+import '../../../core/design/widgets/icon_square.dart';
 import '../../../core/design/widgets/info_sheet.dart';
 import '../../../core/design/widgets/pixel_box.dart';
+import '../../../core/design/widgets/pixel_icon.dart';
 import '../../../core/design/widgets/pv_button.dart';
 import '../../../core/design/widgets/pv_scaffold.dart';
 import '../../../core/mascot/vix_sprite.dart';
@@ -36,9 +38,23 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
     super.dispose();
   }
 
+  Future<void> _delete() async {
+    final ok = await showConfirmSheet(
+      context,
+      title: '¿Borrar este secreto?',
+      body: 'Se borra de tu celular. Las copias que ya compartiste siguen existiendo.',
+      confirm: 'Borrar',
+      confirmKey: PvKeys.revealDeleteConfirm,
+    );
+    if (ok) await ref.read(revealControllerProvider(widget.itemId).notifier).delete();
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = revealControllerProvider(widget.itemId);
+    ref.listen(provider.select((s) => s.status), (_, status) {
+      if (status == RevealStatus.deleted && context.canPop()) context.pop();
+    });
     final s = ref.watch(provider);
     final item = s.item;
     final ready = s.status == RevealStatus.ready;
@@ -56,6 +72,12 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
             children: [
               BackSquare(onPressed: () => context.pop()),
               const Spacer(),
+              if (item != null && s.status != RevealStatus.deleted) ...[
+                IconSquare(key: PvKeys.revealShare, icon: PixelIcons.share, label: 'Compartir', onPressed: () => ref.read(provider.notifier).share()),
+                const SizedBox(width: PvSpace.s),
+                IconSquare(key: PvKeys.revealDelete, icon: PixelIcons.trash, label: 'Borrar', onPressed: _delete),
+                const SizedBox(width: PvSpace.s),
+              ],
               if (format != null)
                 InfoButton(title: 'Cómo funciona', items: [for (var i = 0; i < 4; i++) InfoItem(revealLabels(format)[i], revealCaptions(format)[i])]),
             ],
@@ -64,7 +86,7 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
           if (s.status == RevealStatus.failed)
             Expanded(child: _Failure(message: s.error ?? 'No se pudo abrir.'))
           else if (frame != null) ...[
-            Text(item!.from == 'Tú' ? 'Tu secreto' : 'De ${item.from}', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+            Text(item!.mine ? 'Tu secreto' : 'Te llegó un secreto', style: PvType.label.copyWith(color: PvColors.inkMuted)),
             const SizedBox(height: PvSpace.xs),
             Text(done ? 'Revelado' : frame.labels[frame.step.clamp(0, 3)], style: PvType.title),
             const SizedBox(height: PvSpace.l),

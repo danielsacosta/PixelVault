@@ -44,7 +44,9 @@ Escala: **28 · 24 · 20 · 17 · 15 · 14** (`display`, `title`, `heading`, `bo
 | `PvButton` | Botón primario/secundario, 60/52 px de alto, etiqueta en una línea |
 | `HoldButton` | Mantener para actuar; expone progreso continuo |
 | `BackSquare` | Volver |
+| `IconSquare` | Acción secundaria de 44×44 con un ícono (compartir, borrar) |
 | `InfoButton` + `showInfoSheet` | El "!" y su hoja inferior |
+| `showConfirmSheet` | Confirmar algo que no se puede deshacer (borrar) |
 | `PixelIcon` | Ícono 8×8 |
 | `PvScaffold` | Fondo con retícula + área segura |
 

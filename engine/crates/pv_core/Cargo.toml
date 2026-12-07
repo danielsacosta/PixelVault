@@ -9,10 +9,9 @@ rust-version.workspace = true
 aes-gcm.workspace = true
 argon2.workspace = true
 crc32fast.workspace = true
+image.workspace = true
 rand.workspace = true
 reed-solomon.workspace = true
 thiserror.workspace = true
 zeroize.workspace = true
 
-[dev-dependencies]
-image.workspace = true

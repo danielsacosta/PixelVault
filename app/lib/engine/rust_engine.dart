@@ -37,6 +37,46 @@ class RustEngine implements EngineGateway {
     return RevealData(message: r.message, hint: r.hint, lock: mapLock(r.lock), bitsRead: r.bitsRead, bytesCorrected: r.bytesCorrected);
   });
 
+  @override
+  Future<PvImage> prepareCover(Uint8List file) => _guard(() async => _image(await rust.prepareCover(file: file)));
+
+  @override
+  Future<PvImage> decodeImage(Uint8List file) => _guard(() async => _image(await rust.decodeImage(file: file)));
+
+  @override
+  Future<Uint8List> encodePng(PvImage image) =>
+      _guard(() async => Uint8List.fromList(await rust.encodePng(width: image.width, height: image.height, rgba: image.rgba)));
+
+  @override
+  Future<List<ChannelSurvival>> survival(PvImage sealed) => _guard(() async {
+    final report = await rust.survival(width: sealed.width, height: sealed.height, rgba: sealed.rgba);
+    return [for (final r in report) ChannelSurvival(mapChannel(r.channel), mapVerdict(r.verdict))];
+  });
+
+  @override
+  Uint8List vaultNewKey() => Uint8List.fromList(rust.vaultNewKey());
+
+  @override
+  Future<Uint8List> vaultSeal(Uint8List key, Uint8List plain) => _guard(() async => Uint8List.fromList(await rust.vaultSeal(key: key, plain: plain)));
+
+  @override
+  Future<Uint8List> vaultOpen(Uint8List key, Uint8List blob) => _guard(() async => Uint8List.fromList(await rust.vaultOpen(key: key, blob: blob)));
+
+  static PvImage _image(rust.ImageData d) => PvImage(width: d.width, height: d.height, rgba: Uint8List.fromList(d.rgba));
+
+  static ShareChannel mapChannel(rust.ShareChannel c) => switch (c) {
+    rust.ShareChannel.whatsApp => ShareChannel.whatsApp,
+    rust.ShareChannel.telegram => ShareChannel.telegram,
+    rust.ShareChannel.instagram => ShareChannel.instagram,
+    rust.ShareChannel.direct => ShareChannel.direct,
+  };
+
+  static ShareVerdict mapVerdict(rust.ShareVerdict v) => switch (v) {
+    rust.ShareVerdict.survives => ShareVerdict.survives,
+    rust.ShareVerdict.resized => ShareVerdict.resized,
+    rust.ShareVerdict.compressed => ShareVerdict.compressed,
+  };
+
   static LockType mapLock(rust.FoundLock l) => switch (l) {
     rust.FoundLock.open => LockType.open,
     rust.FoundLock.password => LockType.password,
@@ -53,6 +93,7 @@ class RustEngine implements EngineGateway {
     rust.EngineError_CapacityExceeded(:final needed, :final available) => EngineFailure(EngineFailureKind.capacityExceeded, '$needed/$available'),
     rust.EngineError_Unsupported(:final feature) => EngineFailure(EngineFailureKind.unsupported, feature),
     rust.EngineError_InvalidInput(:final reason) => EngineFailure(EngineFailureKind.invalidInput, reason),
+    rust.EngineError_UnreadableMedia() => const EngineFailure(EngineFailureKind.unreadable),
   };
 
   static Future<T> _guard<T>(Future<T> Function() body) async {

@@ -1,38 +1,93 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pixelvault/data/demo_cover.dart';
 import 'package:pixelvault/data/settings_repository.dart';
+import 'package:pixelvault/data/storage.dart';
 import 'package:pixelvault/data/vault_repository.dart';
 import 'package:pixelvault/engine/engine_gateway.dart';
 
-import '../helpers/harness.dart';
+Uint8List bytes(List<int> b) => Uint8List.fromList(b);
 
 void main() {
-  test('vault adds newest first, finds and marks opened', () {
-    final c = ProviderContainer();
+  late MemoryStorage storage;
+  late ProviderContainer c;
+
+  setUp(() {
+    storage = MemoryStorage();
+    c = ProviderContainer(overrides: [storageProvider.overrideWithValue(storage)]);
     addTearDown(c.dispose);
+  });
+
+  test('vault adds newest first, stores files and the index', () async {
     final v = c.read(vaultProvider.notifier);
-    final a = v.add(format: MediaFormat.image, lock: LockType.open, from: 'Tú', image: tinyImage());
-    final b = v.add(format: MediaFormat.audio, lock: LockType.password, from: 'Ana', image: tinyImage());
+    final a = await v.add(format: MediaFormat.image, lock: LockType.open, mine: true, file: bytes([1, 2]));
+    final b = await v.add(format: MediaFormat.image, lock: LockType.password, mine: false, file: bytes([3]));
     expect(c.read(vaultProvider).map((i) => i.id), [b.id, a.id]);
+    expect(a.id, isNot(b.id));
+    expect(await v.fileOf(a.id), [1, 2]);
+    expect((await storage.readIndex()).map((i) => i.id), [b.id, a.id]);
     expect(v.byId('nope'), isNull);
-    v.markOpened(a.id);
+    expect(v.byFile(bytes([3]))?.id, b.id);
+    expect(v.byFile(bytes([9])), isNull);
+  });
+
+  test('marking opened and removing are persisted', () async {
+    final v = c.read(vaultProvider.notifier);
+    final a = await v.add(format: MediaFormat.image, lock: LockType.open, mine: true, file: bytes([1]));
+    await v.markOpened(a.id);
+    await v.markOpened(a.id); // already opened: no extra write
+    await v.markOpened('nope');
     expect(v.byId(a.id)!.opened, isTrue);
-    expect(v.byId(b.id)!.opened, isFalse);
+    expect((await storage.readIndex()).single.opened, isTrue);
+    await v.remove(a.id);
+    await v.flush();
+    expect(c.read(vaultProvider), isEmpty);
+    expect(await storage.readIndex(), isEmpty);
+    expect(await v.fileOf(a.id), isNull);
   });
 
-  test('settings complete onboarding', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
+  test('the vault starts from the seed loaded at start-up', () {
+    final item = VaultItem(id: 'x', format: MediaFormat.image, lock: LockType.open, mine: false, createdAt: DateTime(2026));
+    final seeded = ProviderContainer(
+      overrides: [
+        vaultSeedProvider.overrideWithValue([item]),
+      ],
+    );
+    addTearDown(seeded.dispose);
+    expect(seeded.read(vaultProvider).single.id, 'x');
+  });
+
+  test('items survive JSON', () {
+    final item = VaultItem(
+      id: 'v1',
+      format: MediaFormat.image,
+      lock: LockType.password,
+      mine: true,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(1234),
+      fingerprint: 42,
+      opened: true,
+    );
+    final back = VaultItem.fromJson(item.toJson());
+    expect(
+      (back.id, back.format, back.lock, back.mine, back.createdAt, back.fingerprint, back.opened),
+      ('v1', MediaFormat.image, LockType.password, true, DateTime.fromMillisecondsSinceEpoch(1234), 42, true),
+    );
+    final minimal = VaultItem.fromJson({'id': 'a', 'format': 'image', 'lock': 'open', 'mine': false, 'created': 0});
+    expect((minimal.fingerprint, minimal.opened), (0, false));
+  });
+
+  test('fingerprint tells files apart', () {
+    expect(fingerprintOf(bytes([1, 2, 3])), fingerprintOf(bytes([1, 2, 3])));
+    expect(fingerprintOf(bytes([1, 2, 3])), isNot(fingerprintOf(bytes([3, 2, 1]))));
+    expect(fingerprintOf(bytes([])), isNot(fingerprintOf(bytes([0]))));
+  });
+
+  test('settings complete onboarding and persist it', () async {
     expect(c.read(settingsProvider).onboardingDone, isFalse);
-    c.read(settingsProvider.notifier).completeOnboarding();
+    await c.read(settingsProvider.notifier).completeOnboarding();
     expect(c.read(settingsProvider).onboardingDone, isTrue);
-  });
-
-  test('demo cover is deterministic and well-formed', () {
-    final a = demoCover(seed: 1), b = demoCover(seed: 1), c = demoCover(seed: 2);
-    expect(a.rgba.length, a.width * a.height * 4);
-    expect(a.rgba, b.rgba);
-    expect(a.rgba, isNot(c.rgba));
+    expect((await storage.readSettings()).onboardingDone, isTrue);
+    expect(Settings.fromJson(const {}).onboardingDone, isFalse);
   });
 }

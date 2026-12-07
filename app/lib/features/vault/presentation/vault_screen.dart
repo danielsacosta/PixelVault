@@ -121,7 +121,7 @@ class _Tile extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          Text(item.from == 'Tú' ? 'Tuyo' : 'De ${item.from}', style: PvType.label),
+          Text(item.mine ? 'Tuyo' : 'Recibido', style: PvType.label),
           Text(item.opened ? 'Abierto' : 'Sin abrir', style: PvType.caption.copyWith(color: PvColors.inkMuted)),
         ],
       ),

@@ -36,7 +36,7 @@ flowchart TB
 │   │   │   ├── mascot/         sprite de la mascota
 │   │   │   └── testing/        PvKeys: keys estables para E2E
 │   │   ├── engine/             EngineGateway + RustEngine + FakeEngine + provider
-│   │   ├── data/               Repositorios (bóveda, ajustes) y portadas demo
+│   │   ├── data/               Bóveda, ajustes, almacenamiento cifrado, llavero y MediaPort
 │   │   ├── features/<f>/       Una carpeta por funcionalidad
 │   │   │   ├── domain/         Estado inmutable y reglas puras
 │   │   │   ├── application/    Notifier que conecta dominio, motor y datos
@@ -80,7 +80,8 @@ flowchart TB
 | Una operación nueva del motor | Función en `pv_core::api` con tests → envoltura en `pv_bridge::api` → `flutter_rust_bridge_codegen generate` → método en `EngineGateway`, `RustEngine` y `FakeEngine` |
 | Un portador nuevo (audio, video) | Módulo en `pv_core/src/media/` que implemente `capacity/embed/extract` sobre bits; el resto del pipeline no cambia |
 | Un candado nuevo | Variante en `LockKind`/`LockSpec`, lógica en `pv_core`, opción en `lockOptions` con `available: true` |
-| Persistencia | Implementación nueva del repositorio en `data/` con la misma API (ver [08-roadmap](08-roadmap.md) M2) |
+| Persistencia | Otra implementación de `VaultStorage` en `data/` ([04-app § Persistencia](04-app.md#persistencia)) |
+| Acceso a archivos del teléfono | Método nuevo en `MediaPort`, en `DeviceMediaPort` y en `MemoryMediaPort` |
 
 ## Regenerar el puente
 ```bash

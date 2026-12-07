@@ -1,26 +1,27 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import '../engine/engine_gateway.dart';
+import 'package:pixelvault/engine/engine_gateway.dart';
 
-/// Procedural pixel-art "photo" used as cover until the media picker lands
-/// (spec/08-roadmap.md, M2). Deterministic for tests.
-PvImage demoCover({int width = 640, int height = 480, int seed = 1}) {
+/// A procedural, photo-like landscape (sky, sun, hills, noise). Deterministic,
+/// so E2E runs are reproducible. Big enough to exercise cover resizing.
+PvImage landscape({int width = 1600, int height = 1200, int seed = 1}) {
   final px = Uint8List(width * height * 4);
   var s = seed * 7919 + 13;
   for (var y = 0; y < height; y++) {
+    final fy = y / height;
     for (var x = 0; x < width; x++) {
       s = (s * 1103515245 + 12345) & 0x7fffffff;
       final n = (s >> 16) % 18;
-      final fx = x / width, fy = y / height;
+      final fx = x / width;
       final horizon = 0.55 + 0.08 * math.sin(fx * 9 + seed);
       int r, g, b;
       if (fy < horizon) {
         r = (56 + 40 * fy + n).round();
         g = (52 + 34 * fy + n).round();
         b = (74 + 50 * fy + n).round();
-        final sun = math.sqrt(math.pow(fx - 0.72, 2) + math.pow(fy - 0.25, 2));
-        if (sun < 0.07) {
+        final dx = fx - 0.72, dy = fy - 0.25;
+        if (dx * dx + dy * dy < 0.0049) {
           r = 201 - n;
           g = 194 - n;
           b = 176 - n;

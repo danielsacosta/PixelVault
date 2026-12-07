@@ -35,6 +35,12 @@ abstract final class PvKeys {
   static const sealHold = Key('seal-hold');
   static const sealed = Key('sealed');
   static const sealedHome = Key('sealed-home');
+  static const sealedShare = Key('sealed-share');
+  static const sealedSave = Key('sealed-save');
+  static const sealedVault = Key('sealed-vault');
+  static const sealedNotice = Key('sealed-notice');
+  static Key survival(String channel) => Key('survival-$channel');
+  static const hidePick = Key('hide-pick');
 
   // reveal
   static const reveal = Key('reveal');
@@ -44,6 +50,14 @@ abstract final class PvKeys {
   static const revealMessage = Key('reveal-message');
   static const revealError = Key('reveal-error');
   static const revealReplay = Key('reveal-replay');
+  static const revealShare = Key('reveal-share');
+  static const revealDelete = Key('reveal-delete');
+  static const revealDeleteConfirm = Key('reveal-delete-confirm');
+
+  // inbox (reveal from a file)
+  static const inbox = Key('inbox');
+  static const inboxError = Key('inbox-error');
+  static const inboxRetry = Key('inbox-retry');
 
   // vault
   static const vault = Key('vault');

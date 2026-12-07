@@ -5,6 +5,7 @@
 //! in `spec/02-engine.md` and return [`Error::Unsupported`](crate::Error) for now.
 
 pub mod audio;
+pub mod codec;
 pub mod dct;
 pub mod image;
 pub mod video;

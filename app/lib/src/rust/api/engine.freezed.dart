@@ -56,7 +56,7 @@ extension EngineErrorPatterns on EngineError {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult Function( EngineError_NotFound value)?  notFound,TResult Function( EngineError_Corrupted value)?  corrupted,TResult Function( EngineError_WrongKey value)?  wrongKey,TResult Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult Function( EngineError_Unsupported value)?  unsupported,TResult Function( EngineError_InvalidInput value)?  invalidInput,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult Function( EngineError_NotFound value)?  notFound,TResult Function( EngineError_Corrupted value)?  corrupted,TResult Function( EngineError_WrongKey value)?  wrongKey,TResult Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult Function( EngineError_Unsupported value)?  unsupported,TResult Function( EngineError_InvalidInput value)?  invalidInput,TResult Function( EngineError_UnreadableMedia value)?  unreadableMedia,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded() when capacityExceeded != null:
@@ -66,7 +66,8 @@ return corrupted(_that);case EngineError_WrongKey() when wrongKey != null:
 return wrongKey(_that);case EngineError_UnsupportedVersion() when unsupportedVersion != null:
 return unsupportedVersion(_that);case EngineError_Unsupported() when unsupported != null:
 return unsupported(_that);case EngineError_InvalidInput() when invalidInput != null:
-return invalidInput(_that);case _:
+return invalidInput(_that);case EngineError_UnreadableMedia() when unreadableMedia != null:
+return unreadableMedia(_that);case _:
   return orElse();
 
 }
@@ -84,7 +85,7 @@ return invalidInput(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EngineError_CapacityExceeded value)  capacityExceeded,required TResult Function( EngineError_NotFound value)  notFound,required TResult Function( EngineError_Corrupted value)  corrupted,required TResult Function( EngineError_WrongKey value)  wrongKey,required TResult Function( EngineError_UnsupportedVersion value)  unsupportedVersion,required TResult Function( EngineError_Unsupported value)  unsupported,required TResult Function( EngineError_InvalidInput value)  invalidInput,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EngineError_CapacityExceeded value)  capacityExceeded,required TResult Function( EngineError_NotFound value)  notFound,required TResult Function( EngineError_Corrupted value)  corrupted,required TResult Function( EngineError_WrongKey value)  wrongKey,required TResult Function( EngineError_UnsupportedVersion value)  unsupportedVersion,required TResult Function( EngineError_Unsupported value)  unsupported,required TResult Function( EngineError_InvalidInput value)  invalidInput,required TResult Function( EngineError_UnreadableMedia value)  unreadableMedia,}){
 final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded():
@@ -94,7 +95,8 @@ return corrupted(_that);case EngineError_WrongKey():
 return wrongKey(_that);case EngineError_UnsupportedVersion():
 return unsupportedVersion(_that);case EngineError_Unsupported():
 return unsupported(_that);case EngineError_InvalidInput():
-return invalidInput(_that);}
+return invalidInput(_that);case EngineError_UnreadableMedia():
+return unreadableMedia(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -108,7 +110,7 @@ return invalidInput(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult? Function( EngineError_NotFound value)?  notFound,TResult? Function( EngineError_Corrupted value)?  corrupted,TResult? Function( EngineError_WrongKey value)?  wrongKey,TResult? Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult? Function( EngineError_Unsupported value)?  unsupported,TResult? Function( EngineError_InvalidInput value)?  invalidInput,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult? Function( EngineError_NotFound value)?  notFound,TResult? Function( EngineError_Corrupted value)?  corrupted,TResult? Function( EngineError_WrongKey value)?  wrongKey,TResult? Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult? Function( EngineError_Unsupported value)?  unsupported,TResult? Function( EngineError_InvalidInput value)?  invalidInput,TResult? Function( EngineError_UnreadableMedia value)?  unreadableMedia,}){
 final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded() when capacityExceeded != null:
@@ -118,7 +120,8 @@ return corrupted(_that);case EngineError_WrongKey() when wrongKey != null:
 return wrongKey(_that);case EngineError_UnsupportedVersion() when unsupportedVersion != null:
 return unsupportedVersion(_that);case EngineError_Unsupported() when unsupported != null:
 return unsupported(_that);case EngineError_InvalidInput() when invalidInput != null:
-return invalidInput(_that);case _:
+return invalidInput(_that);case EngineError_UnreadableMedia() when unreadableMedia != null:
+return unreadableMedia(_that);case _:
   return null;
 
 }
@@ -135,7 +138,7 @@ return invalidInput(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int needed,  int available)?  capacityExceeded,TResult Function()?  notFound,TResult Function()?  corrupted,TResult Function()?  wrongKey,TResult Function( int version)?  unsupportedVersion,TResult Function( String feature)?  unsupported,TResult Function( String reason)?  invalidInput,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int needed,  int available)?  capacityExceeded,TResult Function()?  notFound,TResult Function()?  corrupted,TResult Function()?  wrongKey,TResult Function( int version)?  unsupportedVersion,TResult Function( String feature)?  unsupported,TResult Function( String reason)?  invalidInput,TResult Function()?  unreadableMedia,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded() when capacityExceeded != null:
 return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound() when notFound != null:
@@ -144,7 +147,8 @@ return corrupted();case EngineError_WrongKey() when wrongKey != null:
 return wrongKey();case EngineError_UnsupportedVersion() when unsupportedVersion != null:
 return unsupportedVersion(_that.version);case EngineError_Unsupported() when unsupported != null:
 return unsupported(_that.feature);case EngineError_InvalidInput() when invalidInput != null:
-return invalidInput(_that.reason);case _:
+return invalidInput(_that.reason);case EngineError_UnreadableMedia() when unreadableMedia != null:
+return unreadableMedia();case _:
   return orElse();
 
 }
@@ -162,7 +166,7 @@ return invalidInput(_that.reason);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int needed,  int available)  capacityExceeded,required TResult Function()  notFound,required TResult Function()  corrupted,required TResult Function()  wrongKey,required TResult Function( int version)  unsupportedVersion,required TResult Function( String feature)  unsupported,required TResult Function( String reason)  invalidInput,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int needed,  int available)  capacityExceeded,required TResult Function()  notFound,required TResult Function()  corrupted,required TResult Function()  wrongKey,required TResult Function( int version)  unsupportedVersion,required TResult Function( String feature)  unsupported,required TResult Function( String reason)  invalidInput,required TResult Function()  unreadableMedia,}) {final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded():
 return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound():
@@ -171,7 +175,8 @@ return corrupted();case EngineError_WrongKey():
 return wrongKey();case EngineError_UnsupportedVersion():
 return unsupportedVersion(_that.version);case EngineError_Unsupported():
 return unsupported(_that.feature);case EngineError_InvalidInput():
-return invalidInput(_that.reason);}
+return invalidInput(_that.reason);case EngineError_UnreadableMedia():
+return unreadableMedia();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -185,7 +190,7 @@ return invalidInput(_that.reason);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int needed,  int available)?  capacityExceeded,TResult? Function()?  notFound,TResult? Function()?  corrupted,TResult? Function()?  wrongKey,TResult? Function( int version)?  unsupportedVersion,TResult? Function( String feature)?  unsupported,TResult? Function( String reason)?  invalidInput,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int needed,  int available)?  capacityExceeded,TResult? Function()?  notFound,TResult? Function()?  corrupted,TResult? Function()?  wrongKey,TResult? Function( int version)?  unsupportedVersion,TResult? Function( String feature)?  unsupported,TResult? Function( String reason)?  invalidInput,TResult? Function()?  unreadableMedia,}) {final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded() when capacityExceeded != null:
 return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound() when notFound != null:
@@ -194,7 +199,8 @@ return corrupted();case EngineError_WrongKey() when wrongKey != null:
 return wrongKey();case EngineError_UnsupportedVersion() when unsupportedVersion != null:
 return unsupportedVersion(_that.version);case EngineError_Unsupported() when unsupported != null:
 return unsupported(_that.feature);case EngineError_InvalidInput() when invalidInput != null:
-return invalidInput(_that.reason);case _:
+return invalidInput(_that.reason);case EngineError_UnreadableMedia() when unreadableMedia != null:
+return unreadableMedia();case _:
   return null;
 
 }
@@ -571,6 +577,38 @@ as String,
 
 
 }
+
+/// @nodoc
+
+
+class EngineError_UnreadableMedia extends EngineError {
+  const EngineError_UnreadableMedia(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_UnreadableMedia);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'EngineError.unreadableMedia()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 mixin _$SealLock {

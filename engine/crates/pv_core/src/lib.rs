@@ -22,8 +22,13 @@ pub mod frame;
 pub mod lock;
 pub mod media;
 pub mod shamir;
+pub mod survival;
+pub mod vault;
 
-pub use api::{capacity_image, reveal_image, seal_image, RevealOutput, RevealReport};
+pub use api::{
+    capacity_image, decode_image, encode_png, prepare_cover, reveal_image, seal_image, survival, RevealOutput,
+    RevealReport,
+};
 pub use error::{Error, Result};
 pub use lock::{LockKind, LockSpec};
 pub use media::RgbaImage;

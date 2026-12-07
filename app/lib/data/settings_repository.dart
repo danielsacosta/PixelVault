@@ -1,10 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// App-level flags. In memory for now; persisted in M2 behind the same API.
+import 'storage.dart';
+
+/// App-level flags, persisted through [VaultStorage].
 class Settings {
   const Settings({this.onboardingDone = false});
 
   final bool onboardingDone;
+
+  Map<String, Object> toJson() => {'onboardingDone': onboardingDone};
+
+  static Settings fromJson(Map<String, dynamic> j) => Settings(onboardingDone: j['onboardingDone'] as bool? ?? false);
 }
 
 class SettingsNotifier extends Notifier<Settings> {
@@ -15,7 +21,10 @@ class SettingsNotifier extends Notifier<Settings> {
   @override
   Settings build() => _initial;
 
-  void completeOnboarding() => state = const Settings(onboardingDone: true);
+  Future<void> completeOnboarding() {
+    state = const Settings(onboardingDone: true);
+    return ref.read(storageProvider).writeSettings(state);
+  }
 }
 
 final settingsProvider = NotifierProvider<SettingsNotifier, Settings>(SettingsNotifier.new);

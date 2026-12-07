@@ -53,7 +53,7 @@ tool/     check.sh · coverage.sh · e2e.sh
 
 ## Empezar
 
-**Requisitos:** Flutter 3.50+, Rust estable (`rustup`). Para los E2E en Linux: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev`.
+**Requisitos:** Flutter 3.50+, Rust estable (`rustup`). Para los E2E en Linux: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev`.
 
 ```bash
 git clone https://github.com/danielsacosta/pixelvault && cd pixelvault/app
@@ -73,7 +73,8 @@ tool/e2e.sh full            # E2E con el motor real en un escritorio virtual (Xv
 | | |
 |---|---|
 | ✅ | Imagen de punta a punta: esconder y revelar con candado Libre o Clave, bóveda, bienvenida |
-| ⏳ | Galería y compartir · bóveda persistente · conexiones y "Solo para" · audio · video · Tiempo · Partes |
+| ✅ | Tus fotos reales, compartir y guardar, "qué sobrevive" medido por app, recibir archivos de otras apps, bóveda cifrada en el celular |
+| ⏳ | Conexiones y "Solo para" · audio · video · Tiempo · Partes |
 
 Hoja de ruta completa en [`spec/08-roadmap.md`](spec/08-roadmap.md).
 

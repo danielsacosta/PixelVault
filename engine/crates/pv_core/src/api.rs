@@ -5,7 +5,8 @@ use crate::crypto::{self, KdfParams};
 use crate::error::{Error, Result};
 use crate::frame;
 use crate::lock::{LockKind, LockSpec};
-use crate::media::{image, RgbaImage};
+use crate::media::{codec, image, RgbaImage};
+use crate::survival::{self, Channel, Verdict};
 
 /// What happened while revealing; drives the reveal animation with real data.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,6 +90,33 @@ fn read(img: &RgbaImage) -> Result<(Container, RevealReport)> {
     Ok((container, report))
 }
 
+/// Decodes a photo the user picked and prepares it as a cover: EXIF
+/// orientation applied, long side at most [`codec::COVER_MAX_SIDE`], whole
+/// 8×8 blocks, opaque.
+pub fn prepare_cover(file: &[u8]) -> Result<RgbaImage> {
+    codec::fit(codec::decode(file)?, codec::COVER_MAX_SIDE)
+}
+
+/// Decodes a received file into its exact pixels (no resizing), for reveal.
+pub fn decode_image(file: &[u8]) -> Result<RgbaImage> {
+    codec::decode(file)
+}
+
+/// Encodes a sealed image as PNG, the lossless file that is shared and stored.
+pub fn encode_png(img: &RgbaImage) -> Result<Vec<u8>> {
+    codec::encode_png(img)
+}
+
+/// Whether the message in `sealed` survives each channel, measured by
+/// simulating the channel and reading the frame back (no key needed).
+pub fn survival(sealed: &RgbaImage) -> Result<Vec<(Channel, Verdict)>> {
+    read(sealed)?;
+    survival::PROFILES
+        .iter()
+        .map(|p| Ok((p.channel, survival::simulate(sealed, p, |img| read(img).is_ok())?)))
+        .collect()
+}
+
 /// Reads lock kind and hint so the UI can ask for the right key.
 pub fn inspect_image(img: &RgbaImage) -> Result<Inspection> {
     let (c, _) = read(img)?;
@@ -166,6 +194,41 @@ mod tests {
     #[test]
     fn empty_message_rejected() {
         assert!(seal_image(&sample(320, 240), "", &LockSpec::Open).is_err());
+    }
+
+    #[test]
+    fn prepared_cover_seals_and_survives_png() {
+        let photo = sample(1600, 1200);
+        let file = codec::encode_jpeg(&photo, 92).unwrap();
+        let cover = prepare_cover(&file).unwrap();
+        assert_eq!((cover.width, cover.height), (1280, 960));
+        let sealed = seal_image(&cover, MSG, &LockSpec::Open).unwrap();
+        let png = encode_png(&sealed).unwrap();
+        assert_eq!(reveal_image(&decode_image(&png).unwrap(), None).unwrap().message, MSG);
+    }
+
+    #[test]
+    fn unreadable_files_are_reported() {
+        assert_eq!(prepare_cover(b"nope"), Err(Error::UnreadableMedia));
+        assert_eq!(decode_image(b"nope"), Err(Error::UnreadableMedia));
+    }
+
+    #[test]
+    fn survival_is_measured_per_channel() {
+        let cover = prepare_cover(&codec::encode_png(&sample(1280, 960)).unwrap()).unwrap();
+        let sealed = seal_image(&cover, MSG, &LockSpec::Open).unwrap();
+        let report = survival(&sealed).unwrap();
+        let verdict = |c| report.iter().find(|(ch, _)| *ch == c).map(|(_, v)| *v).unwrap();
+        assert_eq!(report.len(), 4);
+        assert_eq!(verdict(Channel::WhatsApp), Verdict::Survives);
+        assert_eq!(verdict(Channel::Telegram), Verdict::Survives);
+        assert_eq!(verdict(Channel::Instagram), Verdict::Resized);
+        assert_eq!(verdict(Channel::Direct), Verdict::Survives);
+    }
+
+    #[test]
+    fn survival_needs_a_secret() {
+        assert_eq!(survival(&sample(320, 240)).unwrap_err(), Error::NotFound);
     }
 
     #[test]

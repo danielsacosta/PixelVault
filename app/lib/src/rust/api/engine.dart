@@ -10,74 +10,93 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'engine.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `image`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`
 
 /// Maximum message bytes (open lock) for an image of this size.
-int capacityImage({required int width, required int height}) => RustLib
-    .instance
-    .api
-    .crateApiEngineCapacityImage(width: width, height: height);
+int capacityImage({required int width, required int height}) => RustLib.instance.api.crateApiEngineCapacityImage(width: width, height: height);
 
 /// Hides `message` in the image and returns the new RGBA pixels.
-Future<Uint8List> sealImage({
-  required int width,
-  required int height,
-  required List<int> rgba,
-  required String message,
-  required SealLock lock,
-}) => RustLib.instance.api.crateApiEngineSealImage(
-  width: width,
-  height: height,
-  rgba: rgba,
-  message: message,
-  lock: lock,
-);
+Future<Uint8List> sealImage({required int width, required int height, required List<int> rgba, required String message, required SealLock lock}) =>
+    RustLib.instance.api.crateApiEngineSealImage(width: width, height: height, rgba: rgba, message: message, lock: lock);
 
 /// Reads lock kind and hint without opening the message.
-Future<InspectResult> inspectImage({
-  required int width,
-  required int height,
-  required List<int> rgba,
-}) => RustLib.instance.api.crateApiEngineInspectImage(
-  width: width,
-  height: height,
-  rgba: rgba,
-);
+Future<InspectResult> inspectImage({required int width, required int height, required List<int> rgba}) =>
+    RustLib.instance.api.crateApiEngineInspectImage(width: width, height: height, rgba: rgba);
 
 /// Finds and opens the hidden message.
-Future<RevealResult> revealImage({
-  required int width,
-  required int height,
-  required List<int> rgba,
-  String? password,
-}) => RustLib.instance.api.crateApiEngineRevealImage(
-  width: width,
-  height: height,
-  rgba: rgba,
-  password: password,
-);
+Future<RevealResult> revealImage({required int width, required int height, required List<int> rgba, String? password}) =>
+    RustLib.instance.api.crateApiEngineRevealImage(width: width, height: height, rgba: rgba, password: password);
+
+/// Decodes a picked photo and prepares it as a cover (oriented, ≤ 1280 px, whole 8×8 blocks).
+Future<ImageData> prepareCover({required List<int> file}) => RustLib.instance.api.crateApiEnginePrepareCover(file: file);
+
+/// Decodes a received file into its exact pixels.
+Future<ImageData> decodeImage({required List<int> file}) => RustLib.instance.api.crateApiEngineDecodeImage(file: file);
+
+/// Encodes pixels as a lossless PNG file.
+Future<Uint8List> encodePng({required int width, required int height, required List<int> rgba}) =>
+    RustLib.instance.api.crateApiEngineEncodePng(width: width, height: height, rgba: rgba);
+
+/// Measures whether the hidden message survives each sharing channel.
+Future<List<ChannelSurvival>> survival({required int width, required int height, required List<int> rgba}) =>
+    RustLib.instance.api.crateApiEngineSurvival(width: width, height: height, rgba: rgba);
+
+/// A fresh random 32-byte vault key, to be kept in the platform keystore.
+Uint8List vaultNewKey() => RustLib.instance.api.crateApiEngineVaultNewKey();
+
+/// Encrypts bytes for the on-device vault.
+Future<Uint8List> vaultSeal({required List<int> key, required List<int> plain}) => RustLib.instance.api.crateApiEngineVaultSeal(key: key, plain: plain);
+
+/// Decrypts a vault blob.
+Future<Uint8List> vaultOpen({required List<int> key, required List<int> blob}) => RustLib.instance.api.crateApiEngineVaultOpen(key: key, blob: blob);
+
+/// Measured survival of a sealed image on one channel.
+class ChannelSurvival {
+  final ShareChannel channel;
+  final ShareVerdict verdict;
+
+  const ChannelSurvival({required this.channel, required this.verdict});
+
+  @override
+  int get hashCode => channel.hashCode ^ verdict.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is ChannelSurvival && runtimeType == other.runtimeType && channel == other.channel && verdict == other.verdict;
+}
 
 @freezed
 sealed class EngineError with _$EngineError implements FrbException {
   const EngineError._();
 
-  const factory EngineError.capacityExceeded({
-    required int needed,
-    required int available,
-  }) = EngineError_CapacityExceeded;
+  const factory EngineError.capacityExceeded({required int needed, required int available}) = EngineError_CapacityExceeded;
   const factory EngineError.notFound() = EngineError_NotFound;
   const factory EngineError.corrupted() = EngineError_Corrupted;
   const factory EngineError.wrongKey() = EngineError_WrongKey;
-  const factory EngineError.unsupportedVersion({required int version}) =
-      EngineError_UnsupportedVersion;
-  const factory EngineError.unsupported({required String feature}) =
-      EngineError_Unsupported;
-  const factory EngineError.invalidInput({required String reason}) =
-      EngineError_InvalidInput;
+  const factory EngineError.unsupportedVersion({required int version}) = EngineError_UnsupportedVersion;
+  const factory EngineError.unsupported({required String feature}) = EngineError_Unsupported;
+  const factory EngineError.invalidInput({required String reason}) = EngineError_InvalidInput;
+  const factory EngineError.unreadableMedia() = EngineError_UnreadableMedia;
 }
 
 /// Lock found in a hidden message.
 enum FoundLock { open, password, recipient, timeLock, shares }
+
+/// Decoded pixels of a file: RGBA8, row-major.
+class ImageData {
+  final int width;
+  final int height;
+  final Uint8List rgba;
+
+  const ImageData({required this.width, required this.height, required this.rgba});
+
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode ^ rgba.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is ImageData && runtimeType == other.runtimeType && width == other.width && height == other.height && rgba == other.rgba;
+}
 
 /// Lock and hint, read without opening.
 class InspectResult {
@@ -91,11 +110,7 @@ class InspectResult {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is InspectResult &&
-          runtimeType == other.runtimeType &&
-          lock == other.lock &&
-          hint == other.hint;
+      identical(this, other) || other is InspectResult && runtimeType == other.runtimeType && lock == other.lock && hint == other.hint;
 }
 
 /// Result of a reveal, with the data that drives the reveal animation.
@@ -117,13 +132,7 @@ class RevealResult {
   });
 
   @override
-  int get hashCode =>
-      message.hashCode ^
-      hint.hashCode ^
-      lock.hashCode ^
-      blocksRead.hashCode ^
-      bitsRead.hashCode ^
-      bytesCorrected.hashCode;
+  int get hashCode => message.hashCode ^ hint.hashCode ^ lock.hashCode ^ blocksRead.hashCode ^ bitsRead.hashCode ^ bytesCorrected.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -143,8 +152,11 @@ sealed class SealLock with _$SealLock {
   const SealLock._();
 
   const factory SealLock.open() = SealLock_Open;
-  const factory SealLock.password({
-    required String password,
-    required String hint,
-  }) = SealLock_Password;
+  const factory SealLock.password({required String password, required String hint}) = SealLock_Password;
 }
+
+/// A way people send photos.
+enum ShareChannel { whatsApp, telegram, instagram, direct }
+
+/// What a channel does to the hidden message.
+enum ShareVerdict { survives, resized, compressed }

@@ -5,6 +5,13 @@ import 'package:pixelvault/features/hide/domain/hide_flow.dart';
 void main() {
   const s0 = HideState(format: MediaFormat.image, capacity: 5);
 
+  test('message step needs a photo first', () {
+    const noPhoto = HideState(format: MediaFormat.image);
+    expect(noPhoto.hasPhoto, isFalse);
+    expect(noPhoto.copyWith(message: 'hola').canAdvance, isFalse);
+    expect(noPhoto.copyWith(capacity: 9, message: 'hola').canAdvance, isTrue);
+  });
+
   test('message step needs non-blank text within capacity', () {
     expect(s0.canAdvance, isFalse);
     expect(s0.copyWith(message: '   ').canAdvance, isFalse);

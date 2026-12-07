@@ -31,12 +31,14 @@ Salida: una línea por paso (`✓`/`✗`). Si algo falla, se imprimen solo las l
 
 Fuera de la meta unitaria (cubiertos por E2E): código generado (`lib/src/rust/`, `*.freezed.dart`), `lib/engine/rust_engine.dart` (adaptador fino del puente; sus mapeos puros sí tienen unit test) y `lib/main.dart`.
 
+Los E2E usan el motor real y la bóveda cifrada real en una carpeta temporal. Lo único simulado es `MemoryMediaPort`: en un escritorio virtual no hay galería ni hoja de compartir. Los archivos que entran y salen por él son PNG reales generados por el motor.
+
 ## <a id="e2e"></a>E2E en este entorno (sin KVM)
 Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador Android. En su lugar:
 - La app se compila para **Linux desktop** (mismo Dart, mismo Rust vía cargokit) y corre en **Xvfb**, un servidor X virtual: `xvfb-run flutter test integration_test -d linux`.
 - La ventana es de tamaño teléfono (412×915) para ejercitar el layout móvil.
 - `PV_FAST_MOTION=true` acelera el movimiento 8× y apaga los bucles ambientales.
-- Dependencias del sistema: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev`.
+- Dependencias del sistema: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev (`libsecret` lo pide `flutter_secure_storage` en Linux)`.
 - En CI (GitHub Actions, con KVM) se suma el emulador Android (⏳).
 
 ### E2E amigable desde el diseño
@@ -51,6 +53,8 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 - En escritorio, la conexión de texto puede quedar vieja tras un envío: el robot desenfoca y toca el campo antes de `enterText`.
 - Un `pump` dibuja un solo frame y go_router aplica el push en el siguiente: los helpers de widget test bombean varios frames cortos (`settle()`).
 - Argon2 sin optimizar tarda segundos: las dependencias Rust se optimizan también en debug.
+- Con el motor real, medir "qué sobrevive" tarda: el usuario puede salir antes. Los controladores `autoDispose` leen sus dependencias antes del primer `await` y revisan `ref.mounted` después de cada uno (tests de regresión en `hide_controller_test` y `reveal_controller_test`).
+- En widget tests, un `Future.delayed(Duration.zero)` no se cumple hasta bombear frames: `FakeEngine` solo espera si tiene un retraso configurado.
 
 ## Calidad de código
 - **Rust:** `cargo fmt` (120 col), `cargo clippy --all-targets -D warnings`, sin `unsafe`, sin `unwrap()` fuera de tests.

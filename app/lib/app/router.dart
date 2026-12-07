@@ -7,6 +7,7 @@ import '../engine/engine_gateway.dart';
 import '../features/connect/presentation/coming_soon_screen.dart';
 import '../features/hide/presentation/hide_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/reveal/presentation/reveal_screen.dart';
 import '../features/vault/presentation/vault_screen.dart';
@@ -30,6 +31,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.home, pageBuilder: (_, s) => _fade(s, const HomeScreen())),
       GoRoute(path: Routes.onboarding, pageBuilder: (_, s) => _fade(s, const OnboardingScreen())),
       GoRoute(path: Routes.vault, pageBuilder: (_, s) => _fade(s, const VaultScreen())),
+      GoRoute(path: Routes.inbox, pageBuilder: (_, s) => _fade(s, const InboxScreen())),
       GoRoute(
         path: '/hide/:format',
         pageBuilder: (_, s) => _fade(s, HideScreen(format: MediaFormat.values.byName(s.pathParameters['format'] ?? 'image'))),

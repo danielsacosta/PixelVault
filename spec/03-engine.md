@@ -61,6 +61,32 @@ offset  tamaño  campo
 - **Robustez verificada por tests:** sobrevive recompresión JPEG de calidad 90 (Libre) y 75 (Clave). Ver `pv_core/tests/compression.rs`.
 - No sobrevive a recortes ni a redimensionado (⏳ sincronización, M4).
 
+## Archivos de imagen ✅
+`media/codec.rs`: bytes de archivo ↔ píxeles. Es puro: no toca el sistema de archivos.
+- **Leer:** PNG, JPEG y WebP. Aplica la orientación EXIF (las fotos de celular suelen venir giradas). Rechaza más de 16 384 px por lado antes de reservar memoria. Lo ilegible da `UnreadableMedia`.
+- **Preparar la portada** (`prepare_cover`): el lado largo queda en máx. **1280 px** (Lanczos3), se recorta centrado a bloques 8×8 enteros y se vuelve opaca. 1280 cabe en WhatsApp (1600) y Telegram (1280), así que esas apps no la achican y la retícula de bloques no se rompe. Revelar **nunca** cambia el tamaño (`decode_image`).
+- **Exportar:** siempre PNG (sin pérdida). Es el archivo que se comparte y el que guarda la bóveda.
+
+## Qué sobrevive ✅
+`survival.rs`: nada es una suposición sobre nuestro código. Para cada app, la imagen sellada pasa por lo mismo que le hace esa app y después se vuelve a leer la trama. Para leer la trama no hace falta la clave, así que sirve también con el candado Clave.
+
+| Canal | Lado máximo | JPEG | Con una portada de 1280 px |
+|---|---|---|---|
+| WhatsApp (foto) | 1600 | calidad 75 | ✓ sobrevive |
+| Telegram (foto) | 1280 | calidad 87 | ✓ sobrevive |
+| Instagram | 1080 | calidad 75 | ✗ la achica |
+| Correo, AirDrop o archivo | — | — | ✓ llega intacta |
+
+- Veredictos: `Survives`, `Resized` (si la app la achica, no se simula: ya se sabe que rompe la retícula) y `Compressed` (se simuló y la trama no se pudo leer).
+- Los perfiles son estimaciones públicas de cada app. Son la única suposición y viven en una sola tabla (`PROFILES`).
+- Verificado por tests: `api::tests::survival_is_measured_per_channel`.
+
+## Bóveda en el dispositivo ✅
+`vault.rs`: cifra todo lo que la app guarda en disco.
+- Clave aleatoria de 32 bytes (`new_key`). La guarda el llavero del sistema, nunca un archivo.
+- AES-256-GCM con nonce aleatorio de 12 bytes y una etiqueta fija como datos asociados (`"PixelVault vault v1"`). Formato: `versión(1) ‖ nonce(12) ‖ cifrado+etiqueta`.
+- Otra clave o un archivo alterado dan `WrongKey`. Un archivo truncado o de versión desconocida da `Corrupted`. Una clave de largo inválido da `InvalidInput`.
+
 ## Portadores audio y video ⏳
 `media/audio.rs` y `media/video.rs` devuelven `Unsupported`. Plan:
 - Audio: QIM sobre magnitudes de la STFT en bandas medias (la animación muestra el espectrograma).
@@ -81,10 +107,16 @@ capacity_image(width, height) -> usize                 // bytes útiles de mensa
 seal_image(&RgbaImage, message, &LockSpec) -> Result<RgbaImage>
 inspect_image(&RgbaImage) -> Result<Inspection>        // candado + pista, sin abrir
 reveal_image(&RgbaImage, Option<&str>) -> Result<RevealOutput>
+prepare_cover(&[u8]) -> Result<RgbaImage>              // foto elegida → portada (≤ 1280 px)
+decode_image(&[u8]) -> Result<RgbaImage>               // archivo recibido → píxeles exactos
+encode_png(&RgbaImage) -> Result<Vec<u8>>
+survival(&RgbaImage) -> Result<Vec<(Channel, Verdict)>>
+vault::{new_key, seal, open}                           // cifrado de la bóveda
 ```
+Errores: `CapacityExceeded`, `NotFound`, `Corrupted`, `WrongKey`, `UnsupportedVersion`, `Unsupported`, `InvalidInput`, `UnreadableMedia`.
 
 ## Puente (`pv_bridge::api::engine`)
-Tipos planos (`Vec<u8>` RGBA, `u32`) y un `EngineError` con variantes con nombre. `capacity_image` es síncrona; el resto corre en el pool de hilos del puente y no bloquea la UI.
+Tipos planos (`Vec<u8>` RGBA, `u32`, `ImageData`, `ChannelSurvival`) y un `EngineError` con variantes con nombre. `capacity_image` y `vault_new_key` son síncronas. El resto corre en el pool de hilos del puente y no bloquea la UI.
 
 ## Calidad
 - `cargo fmt`, `cargo clippy -D warnings`, `cargo test` en verde.

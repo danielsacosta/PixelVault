@@ -3,16 +3,27 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelvault/app/bootstrap.dart';
+import 'package:pixelvault/data/media_port.dart';
+import 'package:pixelvault/data/storage.dart';
+import 'package:pixelvault/data/vault_repository.dart';
 import 'package:pixelvault/engine/engine_gateway.dart';
 import 'package:pixelvault/engine/fake_engine.dart';
 
-/// Pumps the whole app with a [FakeEngine]. Never uses `pumpAndSettle`:
-/// ambient loops keep animating, so we advance time explicitly.
-Future<FakeEngine> pumpPixelVault(WidgetTester tester, {bool onboardingDone = true, FakeEngine? engine}) async {
+/// Pumps the whole app with a [FakeEngine], in-memory storage and a scripted
+/// [MemoryMediaPort]. Never uses `pumpAndSettle`: ambient loops keep
+/// animating, so we advance time explicitly.
+Future<FakeEngine> pumpPixelVault(
+  WidgetTester tester, {
+  bool onboardingDone = true,
+  FakeEngine? engine,
+  MemoryMediaPort? media,
+  VaultStorage? storage,
+  List<VaultItem> vault = const [],
+}) async {
   final e = engine ?? FakeEngine();
   await tester.binding.setSurfaceSize(const Size(390, 844));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(buildApp(engine: e, onboardingDone: onboardingDone));
+  await tester.pumpWidget(buildApp(engine: e, onboardingDone: onboardingDone, media: media, storage: storage, vault: vault));
   await tester.pump(const Duration(milliseconds: 400));
   return e;
 }
@@ -48,8 +59,8 @@ extension Steps on WidgetTester {
   }
 }
 
-PvImage tinyImage([int w = 16, int h = 16]) => PvImage(width: w, height: h, rgba: Uint8ListX.filled(w * h * 4));
+PvImage tinyImage([int w = 16, int h = 16]) => PvImage(width: w, height: h, rgba: Uint8List(w * h * 4));
 
-abstract final class Uint8ListX {
-  static Uint8List filled(int n) => Uint8List(n);
-}
+/// A fake file that already carries [message], as someone would send it.
+Future<Uint8List> sealedFile(FakeEngine e, String message, {LockChoice lock = const OpenLock()}) async =>
+    e.encodePng(await e.sealImage(tinyImage(32, 32), message, lock));

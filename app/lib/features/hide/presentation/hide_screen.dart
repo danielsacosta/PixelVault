@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,7 @@ import '../../../app/routes.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/back_square.dart';
 import '../../../core/design/widgets/hold_button.dart';
+import '../../../core/design/widgets/info_sheet.dart';
 import '../../../core/design/widgets/pixel_box.dart';
 import '../../../core/design/widgets/pixel_icon.dart';
 import '../../../core/design/widgets/pv_button.dart';
@@ -77,7 +80,15 @@ class _HideScreenState extends ConsumerState<HideScreen> {
             height: 150,
             child: Stack(
               children: [
-                Positioned.fill(child: _Preview(glow: s.step == HideStep.done ? 1 : _seal)),
+                Positioned.fill(
+                  child: _Preview(
+                    key: PvKeys.hidePick,
+                    photo: s.preview,
+                    busy: s.busy && s.step == HideStep.message,
+                    glow: s.step == HideStep.done ? 1 : _seal,
+                    onTap: s.step == HideStep.message ? c.pickPhoto : null,
+                  ),
+                ),
                 Positioned(
                   right: 4,
                   top: -6,
@@ -118,7 +129,10 @@ class _HideScreenState extends ConsumerState<HideScreen> {
           ),
         ),
         const SizedBox(height: PvSpace.s),
-        Text('Te quedan ${s.remaining} letras', style: PvType.label.copyWith(color: s.remaining < 0 ? PvColors.sand : PvColors.inkMuted)),
+        Text(
+          s.hasPhoto ? 'Te quedan ${s.remaining} letras' : 'Toca el recuadro para elegir la foto.',
+          style: PvType.label.copyWith(color: s.remaining < 0 && s.hasPhoto ? PvColors.sand : PvColors.inkMuted),
+        ),
       ],
     ),
     HideStep.lock => Column(
@@ -194,6 +208,26 @@ class _HideScreenState extends ConsumerState<HideScreen> {
         Text('Sellado.', style: PvType.title),
         const SizedBox(height: PvSpace.m),
         Text('Se ve igual que antes, pero ahora guarda tu secreto. Ya está en tu bóveda.', style: PvType.body.copyWith(color: PvColors.inkMuted)),
+        const SizedBox(height: PvSpace.l),
+        Row(
+          children: [
+            Expanded(child: Text('Qué sobrevive', style: PvType.heading)),
+            const InfoButton(title: 'Qué sobrevive', items: _survivalInfo),
+          ],
+        ),
+        const SizedBox(height: PvSpace.s),
+        if (s.survival == null)
+          Text('Probando cada app…', style: PvType.label.copyWith(color: PvColors.inkMuted))
+        else
+          for (final r in s.survival!) _SurvivalRow(r),
+        if (s.notice != null) ...[
+          const SizedBox(height: PvSpace.s),
+          Text(
+            s.notice!,
+            key: PvKeys.sealedNotice,
+            style: PvType.label.copyWith(color: PvColors.accentLight),
+          ),
+        ],
       ],
     ),
   };
@@ -216,7 +250,19 @@ class _HideScreenState extends ConsumerState<HideScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PvButton(label: 'Ver en la bóveda', onPressed: () => context.go(Routes.vault)),
+        PvButton(key: PvKeys.sealedShare, label: 'Compartir', onPressed: c.share),
+        const SizedBox(height: PvSpace.s),
+        Row(
+          children: [
+            Expanded(
+              child: PvButton(key: PvKeys.sealedSave, label: 'Guardar', tone: PvButtonTone.secondary, onPressed: c.save),
+            ),
+            const SizedBox(width: PvSpace.s),
+            Expanded(
+              child: PvButton(key: PvKeys.sealedVault, label: 'Bóveda', tone: PvButtonTone.secondary, onPressed: () => context.go(Routes.vault)),
+            ),
+          ],
+        ),
         const SizedBox(height: PvSpace.s),
         PvButton(key: PvKeys.sealedHome, label: 'Volver al prisma', tone: PvButtonTone.secondary, onPressed: () => context.go(Routes.home)),
       ],
@@ -244,23 +290,62 @@ class _HideScreenState extends ConsumerState<HideScreen> {
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview({required this.glow});
+  const _Preview({super.key, required this.photo, required this.busy, required this.glow, required this.onTap});
 
+  final Uint8List? photo;
+  final bool busy;
   final double glow;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return PixelBox(
-      color: PvColors.surface1,
-      child: CustomPaint(painter: _TilesPainter(glow)),
+    final tiles = CustomPaint(painter: _TilesPainter(glow, empty: photo == null));
+    return Semantics(
+      button: onTap != null,
+      label: photo == null ? 'Elegir foto' : 'Cambiar foto',
+      child: GestureDetector(
+        onTap: onTap,
+        child: PixelBox(
+          color: PvColors.surface1,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (photo == null) tiles else Image.memory(photo!, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => tiles),
+              if (photo != null && glow > 0) CustomPaint(painter: _TilesPainter(glow, overlay: true)),
+              if (onTap != null)
+                Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Container(
+                    color: PvColors.bg,
+                    padding: const EdgeInsets.symmetric(horizontal: PvSpace.s, vertical: PvSpace.xs),
+                    child: Text(
+                      busy
+                          ? 'Abriendo…'
+                          : photo == null
+                          ? 'Elegir foto'
+                          : 'Cambiar foto',
+                      style: PvType.label,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _TilesPainter extends CustomPainter {
-  _TilesPainter(this.glow);
+  _TilesPainter(this.glow, {this.empty = false, this.overlay = false});
 
   final double glow;
+
+  /// No photo yet: dim tiles, no sun.
+  final bool empty;
+
+  /// Over a real photo: only the light wave, transparent elsewhere.
+  final bool overlay;
   static const _rows = [0xFF2A2733, 0xFF2A2733, 0xFF38344A, 0xFF4D4763, 0xFF232030, 0xFF19171F, 0xFF211E2B, 0xFF211E2B];
 
   @override
@@ -268,18 +353,70 @@ class _TilesPainter extends CustomPainter {
     final w = size.width / 12, h = size.height / 8;
     for (var r = 0; r < 8; r++) {
       for (var col = 0; col < 12; col++) {
-        var base = Color(_rows[r]);
-        if ((r == 3 || r == 4) && (col == 5 || col == 6)) base = PvColors.sand;
+        var base = empty ? PvColors.surface2 : Color(_rows[r]);
+        if (!empty && (r == 3 || r == 4) && (col == 5 || col == 6)) base = PvColors.sand;
         final d = Offset(col - 5.5, (r - 3.5) * 1.2).distance;
         final front = glow * 10.5 - 1.5;
         final wave = (front - d).abs() < 1.6 ? 0.85 * (1 - (front - d).abs() / 1.6) : (d < front ? 0.22 : 0.0);
-        canvas.drawRect(Rect.fromLTWH(col * w, r * h, w + 0.5, h + 0.5), Paint()..color = Color.lerp(base, PvColors.accent, glow > 0 ? wave : 0)!);
+        final rect = Rect.fromLTWH(col * w, r * h, w + 0.5, h + 0.5);
+        if (overlay) {
+          canvas.drawRect(rect, Paint()..color = PvColors.accent.withValues(alpha: wave * 0.7));
+        } else {
+          canvas.drawRect(rect, Paint()..color = Color.lerp(base, PvColors.accent, glow > 0 ? wave : 0)!);
+        }
       }
     }
   }
 
   @override
-  bool shouldRepaint(_TilesPainter old) => old.glow != glow;
+  bool shouldRepaint(_TilesPainter old) => old.glow != glow || old.empty != empty || old.overlay != overlay;
+}
+
+const _survivalInfo = [
+  InfoItem('Lo medimos de verdad', 'Pasamos tu foto por lo que hace cada app (achicar y comprimir) y buscamos el secreto otra vez.'),
+  InfoItem('Como archivo, llega intacta', 'Por correo, AirDrop o "documento" en WhatsApp y Telegram la foto no cambia.'),
+  InfoItem('Recortar la rompe', 'Si alguien recorta o achica la foto, el secreto se pierde.'),
+];
+
+class _SurvivalRow extends StatelessWidget {
+  const _SurvivalRow(this.r);
+
+  final ChannelSurvival r;
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = r.verdict == ShareVerdict.survives;
+    final name = switch (r.channel) {
+      ShareChannel.whatsApp => 'WhatsApp',
+      ShareChannel.telegram => 'Telegram',
+      ShareChannel.instagram => 'Instagram',
+      ShareChannel.direct => 'Correo o archivo',
+    };
+    final detail = switch (r.verdict) {
+      ShareVerdict.survives => r.channel == ShareChannel.direct ? 'Llega intacta' : 'Sobrevive como foto',
+      ShareVerdict.resized => 'La achica: mándala como archivo',
+      ShareVerdict.compressed => 'La comprime: mándala como archivo',
+    };
+    return Padding(
+      key: PvKeys.survival(r.channel.name),
+      padding: const EdgeInsets.symmetric(vertical: PvSpace.xs),
+      child: Row(
+        children: [
+          PixelIcon(ok ? PixelIcons.check : PixelIcons.cross, size: 16, color: ok ? PvColors.accent : PvColors.sand),
+          const SizedBox(width: PvSpace.m),
+          Expanded(child: Text(name, style: PvType.body)),
+          Flexible(
+            flex: 2,
+            child: Text(
+              detail,
+              textAlign: TextAlign.right,
+              style: PvType.label.copyWith(color: ok ? PvColors.inkMuted : PvColors.sand),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Arrow extends StatelessWidget {

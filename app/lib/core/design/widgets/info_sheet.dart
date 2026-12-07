@@ -52,7 +52,57 @@ class InfoButton extends StatelessWidget {
 
 /// Bottom sheet with a title, a list of items and a close button.
 Future<void> showInfoSheet(BuildContext context, {required String title, required List<InfoItem> items}) {
-  return showGeneralDialog<void>(
+  return _showSheet<void>(
+    context,
+    builder: (context) => [
+      Text(title, style: PvType.heading),
+      const SizedBox(height: PvSpace.l),
+      for (final it in items) ...[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Container(width: 10, height: 10, color: it.active ? PvColors.accent : PvColors.surface3),
+            ),
+            const SizedBox(width: PvSpace.m),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(it.title, style: PvType.body),
+                  Text(it.body, style: PvType.label.copyWith(color: PvColors.inkMuted)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: PvSpace.m),
+      ],
+      PvButton(key: PvKeys.infoClose, label: 'Entendido', onPressed: () => Navigator.of(context).pop()),
+    ],
+  );
+}
+
+/// Asks before something that cannot be undone. True only if confirmed.
+Future<bool> showConfirmSheet(BuildContext context, {required String title, required String body, required String confirm, required Key confirmKey}) async {
+  final ok = await _showSheet<bool>(
+    context,
+    builder: (context) => [
+      Text(title, style: PvType.heading),
+      const SizedBox(height: PvSpace.s),
+      Text(body, style: PvType.body.copyWith(color: PvColors.inkMuted)),
+      const SizedBox(height: PvSpace.l),
+      PvButton(key: confirmKey, label: confirm, onPressed: () => Navigator.of(context).pop(true)),
+      const SizedBox(height: PvSpace.s),
+      PvButton(key: PvKeys.infoClose, label: 'Cancelar', tone: PvButtonTone.secondary, onPressed: () => Navigator.of(context).pop(false)),
+    ],
+  );
+  return ok ?? false;
+}
+
+Future<T?> _showSheet<T>(BuildContext context, {required List<Widget> Function(BuildContext) builder}) {
+  return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Cerrar',
@@ -66,37 +116,7 @@ Future<void> showInfoSheet(BuildContext context, {required String title, require
           key: PvKeys.infoSheet,
           color: PvColors.surface2,
           padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: PvType.heading),
-              const SizedBox(height: PvSpace.l),
-              for (final it in items) ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Container(width: 10, height: 10, color: it.active ? PvColors.accent : PvColors.surface3),
-                    ),
-                    const SizedBox(width: PvSpace.m),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(it.title, style: PvType.body),
-                          Text(it.body, style: PvType.label.copyWith(color: PvColors.inkMuted)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PvSpace.m),
-              ],
-              PvButton(key: PvKeys.infoClose, label: 'Entendido', onPressed: () => Navigator.of(context).pop()),
-            ],
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: builder(context)),
         ),
       ),
     ),

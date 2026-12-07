@@ -26,6 +26,9 @@ pub enum Error {
     /// The feature exists in the spec but is not implemented yet.
     #[error("not supported yet: {0}")]
     Unsupported(&'static str),
+    /// The file is not an image the engine can read (or it is damaged).
+    #[error("unreadable media file")]
+    UnreadableMedia,
     /// Input is malformed (bad dimensions, empty message, invalid shares...).
     #[error("invalid input: {0}")]
     InvalidInput(&'static str),

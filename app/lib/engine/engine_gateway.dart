@@ -3,7 +3,7 @@ import 'dart:typed_data';
 /// Media families PixelVault hides secrets in.
 enum MediaFormat { image, audio, video }
 
-/// Lock kinds known to the format (see spec/06-data-format.md).
+/// Lock kinds known to the format (see spec/03-engine.md).
 enum LockType { open, password, recipient, timeLock, shares }
 
 /// RGBA8 pixels, row-major.
@@ -49,7 +49,20 @@ class Inspection {
   final String hint;
 }
 
-enum EngineFailureKind { notFound, wrongKey, corrupted, capacityExceeded, unsupported, invalidInput }
+/// Ways people send a photo (spec/03-engine.md § Qué sobrevive).
+enum ShareChannel { whatsApp, telegram, instagram, direct }
+
+/// What a channel does to the hidden message, measured by the engine.
+enum ShareVerdict { survives, resized, compressed }
+
+class ChannelSurvival {
+  const ChannelSurvival(this.channel, this.verdict);
+
+  final ShareChannel channel;
+  final ShareVerdict verdict;
+}
+
+enum EngineFailureKind { notFound, wrongKey, corrupted, capacityExceeded, unsupported, invalidInput, unreadable }
 
 /// Typed failure the UI can react to.
 class EngineFailure implements Exception {
@@ -69,4 +82,25 @@ abstract interface class EngineGateway {
   Future<PvImage> sealImage(PvImage cover, String message, LockChoice lock);
   Future<Inspection> inspectImage(PvImage image);
   Future<RevealData> revealImage(PvImage image, {String? password});
+
+  /// Decodes a picked photo and prepares it as a cover (oriented, ≤ 1280 px, whole 8×8 blocks).
+  Future<PvImage> prepareCover(Uint8List file);
+
+  /// Decodes a received file into its exact pixels, for reveal.
+  Future<PvImage> decodeImage(Uint8List file);
+
+  /// Lossless PNG: the file a sealed image is shared and stored as.
+  Future<Uint8List> encodePng(PvImage image);
+
+  /// Measured survival of the message in [sealed] on each sharing channel.
+  Future<List<ChannelSurvival>> survival(PvImage sealed);
+
+  /// A fresh random vault key, kept by the platform keystore.
+  Uint8List vaultNewKey();
+
+  /// Encrypts bytes for the on-device vault.
+  Future<Uint8List> vaultSeal(Uint8List key, Uint8List plain);
+
+  /// Decrypts a vault blob; another key fails with [EngineFailureKind.wrongKey].
+  Future<Uint8List> vaultOpen(Uint8List key, Uint8List blob);
 }

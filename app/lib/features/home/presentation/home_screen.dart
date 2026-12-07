@@ -75,7 +75,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
           Row(
             children: [
               Expanded(
-                child: _BottomButton(key: PvKeys.homeReveal, icon: PixelIcons.scan, label: 'Revelar', onTap: () => context.push(Routes.vault)),
+                child: _BottomButton(key: PvKeys.homeReveal, icon: PixelIcons.scan, label: 'Revelar', onTap: () => context.push(Routes.inbox)),
               ),
               const SizedBox(width: PvSpace.s),
               Expanded(
@@ -174,7 +174,7 @@ class _OrbitItem extends StatelessWidget {
           children: [
             PixelBox(width: 56, height: 56, child: Center(child: PixelIcon(_icons[item.format]!, size: 24))),
             const SizedBox(height: 6),
-            Text(item.from, style: PvType.caption.copyWith(color: PvColors.ink)),
+            Text(item.mine ? 'Tuyo' : 'Nuevo', style: PvType.caption.copyWith(color: PvColors.ink)),
           ],
         ),
       ),

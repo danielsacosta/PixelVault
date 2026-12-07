@@ -8,6 +8,7 @@ abstract final class Routes {
   static const connect = '/connect';
   static const request = '/request';
   static const parts = '/parts';
+  static const inbox = '/inbox';
   static String hide(MediaFormat f) => '/hide/${f.name}';
   static String reveal(String id) => '/reveal/$id';
 }
