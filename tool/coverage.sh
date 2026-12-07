@@ -17,7 +17,7 @@ fi
 
 awk -v min="$DART_MIN" -v fmin="$FILE_MIN" '
   # Skipped: generated code, and the thin bridge adapter only E2E can run (spec/07-testing.md).
-  /^SF:/ { f = substr($0, 4); skip = (f ~ /lib\/src\/rust\// || f ~ /\.(freezed|g)\.dart$/ || f ~ /lib\/(engine\/rust_engine|main)\.dart$/) }
+  /^SF:/ { f = substr($0, 4); skip = (f ~ /lib\/src\/rust\// || f ~ /\.(freezed|g)\.dart$/ || f ~ /lib\/(engine\/rust_engine|data\/device_code_scanner|main)\.dart$/) }
   /^DA:/ && !skip { split($0, a, ","); t[f]++; T++; if (a[2] > 0) { h[f]++; H++ } }
   END {
     bad = 0

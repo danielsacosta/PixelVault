@@ -1,9 +1,9 @@
-//! Container v1: the self-describing envelope around a (possibly encrypted) body.
+//! Container: the self-describing envelope around a (possibly encrypted) body.
 //!
 //! ```text
 //! offset size field
 //! 0      2    magic "PV"
-//! 2      1    version (1)
+//! 2      1    version (1 or 2)
 //! 3      1    lock kind
 //! 4      1    hint length H
 //! 5      H    hint (UTF-8, plaintext, optional)
@@ -11,16 +11,26 @@
 //! 9+H    L    body
 //! 9+H+L  4    CRC-32 of everything before
 //! ```
+//!
+//! The layout is the same in both versions. What changes is the body once
+//! opened: in v1 it is the message; in v2 it is a [`crate::payload`] (an
+//! optional sender card, then the message). New secrets are always v2.
 
 use crate::error::{Error, Result};
 use crate::lock::LockKind;
 
 pub const MAGIC: [u8; 2] = *b"PV";
-pub const VERSION: u8 = 1;
+/// Version written by this engine.
+pub const VERSION: u8 = 2;
+/// The first format, still read.
+pub const V1: u8 = 1;
+/// Bytes a container adds around its body and hint.
+pub const OVERHEAD: usize = 13;
 
 /// Decoded container.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Container {
+    pub version: u8,
     pub lock: LockKind,
     pub hint: String,
     pub body: Vec<u8>,
@@ -32,9 +42,12 @@ impl Container {
         if hint.len() > u8::MAX as usize {
             return Err(Error::InvalidInput("hint longer than 255 bytes"));
         }
-        let mut out = Vec::with_capacity(13 + hint.len() + self.body.len());
+        if self.version != VERSION && self.version != V1 {
+            return Err(Error::InvalidInput("container version"));
+        }
+        let mut out = Vec::with_capacity(OVERHEAD + hint.len() + self.body.len());
         out.extend_from_slice(&MAGIC);
-        out.push(VERSION);
+        out.push(self.version);
         out.push(self.lock as u8);
         out.push(hint.len() as u8);
         out.extend_from_slice(hint);
@@ -46,10 +59,11 @@ impl Container {
     }
 
     pub fn decode(data: &[u8]) -> Result<Self> {
-        if data.len() < 13 || data[0..2] != MAGIC {
+        if data.len() < OVERHEAD || data[0..2] != MAGIC {
             return Err(Error::NotFound);
         }
-        if data[2] != VERSION {
+        let version = data[2];
+        if version != VERSION && version != V1 {
             return Err(Error::UnsupportedVersion(data[2]));
         }
         let lock = LockKind::from_u8(data[3]).ok_or(Error::Corrupted)?;
@@ -68,7 +82,7 @@ impl Container {
             return Err(Error::Corrupted);
         }
         let hint = String::from_utf8(data[5..5 + h].to_vec()).map_err(|_| Error::Corrupted)?;
-        Ok(Self { lock, hint, body: data[body_at..end].to_vec() })
+        Ok(Self { version, lock, hint, body: data[body_at..end].to_vec() })
     }
 }
 
@@ -77,7 +91,12 @@ mod tests {
     use super::*;
 
     fn sample() -> Container {
-        Container { lock: LockKind::Password, hint: "¿Dónde nos conocimos?".into(), body: b"secret".to_vec() }
+        Container {
+            version: VERSION,
+            lock: LockKind::Password,
+            hint: "¿Dónde nos conocimos?".into(),
+            body: b"secret".to_vec(),
+        }
     }
 
     #[test]
@@ -120,7 +139,14 @@ mod tests {
 
     #[test]
     fn rejects_long_hint() {
-        let c = Container { lock: LockKind::Open, hint: "x".repeat(300), body: vec![] };
+        let c = Container { version: VERSION, lock: LockKind::Open, hint: "x".repeat(300), body: vec![] };
         assert!(c.encode().is_err());
+    }
+
+    #[test]
+    fn v1_is_still_read_and_unknown_versions_not_written() {
+        let v1 = Container { version: V1, ..sample() };
+        assert_eq!(Container::decode(&v1.encode().unwrap()).unwrap().version, V1);
+        assert!(Container { version: 3, ..sample() }.encode().is_err());
     }
 }

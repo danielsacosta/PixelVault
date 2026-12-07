@@ -8,10 +8,11 @@ class RustEngine implements EngineGateway {
   const RustEngine();
 
   @override
-  int capacityImage(int width, int height) => rust.capacityImage(width: width, height: height);
+  int messageCapacity(int width, int height, LockType lock, {int hintBytes = 0, int? senderNameBytes}) =>
+      rust.messageCapacity(width: width, height: height, lock: foundLock(lock), hintBytes: hintBytes, senderNameBytes: senderNameBytes);
 
   @override
-  Future<PvImage> sealImage(PvImage cover, String message, LockChoice lock) => _guard(() async {
+  Future<PvImage> sealImage(PvImage cover, String message, LockChoice lock, {SealSender? sender}) => _guard(() async {
     final out = await rust.sealImage(
       width: cover.width,
       height: cover.height,
@@ -20,7 +21,9 @@ class RustEngine implements EngineGateway {
       lock: switch (lock) {
         OpenLock() => const rust.SealLock.open(),
         PasswordLock(:final password, :final hint) => rust.SealLock.password(password: password, hint: hint),
+        RecipientLock(:final public) => rust.SealLock.recipient(public: public),
       },
+      sender: sender == null ? null : rust.SealSender(secret: sender.secret, name: sender.name),
     );
     return PvImage(width: cover.width, height: cover.height, rgba: Uint8List.fromList(out));
   });
@@ -32,9 +35,41 @@ class RustEngine implements EngineGateway {
   });
 
   @override
-  Future<RevealData> revealImage(PvImage image, {String? password}) => _guard(() async {
-    final r = await rust.revealImage(width: image.width, height: image.height, rgba: image.rgba, password: password);
-    return RevealData(message: r.message, hint: r.hint, lock: mapLock(r.lock), bitsRead: r.bitsRead, bytesCorrected: r.bytesCorrected);
+  Future<RevealData> revealImage(PvImage image, {String? password, Uint8List? identity}) => _guard(() async {
+    final r = await rust.revealImage(width: image.width, height: image.height, rgba: image.rgba, password: password, identity: identity);
+    final s = r.sender;
+    return RevealData(
+      message: r.message,
+      hint: r.hint,
+      lock: mapLock(r.lock),
+      bitsRead: r.bitsRead,
+      bytesCorrected: r.bytesCorrected,
+      sender: s == null ? null : SenderCard(public: Uint8List.fromList(s.public), name: s.name, verified: s.verified),
+    );
+  });
+
+  @override
+  Uint8List identityNew() => Uint8List.fromList(rust.identityNew());
+
+  @override
+  Uint8List identityPublic(Uint8List secret) => _sync(() => Uint8List.fromList(rust.identityPublic(secret: secret)));
+
+  @override
+  String connectionCode(Uint8List public, String name) => _sync(() => rust.connectionCode(public: public, name: name));
+
+  @override
+  ConnectionCard parseConnectionCode(String code) => _sync(() {
+    final c = rust.parseConnectionCode(code: code);
+    return ConnectionCard(public: Uint8List.fromList(c.public), name: c.name);
+  });
+
+  @override
+  String safetyCode(Uint8List a, Uint8List b) => _sync(() => rust.safetyCode(a: a, b: b));
+
+  @override
+  QrMatrix qrMatrix(String text) => _sync(() {
+    final q = rust.qrMatrix(text: text);
+    return QrMatrix(size: q.size, modules: Uint8List.fromList(q.modules));
   });
 
   @override
@@ -85,9 +120,18 @@ class RustEngine implements EngineGateway {
     rust.FoundLock.shares => LockType.shares,
   };
 
+  static rust.FoundLock foundLock(LockType l) => switch (l) {
+    LockType.open => rust.FoundLock.open,
+    LockType.password => rust.FoundLock.password,
+    LockType.recipient => rust.FoundLock.recipient,
+    LockType.timeLock => rust.FoundLock.timeLock,
+    LockType.shares => rust.FoundLock.shares,
+  };
+
   static EngineFailure mapError(rust.EngineError e) => switch (e) {
     rust.EngineError_NotFound() => const EngineFailure(EngineFailureKind.notFound),
     rust.EngineError_WrongKey() => const EngineFailure(EngineFailureKind.wrongKey),
+    rust.EngineError_NotForYou() => const EngineFailure(EngineFailureKind.notForYou),
     rust.EngineError_Corrupted() => const EngineFailure(EngineFailureKind.corrupted),
     rust.EngineError_UnsupportedVersion(:final version) => EngineFailure(EngineFailureKind.unsupported, 'version $version'),
     rust.EngineError_CapacityExceeded(:final needed, :final available) => EngineFailure(EngineFailureKind.capacityExceeded, '$needed/$available'),
@@ -95,6 +139,14 @@ class RustEngine implements EngineGateway {
     rust.EngineError_InvalidInput(:final reason) => EngineFailure(EngineFailureKind.invalidInput, reason),
     rust.EngineError_UnreadableMedia() => const EngineFailure(EngineFailureKind.unreadable),
   };
+
+  static T _sync<T>(T Function() body) {
+    try {
+      return body();
+    } on rust.EngineError catch (e) {
+      throw mapError(e);
+    }
+  }
 
   static Future<T> _guard<T>(Future<T> Function() body) async {
     try {

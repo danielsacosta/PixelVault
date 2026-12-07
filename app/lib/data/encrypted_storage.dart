@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../engine/engine_gateway.dart';
+import 'connections_repository.dart';
 import 'key_store.dart';
 import 'settings_repository.dart';
 import 'storage.dart';
@@ -13,7 +14,7 @@ import 'vault_repository.dart';
 ///
 /// ```text
 /// vault/index.pv      items (JSON)        vault/<id>.pv   the item's file
-/// vault/settings.pv   settings (JSON)
+/// vault/settings.pv   settings (JSON)  vault/connections.pv   connections (JSON)
 /// ```
 class EncryptedStorage implements VaultStorage {
   EncryptedStorage._(this._dir, this._engine, this._key);
@@ -24,6 +25,7 @@ class EncryptedStorage implements VaultStorage {
 
   static const _index = 'index';
   static const _settings = 'settings';
+  static const _connections = 'connections';
 
   /// Opens the vault in [root], creating the key on first run. If the files
   /// were sealed with a key this device no longer has (reinstall, restored
@@ -32,10 +34,10 @@ class EncryptedStorage implements VaultStorage {
   static Future<EncryptedStorage> open({required Directory root, required EngineGateway engine, required KeyStore keys}) async {
     final dir = Directory('${root.path}/vault');
     await dir.create(recursive: true);
-    var key = await keys.read();
+    var key = await keys.read(KeyName.vault);
     if (key == null) {
       key = engine.vaultNewKey();
-      await keys.write(key);
+      await keys.write(KeyName.vault, key);
     }
     final store = EncryptedStorage._(dir, engine, key);
     try {
@@ -114,4 +116,16 @@ class EncryptedStorage implements VaultStorage {
 
   @override
   Future<void> writeSettings(Settings settings) => _writeJson(_settings, settings.toJson());
+
+  @override
+  Future<List<Connection>> readConnections() async {
+    final j = await _readJson(_connections);
+    return (j?['items'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>().map(Connection.fromJson).toList();
+  }
+
+  @override
+  Future<void> writeConnections(List<Connection> connections) => _writeJson(_connections, {
+    'v': 1,
+    'items': [for (final c in connections) c.toJson()],
+  });
 }

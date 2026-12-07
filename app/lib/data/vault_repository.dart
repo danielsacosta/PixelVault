@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/engine_gateway.dart';
 import 'storage.dart';
+
+/// A connection request carried by a received secret (its sender card).
+enum RequestState { none, pending, accepted, declined }
 
 /// A secret in the vault: one you hid or one you received. The file itself
 /// (the sealed PNG, or the image someone sent you) lives in [VaultStorage].
@@ -17,6 +21,11 @@ class VaultItem {
     required this.createdAt,
     this.fingerprint = 0,
     this.opened = false,
+    this.senderName,
+    this.senderKey,
+    this.verified = false,
+    this.toName,
+    this.request = RequestState.none,
   });
 
   final String id;
@@ -31,8 +40,31 @@ class VaultItem {
   final int fingerprint;
   final bool opened;
 
-  VaultItem copyWith({bool? opened}) =>
-      VaultItem(id: id, format: format, lock: lock, mine: mine, createdAt: createdAt, fingerprint: fingerprint, opened: opened ?? this.opened);
+  /// Who sent it, from its sender card (known once revealed).
+  final String? senderName;
+  final Uint8List? senderKey;
+
+  /// True when the engine proved the sender ("Solo para").
+  final bool verified;
+
+  /// For your "Solo para" secrets: who it is for.
+  final String? toName;
+  final RequestState request;
+
+  VaultItem copyWith({bool? opened, String? senderName, Uint8List? senderKey, bool? verified, RequestState? request}) => VaultItem(
+    id: id,
+    format: format,
+    lock: lock,
+    mine: mine,
+    createdAt: createdAt,
+    fingerprint: fingerprint,
+    opened: opened ?? this.opened,
+    senderName: senderName ?? this.senderName,
+    senderKey: senderKey ?? this.senderKey,
+    verified: verified ?? this.verified,
+    toName: toName,
+    request: request ?? this.request,
+  );
 
   Map<String, Object> toJson() => {
     'id': id,
@@ -42,6 +74,11 @@ class VaultItem {
     'created': createdAt.millisecondsSinceEpoch,
     'fp': fingerprint,
     'opened': opened,
+    'from': ?senderName,
+    if (senderKey != null) 'fromKey': base64Encode(senderKey!),
+    'verified': verified,
+    'to': ?toName,
+    'request': request.name,
   };
 
   static VaultItem fromJson(Map<String, dynamic> j) => VaultItem(
@@ -52,6 +89,11 @@ class VaultItem {
     createdAt: DateTime.fromMillisecondsSinceEpoch(j['created'] as int),
     fingerprint: j['fp'] as int? ?? 0,
     opened: j['opened'] as bool? ?? false,
+    senderName: j['from'] as String?,
+    senderKey: j['fromKey'] == null ? null : base64Decode(j['fromKey'] as String),
+    verified: j['verified'] as bool? ?? false,
+    toName: j['to'] as String?,
+    request: RequestState.values.asNameMap()[j['request']] ?? RequestState.none,
   );
 }
 
@@ -83,8 +125,8 @@ class VaultNotifier extends Notifier<List<VaultItem>> {
   String _newId() => 'v${DateTime.now().microsecondsSinceEpoch}${++_seq}';
 
   /// Stores [file] and adds it to the top of the vault.
-  Future<VaultItem> add({required MediaFormat format, required LockType lock, required bool mine, required Uint8List file}) async {
-    final item = VaultItem(id: _newId(), format: format, lock: lock, mine: mine, createdAt: DateTime.now(), fingerprint: fingerprintOf(file));
+  Future<VaultItem> add({required MediaFormat format, required LockType lock, required bool mine, required Uint8List file, String? toName}) async {
+    final item = VaultItem(id: _newId(), format: format, lock: lock, mine: mine, createdAt: DateTime.now(), fingerprint: fingerprintOf(file), toName: toName);
     state = [item, ...state];
     final items = state;
     await _enqueue(() async {
@@ -110,10 +152,34 @@ class VaultNotifier extends Notifier<List<VaultItem>> {
 
   Future<void> markOpened(String id) {
     if (byId(id)?.opened ?? true) return _writes;
-    state = [for (final i in state) i.id == id ? i.copyWith(opened: true) : i];
+    return _update(id, (i) => i.copyWith(opened: true));
+  }
+
+  Future<void> _update(String id, VaultItem Function(VaultItem) change) {
+    state = [for (final i in state) i.id == id ? change(i) : i];
     final items = state;
     return _enqueue(() => _storage.writeIndex(items));
   }
+
+  /// Records who sent [id]. A card from someone new becomes a pending request.
+  Future<void> setSender(String id, SenderCard card, {required bool known}) {
+    final item = byId(id);
+    if (item == null) return _writes;
+    final request = known || item.mine
+        ? item.request
+        : item.request == RequestState.none
+        ? RequestState.pending
+        : item.request;
+    return _update(id, (i) => i.copyWith(senderName: card.name, senderKey: card.public, verified: card.verified, request: request));
+  }
+
+  Future<void> setRequest(String id, RequestState request) => _update(id, (i) => i.copyWith(request: request));
+
+  /// Received secrets whose sender asks to connect.
+  List<VaultItem> get pendingRequests => [
+    for (final i in state)
+      if (i.request == RequestState.pending) i,
+  ];
 
   Future<void> remove(String id) {
     state = [

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pixelvault/data/identity.dart';
 import 'package:pixelvault/data/media_port.dart';
 import 'package:pixelvault/data/storage.dart';
 import 'package:pixelvault/data/vault_repository.dart';
@@ -35,6 +36,7 @@ Future<_Ctx> _open(EngineGateway engine, {Uint8List? file, bool addItem = true, 
   final c = ProviderContainer(
     overrides: [
       engineProvider.overrideWithValue(engine),
+      identityProvider.overrideWithValue(identityOf(engine)),
       mediaPortProvider.overrideWithValue(media),
       if (storage != null) storageProvider.overrideWithValue(storage),
     ],

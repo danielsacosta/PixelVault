@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'connections_repository.dart';
 import 'settings_repository.dart';
 import 'vault_repository.dart';
 
@@ -15,6 +16,8 @@ abstract interface class VaultStorage {
   Future<void> deleteFile(String id);
   Future<Settings> readSettings();
   Future<void> writeSettings(Settings settings);
+  Future<List<Connection>> readConnections();
+  Future<void> writeConnections(List<Connection> connections);
 }
 
 /// Nothing leaves memory. Default for widget tests.
@@ -22,6 +25,7 @@ class MemoryStorage implements VaultStorage {
   List<VaultItem> _index = const [];
   final _files = <String, Uint8List>{};
   Settings _settings = const Settings();
+  List<Connection> _connections = const [];
 
   @override
   Future<List<VaultItem>> readIndex() async => _index;
@@ -43,6 +47,12 @@ class MemoryStorage implements VaultStorage {
 
   @override
   Future<void> writeSettings(Settings settings) async => _settings = settings;
+
+  @override
+  Future<List<Connection>> readConnections() async => _connections;
+
+  @override
+  Future<void> writeConnections(List<Connection> connections) async => _connections = List.unmodifiable(connections);
 }
 
 /// Overridden in `buildApp`.

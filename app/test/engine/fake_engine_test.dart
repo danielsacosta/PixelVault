@@ -34,7 +34,7 @@ void main() {
       throwsA(isA<EngineFailure>().having((f) => f.kind, 'kind', EngineFailureKind.capacityExceeded)),
     );
     await expectLater(e.revealImage(cover), throwsA(isA<EngineFailure>().having((f) => f.kind, 'kind', EngineFailureKind.notFound)));
-    expect(e.capacityImage(1, 1), 3);
+    expect(e.messageCapacity(1, 1, LockType.open), 3);
   });
 
   test('files: a sealed image survives encode and decode', () async {

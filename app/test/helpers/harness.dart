@@ -3,7 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelvault/app/bootstrap.dart';
+import 'package:pixelvault/data/code_scanner.dart';
+import 'package:pixelvault/data/connections_repository.dart';
+import 'package:pixelvault/data/identity.dart';
 import 'package:pixelvault/data/media_port.dart';
+import 'package:pixelvault/data/settings_repository.dart';
 import 'package:pixelvault/data/storage.dart';
 import 'package:pixelvault/data/vault_repository.dart';
 import 'package:pixelvault/engine/engine_gateway.dart';
@@ -19,11 +23,27 @@ Future<FakeEngine> pumpPixelVault(
   MemoryMediaPort? media,
   VaultStorage? storage,
   List<VaultItem> vault = const [],
+  List<Connection> connections = const [],
+  String name = '',
+  Identity? identity,
+  MemoryCodeScanner? scanner,
+  Size size = const Size(390, 844),
 }) async {
   final e = engine ?? FakeEngine();
-  await tester.binding.setSurfaceSize(const Size(390, 844));
+  await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(buildApp(engine: e, onboardingDone: onboardingDone, media: media, storage: storage, vault: vault));
+  await tester.pumpWidget(
+    buildApp(
+      engine: e,
+      media: media,
+      storage: storage,
+      vault: vault,
+      connections: connections,
+      identity: identity ?? identityOf(e),
+      scanner: scanner,
+      settings: Settings(onboardingDone: onboardingDone, name: name),
+    ),
+  );
   await tester.pump(const Duration(milliseconds: 400));
   return e;
 }
@@ -61,6 +81,12 @@ extension Steps on WidgetTester {
 
 PvImage tinyImage([int w = 16, int h = 16]) => PvImage(width: w, height: h, rgba: Uint8List(w * h * 4));
 
+/// A fresh identity from [e], like the one a phone makes on first launch.
+Identity identityOf(EngineGateway e) {
+  final secret = e.identityNew();
+  return Identity(secret: secret, public: e.identityPublic(secret));
+}
+
 /// A fake file that already carries [message], as someone would send it.
-Future<Uint8List> sealedFile(FakeEngine e, String message, {LockChoice lock = const OpenLock()}) async =>
-    e.encodePng(await e.sealImage(tinyImage(32, 32), message, lock));
+Future<Uint8List> sealedFile(FakeEngine e, String message, {LockChoice lock = const OpenLock(), SealSender? sender}) async =>
+    e.encodePng(await e.sealImage(tinyImage(32, 32), message, lock, sender: sender));

@@ -16,6 +16,11 @@ crc32fast = "1"
 rand = "0.8"
 zeroize = "1"
 reed-solomon = "0.2"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+hkdf = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
+qrcode = { version = "0.14", default-features = false }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 
 [profile.release]

@@ -25,6 +25,8 @@
 	<string>Para elegir la foto que guardará tu secreto.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Para guardar en tus fotos la imagen sellada.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Para escanear el código de quien quieres conectar.</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>CFBundleDevelopmentRegion</key>

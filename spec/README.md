@@ -8,7 +8,7 @@ Fuente de verdad del producto y del código. Si el código y la spec no coincide
 | 02 | [Arquitectura](02-architecture.md) | Capas, carpetas, dependencias permitidas, cómo crece |
 | 03 | [Motor (Rust)](03-engine.md) | Formato del contenedor, cifrado, corrección de errores, portadores |
 | 04 | [App (Flutter)](04-app.md) | Estado, navegación, puente con Rust, convenciones Dart |
-| 05 | [Sistema de diseño](05-design-system.md) | Color, tipografía, píxel, movimiento, la mascota |
+| 05 | [Sistema de diseño](05-design-system.md) | Color, tipografía, píxel, página, movimiento |
 | 06 | [Pantallas](06-screens.md) | Cada pantalla: propósito, comportamiento, criterios de aceptación, keys E2E |
 | 07 | [Pruebas y calidad](07-testing.md) | Pirámide de pruebas, cobertura, E2E en Xvfb, CI |
 | 08 | [Hoja de ruta](08-roadmap.md) | Hitos, estado de cada pieza |

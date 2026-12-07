@@ -8,7 +8,7 @@ pub enum LockKind {
     Open = 0,
     /// "Clave": AES-256-GCM with a key derived from a password (Argon2id).
     Password = 1,
-    /// "Solo para": public-key encryption to one connection. Planned.
+    /// "Solo para": X25519 to one connection; proves the sender (see `identity`).
     Recipient = 2,
     /// "Tiempo": time-lock puzzle. Planned.
     TimeLock = 3,
@@ -34,7 +34,14 @@ impl LockKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LockSpec {
     Open,
-    Password { password: String, hint: String },
+    Password {
+        password: String,
+        hint: String,
+    },
+    /// Only the phone with this X25519 public key opens it.
+    Recipient {
+        public: [u8; 32],
+    },
 }
 
 impl LockSpec {
@@ -42,6 +49,7 @@ impl LockSpec {
         match self {
             Self::Open => LockKind::Open,
             Self::Password { .. } => LockKind::Password,
+            Self::Recipient { .. } => LockKind::Recipient,
         }
     }
 }
@@ -63,5 +71,6 @@ mod tests {
         assert_eq!(LockSpec::Open.kind(), LockKind::Open);
         let p = LockSpec::Password { password: "x".into(), hint: String::new() };
         assert_eq!(p.kind(), LockKind::Password);
+        assert_eq!(LockSpec::Recipient { public: [0; 32] }.kind(), LockKind::Recipient);
     }
 }

@@ -22,10 +22,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  bool dco_decode_bool(dynamic raw);
+
+  @protected
+  RevealSender dco_decode_box_autoadd_reveal_sender(dynamic raw);
+
+  @protected
   SealLock dco_decode_box_autoadd_seal_lock(dynamic raw);
 
   @protected
+  SealSender dco_decode_box_autoadd_seal_sender(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
   ChannelSurvival dco_decode_channel_survival(dynamic raw);
+
+  @protected
+  ConnectionCard dco_decode_connection_card(dynamic raw);
 
   @protected
   EngineError dco_decode_engine_error(dynamic raw);
@@ -55,10 +70,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  RevealSender? dco_decode_opt_box_autoadd_reveal_sender(dynamic raw);
+
+  @protected
+  SealSender? dco_decode_opt_box_autoadd_seal_sender(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  QrMatrix dco_decode_qr_matrix(dynamic raw);
+
+  @protected
   RevealResult dco_decode_reveal_result(dynamic raw);
 
   @protected
+  RevealSender dco_decode_reveal_sender(dynamic raw);
+
+  @protected
   SealLock dco_decode_seal_lock(dynamic raw);
+
+  @protected
+  SealSender dco_decode_seal_sender(dynamic raw);
 
   @protected
   ShareChannel dco_decode_share_channel(dynamic raw);
@@ -79,10 +115,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  RevealSender sse_decode_box_autoadd_reveal_sender(SseDeserializer deserializer);
+
+  @protected
   SealLock sse_decode_box_autoadd_seal_lock(SseDeserializer deserializer);
 
   @protected
+  SealSender sse_decode_box_autoadd_seal_sender(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
   ChannelSurvival sse_decode_channel_survival(SseDeserializer deserializer);
+
+  @protected
+  ConnectionCard sse_decode_connection_card(SseDeserializer deserializer);
 
   @protected
   EngineError sse_decode_engine_error(SseDeserializer deserializer);
@@ -112,10 +163,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  RevealSender? sse_decode_opt_box_autoadd_reveal_sender(SseDeserializer deserializer);
+
+  @protected
+  SealSender? sse_decode_opt_box_autoadd_seal_sender(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  QrMatrix sse_decode_qr_matrix(SseDeserializer deserializer);
+
+  @protected
   RevealResult sse_decode_reveal_result(SseDeserializer deserializer);
 
   @protected
+  RevealSender sse_decode_reveal_sender(SseDeserializer deserializer);
+
+  @protected
   SealLock sse_decode_seal_lock(SseDeserializer deserializer);
+
+  @protected
+  SealSender sse_decode_seal_sender(SseDeserializer deserializer);
 
   @protected
   ShareChannel sse_decode_share_channel(SseDeserializer deserializer);
@@ -133,16 +205,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
+  void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
-  void sse_encode_String(String self, SseSerializer serializer);
+  void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_reveal_sender(RevealSender self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_seal_lock(SealLock self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_seal_sender(SealSender self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_channel_survival(ChannelSurvival self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_connection_card(ConnectionCard self, SseSerializer serializer);
 
   @protected
   void sse_encode_engine_error(EngineError self, SseSerializer serializer);
@@ -172,10 +256,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_reveal_sender(RevealSender? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_seal_sender(SealSender? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_qr_matrix(QrMatrix self, SseSerializer serializer);
+
+  @protected
   void sse_encode_reveal_result(RevealResult self, SseSerializer serializer);
 
   @protected
+  void sse_encode_reveal_sender(RevealSender self, SseSerializer serializer);
+
+  @protected
   void sse_encode_seal_lock(SealLock self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_seal_sender(SealSender self, SseSerializer serializer);
 
   @protected
   void sse_encode_share_channel(ShareChannel self, SseSerializer serializer);
@@ -191,9 +296,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
 }
 
 // Section: wire_class

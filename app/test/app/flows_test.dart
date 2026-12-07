@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelvault/app/bootstrap.dart';
 import 'package:pixelvault/core/testing/keys.dart';
+import 'package:pixelvault/data/key_store.dart';
 import 'package:pixelvault/data/media_port.dart';
 import 'package:pixelvault/data/settings_repository.dart';
 import 'package:pixelvault/data/storage.dart';
@@ -86,9 +87,10 @@ void main() {
     for (final c in ShareChannel.values) {
       expect(find.byKey(PvKeys.survival(c.name)), findsOneWidget);
     }
-    expect(find.text('Sobrevive como foto'), findsNWidgets(2));
-    expect(find.text('La achica: mándala como archivo'), findsOneWidget);
+    expect(find.text('Sobrevive'), findsNWidgets(2));
+    expect(find.text('La achica'), findsOneWidget);
     expect(find.text('Llega intacta'), findsOneWidget);
+    expect(find.text('Donde no sobrevive, mándala como archivo.'), findsOneWidget);
 
     await t.tapKey(PvKeys.infoButton);
     expect(find.text('Lo medimos de verdad'), findsOneWidget);
@@ -101,6 +103,9 @@ void main() {
     expect(find.byKey(PvKeys.sealedNotice), findsOneWidget);
     await t.tapKey(PvKeys.sealedVault);
     expect(find.byKey(PvKeys.vaultItem(0)), findsOneWidget);
+    // The vault was opened with `go`: nothing is under it, so back lands on the prism.
+    await t.tapKey(PvKeys.back);
+    expect(find.byKey(PvKeys.home), findsOneWidget);
   });
 
   testWidgets('a photo that cannot be opened says so', (t) async {
@@ -202,7 +207,7 @@ void main() {
     await storage.writeSettings(const Settings(onboardingDone: true));
     await t.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => t.binding.setSurfaceSize(null));
-    await t.pumpWidget(await loadApp(engine: e, storage: storage, media: MemoryMediaPort()));
+    await t.pumpWidget(await loadApp(engine: e, storage: storage, media: MemoryMediaPort(), keys: MemoryKeyStore()));
     await t.settle();
     expect(find.byKey(PvKeys.home), findsOneWidget);
     await t.tapKey(PvKeys.homeVault);
@@ -211,12 +216,11 @@ void main() {
     expect(find.text('de ayer'), findsOneWidget);
   });
 
-  testWidgets('empty vault and coming soon screens', (t) async {
+  testWidgets('empty vault', (t) async {
     await pumpPixelVault(t);
     await t.tapKey(PvKeys.homeVault);
     expect(find.byKey(PvKeys.vaultEmpty), findsOneWidget);
     await t.tapKey(PvKeys.back);
-    await t.tapKey(PvKeys.homeConnect);
-    expect(find.byKey(PvKeys.comingSoon), findsOneWidget);
+    expect(find.byKey(PvKeys.home), findsOneWidget);
   });
 }

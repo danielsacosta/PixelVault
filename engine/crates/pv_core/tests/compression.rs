@@ -37,15 +37,15 @@ const MSG: &str = "Sábado 7 p.m. en la casa de Juan. Traigan algo de comer.";
 
 #[test]
 fn survives_jpeg_quality_90() {
-    let sealed = seal_image(&photo(640, 480), MSG, &LockSpec::Open).unwrap();
-    let out = reveal_image(&recompress(&sealed, 90), None).unwrap();
+    let sealed = seal_image(&photo(640, 480), MSG, &LockSpec::Open, None).unwrap();
+    let out = reveal_image(&recompress(&sealed, 90), None, None).unwrap();
     assert_eq!(out.message, MSG);
 }
 
 #[test]
 fn survives_jpeg_quality_75_with_password() {
     let lock = LockSpec::Password { password: "parche".into(), hint: String::new() };
-    let sealed = seal_image(&photo(640, 480), MSG, &lock).unwrap();
-    let out = reveal_image(&recompress(&sealed, 75), Some("parche")).unwrap();
+    let sealed = seal_image(&photo(640, 480), MSG, &lock, None).unwrap();
+    let out = reveal_image(&recompress(&sealed, 75), Some("parche"), None).unwrap();
     assert_eq!(out.message, MSG);
 }

@@ -34,10 +34,10 @@ sequenceDiagram
 - Los errores del motor llegan como `EngineFailure(kind)`; el controlador los traduce a frases cortas en español.
 
 ## Composición
-`lib/app/bootstrap.dart` → `buildApp({required EngineGateway engine, bool onboardingDone})`:
-- `main.dart`: `RustLib.init()` + `buildApp(engine: RustEngine())`.
-- Tests de widget: `buildApp(engine: FakeEngine())`.
-- E2E: `buildApp(engine: RustEngine())` con el motor real.
+`lib/app/bootstrap.dart` → `buildApp({engine, identity, storage, media, scanner, vault, connections, settings})`:
+- `main.dart`: `RustLib.init()` + `loadApp(engine: RustEngine(), keys: SecureKeyStore(), scanner: DeviceCodeScanner(), …)`.
+- Tests de widget: `pumpPixelVault` → `buildApp(engine: FakeEngine(), …)` con todo en memoria.
+- E2E: `loadApp` con el motor real, almacenamiento cifrado en una carpeta temporal y `MemoryCodeScanner`.
 
 ## Rutas (`app/routes.dart`)
 | Ruta | Pantalla |
@@ -48,9 +48,14 @@ sequenceDiagram
 | `/reveal/:id` | Revelar un elemento de la bóveda |
 | `/inbox` | Recibir: elige o recibe un archivo, verifica que guarda un secreto y abre `/reveal/:id` |
 | `/vault` | Bóveda |
-| `/connect` · `/request` · `/parts` | Próximamente |
+| `/connect` | Conectar: tu nombre y QR, tus conexiones y solicitudes |
+| `/connect/scan` | Escanear un código; devuelve el texto leído con `pop` |
+| `/request/:itemId` | Solicitud de quien te mandó un secreto con su tarjeta |
+| `/hide/:format?to=<id>` | Esconder con Solo para y la conexión ya elegidos |
 
 Transición única: fundido de 300 ms con `easeOutCubic`.
+
+**Volver** (`extension SafeBack on BuildContext { back() }`): `pop` si hay algo detrás; si no, `go('/')`. Todas las pantallas lo usan, nunca `pop` suelto. Cada página va envuelta en un `PopScope` que hace lo mismo con el gesto atrás del sistema: una pantalla abierta con `go` o `replace` vuelve al Prisma en vez de cerrar la app.
 
 ## Convenciones
 - Archivos `snake_case.dart`, una clase pública principal por archivo.
@@ -67,14 +72,18 @@ Transición única: fundido de 300 ms con `easeOutCubic`.
 |---|---|---|
 | `VaultStorage` (`data/storage.dart`) | `EncryptedStorage`: archivos cifrados en la carpeta privada de la app | `MemoryStorage` (widget) · `EncryptedStorage` en carpeta temporal (E2E) |
 | `MediaPort` (`data/media_port.dart`) | `DeviceMediaPort`: file_picker, share_plus y el canal `pixelvault/incoming` | `MemoryMediaPort`: selecciones en cola, compartidos registrados |
+| `CodeScanner` (`data/code_scanner.dart`) | `DeviceCodeScanner`: cámara con mobile_scanner (permiso de cámara en Android e iOS) | `MemoryCodeScanner`: cada toque en `scanner-fake` "lee" el siguiente código en cola |
 
-`main.dart` abre `EncryptedStorage` y llama a `loadApp`, que lee bóveda y ajustes **antes del primer frame**. Así el router sabe si mostrar la bienvenida y la bóveda aparece completa.
+`main.dart` abre `EncryptedStorage` y llama a `loadApp`, que lee identidad, bóveda, conexiones y ajustes **antes del primer frame**. Así el router sabe si mostrar la bienvenida y la bóveda aparece completa.
 
 ## Persistencia
 - **Bóveda:** `VaultNotifier` cambia el estado al instante y encola las escrituras en orden, así el índice en disco nunca retrocede. `VaultItem` guarda solo metadatos; el archivo (PNG sellado o imagen recibida) se lee bajo demanda con `fileOf(id)`.
 - **Cifrado:** todo archivo se sella con `vaultSeal` del motor (AES-256-GCM) usando una clave aleatoria de 32 bytes que guarda el llavero del sistema (`SecureKeyStore`: Keychain en iOS, Keystore en Android). Sin la clave, los archivos no sirven.
-- **Disposición en disco:** `vault/index.pv` (ítems), `vault/<id>.pv` (archivos), `vault/settings.pv` (ajustes). Se escribe a un `.tmp` y se renombra, así un cierre inesperado nunca deja un archivo a medias.
+- **Disposición en disco:** `vault/index.pv` (ítems), `vault/<id>.pv` (archivos), `vault/settings.pv` (ajustes y tu nombre), `vault/connections.pv` (conexiones). Se escribe a un `.tmp` y se renombra, así un cierre inesperado nunca deja un archivo a medias.
 - **Clave perdida** (reinstalación o copia restaurada sin llavero): los archivos ya no se pueden abrir, así que se borran y la bóveda empieza vacía.
+- **Identidad:** la primera vez se crea un secreto X25519 (`identityNew`) y se guarda en el llavero (`KeyName.identity`, aparte de la clave de la bóveda, `KeyName.vault`). La llave pública sale de ahí (`identityProvider`). Si se pierde el llavero, se crea otra y las conexiones tienen que volver a escanearte.
+- **Conexiones:** `ConnectionsNotifier` (nombre, llave pública, fecha, en persona o a distancia), más nuevas primero, escrituras en orden como la bóveda. Agregar dice `added`, `already` o `self`.
+- **Remitente y solicitudes:** al revelar, si el secreto trae tarjeta, `VaultItem` guarda `senderName`, `senderKey` y `verified`. Si quien lo mandó no es una conexión ni eres tú, la solicitud queda `pending` hasta que la aceptes o la descartes.
 - **Duplicados:** recibir el mismo archivo dos veces abre el mismo ítem (huella FNV-1a, `fingerprintOf`).
 
 ## Recibir archivos de otras apps

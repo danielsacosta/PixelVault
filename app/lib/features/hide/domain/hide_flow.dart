@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../../engine/engine_gateway.dart';
@@ -18,16 +19,25 @@ class LockOption {
 const lockOptions = [
   LockOption(LockType.open, 'Libre', 'Cualquiera lo abre', available: true),
   LockOption(LockType.password, 'Clave', 'Una pista y una respuesta', available: true),
-  LockOption(LockType.recipient, 'Solo para', 'Solo su celular lo abre · pronto', available: false),
+  LockOption(LockType.recipient, 'Solo para', 'Solo su celular lo abre', available: true),
   LockOption(LockType.timeLock, 'Tiempo', 'Se abre después de horas · pronto', available: false),
   LockOption(LockType.shares, 'Partes', 'Tus amigos deben juntarse · pronto', available: false),
 ];
+
+/// Who a "Solo para" secret is for.
+class Recipient {
+  const Recipient({required this.id, required this.name, required this.public});
+
+  final String id;
+  final String name;
+  final Uint8List public;
+}
 
 /// Immutable state of the hide flow. All rules live here and are unit-tested.
 class HideState {
   const HideState({
     required this.format,
-    this.capacity,
+    this.capacities,
     this.preview,
     this.step = HideStep.message,
     this.message = '',
@@ -40,12 +50,14 @@ class HideState {
     this.result,
     this.survival,
     this.notice,
+    this.recipient,
   });
 
   final MediaFormat format;
 
-  /// Message bytes the chosen photo can carry; null until a photo is chosen.
-  final int? capacity;
+  /// Message bytes (UTF-8) the chosen photo carries with each lock, before
+  /// the hint; null until a photo is chosen.
+  final Map<LockType, int>? capacities;
 
   /// PNG of the prepared cover, to show what will be sealed.
   final Uint8List? preview;
@@ -67,20 +79,40 @@ class HideState {
   /// Short confirmation after an action (saved).
   final String? notice;
 
+  /// Chosen connection for "Solo para".
+  final Recipient? recipient;
+
   LockOption get lock => lockOptions[lockIndex];
-  bool get hasPhoto => capacity != null;
-  int get remaining => (capacity ?? 0) - message.length;
+  bool get hasPhoto => capacities != null;
+
+  /// Bytes the message takes: capacity is counted in UTF-8, like the engine.
+  int get messageBytes => utf8.encode(message).length;
+
+  /// Room for the message with the current lock (and its hint).
+  int get capacity => (capacities?[lock.type] ?? 0) - (lock.type == LockType.password ? utf8.encode(hint).length : 0);
+  int get remaining => capacity - messageBytes;
 
   bool get canAdvance => switch (step) {
     HideStep.message => hasPhoto && message.trim().isNotEmpty && remaining >= 0,
-    HideStep.lock => lock.available && (lock.type != LockType.password || password.isNotEmpty),
+    HideStep.lock =>
+      lock.available &&
+          remaining >= 0 &&
+          switch (lock.type) {
+            LockType.password => password.isNotEmpty,
+            LockType.recipient => recipient != null,
+            _ => true,
+          },
     HideStep.seal || HideStep.done => false,
   };
 
-  LockChoice get lockChoice => lock.type == LockType.password ? PasswordLock(password: password, hint: hint) : const OpenLock();
+  LockChoice get lockChoice => switch (lock.type) {
+    LockType.password => PasswordLock(password: password, hint: hint),
+    LockType.recipient => RecipientLock(public: recipient!.public),
+    _ => const OpenLock(),
+  };
 
   HideState copyWith({
-    int? capacity,
+    Map<LockType, int>? capacities,
     Uint8List? preview,
     HideStep? step,
     String? message,
@@ -94,9 +126,10 @@ class HideState {
     Uint8List? result,
     List<ChannelSurvival>? survival,
     String? notice,
+    Recipient? recipient,
   }) => HideState(
     format: format,
-    capacity: capacity ?? this.capacity,
+    capacities: capacities ?? this.capacities,
     preview: preview ?? this.preview,
     step: step ?? this.step,
     message: message ?? this.message,
@@ -109,6 +142,7 @@ class HideState {
     result: result ?? this.result,
     survival: survival ?? this.survival,
     notice: notice ?? this.notice,
+    recipient: recipient ?? this.recipient,
   );
 
   HideState next() {

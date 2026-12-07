@@ -153,7 +153,7 @@ class _SlowSurvival extends FakeEngine {
 
 class _FailingSeal extends FakeEngine {
   @override
-  Future<PvImage> sealImage(PvImage cover, String message, LockChoice lock) => throw const EngineFailure(EngineFailureKind.corrupted);
+  Future<PvImage> sealImage(PvImage cover, String message, LockChoice lock, {SealSender? sender}) => throw const EngineFailure(EngineFailureKind.corrupted);
 }
 
 class _SlowPick extends MemoryMediaPort {

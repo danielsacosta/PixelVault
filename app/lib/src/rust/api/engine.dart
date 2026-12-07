@@ -9,23 +9,34 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'engine.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `image`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `image`, `key32`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// Maximum message bytes (open lock) for an image of this size.
 int capacityImage({required int width, required int height}) => RustLib.instance.api.crateApiEngineCapacityImage(width: width, height: height);
 
-/// Hides `message` in the image and returns the new RGBA pixels.
-Future<Uint8List> sealImage({required int width, required int height, required List<int> rgba, required String message, required SealLock lock}) =>
-    RustLib.instance.api.crateApiEngineSealImage(width: width, height: height, rgba: rgba, message: message, lock: lock);
+/// Maximum message bytes (UTF-8) for this image, lock, hint and sender name.
+int messageCapacity({required int width, required int height, required FoundLock lock, required int hintBytes, int? senderNameBytes}) =>
+    RustLib.instance.api.crateApiEngineMessageCapacity(width: width, height: height, lock: lock, hintBytes: hintBytes, senderNameBytes: senderNameBytes);
+
+/// Hides `message` in the image and returns the new RGBA pixels. With
+/// `sender`, the secret carries your card; "Solo para" requires it.
+Future<Uint8List> sealImage({
+  required int width,
+  required int height,
+  required List<int> rgba,
+  required String message,
+  required SealLock lock,
+  SealSender? sender,
+}) => RustLib.instance.api.crateApiEngineSealImage(width: width, height: height, rgba: rgba, message: message, lock: lock, sender: sender);
 
 /// Reads lock kind and hint without opening the message.
 Future<InspectResult> inspectImage({required int width, required int height, required List<int> rgba}) =>
     RustLib.instance.api.crateApiEngineInspectImage(width: width, height: height, rgba: rgba);
 
 /// Finds and opens the hidden message.
-Future<RevealResult> revealImage({required int width, required int height, required List<int> rgba, String? password}) =>
-    RustLib.instance.api.crateApiEngineRevealImage(width: width, height: height, rgba: rgba, password: password);
+Future<RevealResult> revealImage({required int width, required int height, required List<int> rgba, String? password, Uint8List? identity}) =>
+    RustLib.instance.api.crateApiEngineRevealImage(width: width, height: height, rgba: rgba, password: password, identity: identity);
 
 /// Decodes a picked photo and prepares it as a cover (oriented, ≤ 1280 px, whole 8×8 blocks).
 Future<ImageData> prepareCover({required List<int> file}) => RustLib.instance.api.crateApiEnginePrepareCover(file: file);
@@ -50,6 +61,24 @@ Future<Uint8List> vaultSeal({required List<int> key, required List<int> plain}) 
 /// Decrypts a vault blob.
 Future<Uint8List> vaultOpen({required List<int> key, required List<int> blob}) => RustLib.instance.api.crateApiEngineVaultOpen(key: key, blob: blob);
 
+/// A fresh identity secret for this phone, to be kept in the keystore.
+Uint8List identityNew() => RustLib.instance.api.crateApiEngineIdentityNew();
+
+/// The public key of an identity secret.
+Uint8List identityPublic({required List<int> secret}) => RustLib.instance.api.crateApiEngineIdentityPublic(secret: secret);
+
+/// The text your QR code carries.
+String connectionCode({required List<int> public, required String name}) => RustLib.instance.api.crateApiEngineConnectionCode(public: public, name: name);
+
+/// Reads a scanned connection code.
+ConnectionCard parseConnectionCode({required String code}) => RustLib.instance.api.crateApiEngineParseConnectionCode(code: code);
+
+/// 12 digits both phones show to check nobody swapped a key.
+String safetyCode({required List<int> a, required List<int> b}) => RustLib.instance.api.crateApiEngineSafetyCode(a: a, b: b);
+
+/// QR modules for `text`, drawn by the app in pixel style.
+QrMatrix qrMatrix({required String text}) => RustLib.instance.api.crateApiEngineQrMatrix(text: text);
+
 /// Measured survival of a sealed image on one channel.
 class ChannelSurvival {
   final ShareChannel channel;
@@ -65,6 +94,21 @@ class ChannelSurvival {
       identical(this, other) || other is ChannelSurvival && runtimeType == other.runtimeType && channel == other.channel && verdict == other.verdict;
 }
 
+/// What a connection code (QR) carries.
+class ConnectionCard {
+  final Uint8List public;
+  final String name;
+
+  const ConnectionCard({required this.public, required this.name});
+
+  @override
+  int get hashCode => public.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is ConnectionCard && runtimeType == other.runtimeType && public == other.public && name == other.name;
+}
+
 @freezed
 sealed class EngineError with _$EngineError implements FrbException {
   const EngineError._();
@@ -73,6 +117,7 @@ sealed class EngineError with _$EngineError implements FrbException {
   const factory EngineError.notFound() = EngineError_NotFound;
   const factory EngineError.corrupted() = EngineError_Corrupted;
   const factory EngineError.wrongKey() = EngineError_WrongKey;
+  const factory EngineError.notForYou() = EngineError_NotForYou;
   const factory EngineError.unsupportedVersion({required int version}) = EngineError_UnsupportedVersion;
   const factory EngineError.unsupported({required String feature}) = EngineError_Unsupported;
   const factory EngineError.invalidInput({required String reason}) = EngineError_InvalidInput;
@@ -113,11 +158,27 @@ class InspectResult {
       identical(this, other) || other is InspectResult && runtimeType == other.runtimeType && lock == other.lock && hint == other.hint;
 }
 
+/// A QR code: side length and row-major modules (1 = dark).
+class QrMatrix {
+  final int size;
+  final Uint8List modules;
+
+  const QrMatrix({required this.size, required this.modules});
+
+  @override
+  int get hashCode => size.hashCode ^ modules.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is QrMatrix && runtimeType == other.runtimeType && size == other.size && modules == other.modules;
+}
+
 /// Result of a reveal, with the data that drives the reveal animation.
 class RevealResult {
   final String message;
   final String hint;
   final FoundLock lock;
+  final RevealSender? sender;
   final int blocksRead;
   final int bitsRead;
   final int bytesCorrected;
@@ -126,13 +187,14 @@ class RevealResult {
     required this.message,
     required this.hint,
     required this.lock,
+    this.sender,
     required this.blocksRead,
     required this.bitsRead,
     required this.bytesCorrected,
   });
 
   @override
-  int get hashCode => message.hashCode ^ hint.hashCode ^ lock.hashCode ^ blocksRead.hashCode ^ bitsRead.hashCode ^ bytesCorrected.hashCode;
+  int get hashCode => message.hashCode ^ hint.hashCode ^ lock.hashCode ^ sender.hashCode ^ blocksRead.hashCode ^ bitsRead.hashCode ^ bytesCorrected.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -142,9 +204,27 @@ class RevealResult {
           message == other.message &&
           hint == other.hint &&
           lock == other.lock &&
+          sender == other.sender &&
           blocksRead == other.blocksRead &&
           bitsRead == other.bitsRead &&
           bytesCorrected == other.bytesCorrected;
+}
+
+/// Who sent a revealed secret; `verified` only when the engine proved it.
+class RevealSender {
+  final Uint8List public;
+  final String name;
+  final bool verified;
+
+  const RevealSender({required this.public, required this.name, required this.verified});
+
+  @override
+  int get hashCode => public.hashCode ^ name.hashCode ^ verified.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RevealSender && runtimeType == other.runtimeType && public == other.public && name == other.name && verified == other.verified;
 }
 
 @freezed
@@ -153,6 +233,24 @@ sealed class SealLock with _$SealLock {
 
   const factory SealLock.open() = SealLock_Open;
   const factory SealLock.password({required String password, required String hint}) = SealLock_Password;
+
+  /// "Solo para": the connection's X25519 public key.
+  const factory SealLock.recipient({required Uint8List public}) = SealLock_Recipient;
+}
+
+/// Your identity when sealing: secret key (from the keystore) and name.
+class SealSender {
+  final Uint8List secret;
+  final String name;
+
+  const SealSender({required this.secret, required this.name});
+
+  @override
+  int get hashCode => secret.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is SealSender && runtimeType == other.runtimeType && secret == other.secret && name == other.name;
 }
 
 /// A way people send photos.

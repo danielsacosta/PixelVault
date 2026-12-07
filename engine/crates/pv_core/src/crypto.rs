@@ -12,6 +12,8 @@ use crate::error::{Error, Result};
 
 const SALT_LEN: usize = 16;
 const NONCE_LEN: usize = 12;
+/// Bytes the password lock adds around the plaintext: salt, nonce and tag.
+pub const OVERHEAD: usize = SALT_LEN + NONCE_LEN + 16;
 
 /// Argon2id cost. Production defaults follow OWASP guidance; tests use a cheap profile.
 #[derive(Debug, Clone, Copy)]

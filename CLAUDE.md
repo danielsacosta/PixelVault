@@ -9,7 +9,7 @@ App móvil que esconde mensajes cifrados dentro de imágenes, audios y videos. S
    - Capas, carpetas y dependencias permitidas → `spec/02-architecture.md`
    - Formato, cifrado y portadores → `spec/03-engine.md`
    - Estado, navegación y convenciones → `spec/04-app.md`
-   - Color, tipografía, movimiento y mascota → `spec/05-design-system.md`
+   - Color, tipografía, página y movimiento → `spec/05-design-system.md`
    - Pantallas, criterios de aceptación y keys E2E → `spec/06-screens.md`
    - Pruebas, cobertura y E2E en Xvfb → `spec/07-testing.md`
    - Hitos y estado → `spec/08-roadmap.md`
@@ -33,7 +33,7 @@ Los logs completos quedan en `.logs/`: léelos con `grep` o `tail`, nunca entero
 - Todo código lleva tests. Una funcionalidad está hecha solo cuando se verificó funcionando (tests + E2E según su tamaño).
 - Todo widget interactivo tiene una key en `PvKeys`. El movimiento pasa por `PvMotion`. Los valores visuales salen de `PvColors`, `PvType` y `PvSpace`.
 - Textos de la UI en español, en segunda persona y cortos. Nada por debajo de 14 px.
-- La mascota (nombre interno "Vix") **nunca** se nombra en la app.
+- Toda pantalla usa `PvPage`: sin scroll dentro de elementos, acciones fijas abajo. Para volver, `context.back()` (nunca `pop` suelto).
 - Sin servidores, telemetría ni cuentas.
 - **Prohibido usar sub-agentes** en este proyecto (la herramienta `Agent`/`Task` está denegada en `.claude/settings.json`). Todo el trabajo se hace directamente.
 - Material se importa desde `package:material_ui/material_ui.dart` (no `flutter/material.dart`).

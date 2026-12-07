@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/back_square.dart';
+import '../../../core/design/widgets/pixel_icon.dart';
 import '../../../core/design/widgets/pv_button.dart';
-import '../../../core/design/widgets/pv_scaffold.dart';
-import '../../../core/mascot/vix_sprite.dart';
+import '../../../core/design/widgets/pv_page.dart';
+import '../../../core/design/widgets/status_mark.dart';
 import '../../../core/testing/keys.dart';
 import '../application/inbox_controller.dart';
 
@@ -40,7 +41,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         context.replace(Routes.reveal(s.itemId!));
       case InboxStatus.cancelled:
         ref.read(inboxProvider.notifier).reset();
-        context.pop();
+        context.back();
       case InboxStatus.idle || InboxStatus.working || InboxStatus.failed:
         break;
     }
@@ -51,35 +52,26 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     ref.listen(inboxProvider, (_, s) => _act(s));
     final s = ref.watch(inboxProvider);
     final failed = s.status == InboxStatus.failed;
-    return PvScaffold(
-      child: Column(
-        key: PvKeys.inbox,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    void leave() {
+      ref.read(inboxProvider.notifier).reset();
+      context.back();
+    }
+
+    return PvPage(
+      key: PvKeys.inbox,
+      header: PvHeader(
+        leading: BackSquare(onPressed: leave),
+        title: 'Revelar',
+      ),
+      body: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              BackSquare(
-                onPressed: () {
-                  ref.read(inboxProvider.notifier).reset();
-                  context.pop();
-                },
-              ),
-            ],
-          ),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                VixSprite(mood: failed ? VixMood.shy : VixMood.curious, size: 120),
-                const SizedBox(height: PvSpace.l),
-                Text(failed ? s.error! : 'Buscando el secreto…', key: failed ? PvKeys.inboxError : null, textAlign: TextAlign.center, style: PvType.body),
-              ],
-            ),
-          ),
-          if (failed) PvButton(key: PvKeys.inboxRetry, label: 'Elegir otra foto', onPressed: () => ref.read(inboxProvider.notifier).pick()),
+          StatusMark(icon: failed ? PixelIcons.cross : PixelIcons.scan, tone: failed ? PvColors.sand : PvColors.accent),
           const SizedBox(height: PvSpace.l),
+          Text(failed ? s.error! : 'Buscando el secreto…', key: failed ? PvKeys.inboxError : null, textAlign: TextAlign.center, style: PvType.body),
         ],
       ),
+      footer: failed ? PvButton(key: PvKeys.inboxRetry, label: 'Elegir otra foto', onPressed: () => ref.read(inboxProvider.notifier).pick()) : null,
     );
   }
 }

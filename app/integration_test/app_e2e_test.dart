@@ -12,7 +12,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelvault/app/bootstrap.dart';
 import 'package:pixelvault/core/testing/keys.dart';
+import 'package:pixelvault/data/code_scanner.dart';
 import 'package:pixelvault/data/encrypted_storage.dart';
+import 'package:pixelvault/data/identity.dart';
 import 'package:pixelvault/data/key_store.dart';
 import 'package:pixelvault/data/media_port.dart';
 import 'package:pixelvault/data/settings_repository.dart';
@@ -46,11 +48,13 @@ void main() {
 
   /// Launches the app like `main.dart` does: real engine, encrypted vault in
   /// [root], everything loaded from disk before the first frame.
-  Future<AppRobot> launch(WidgetTester t, {MemoryMediaPort? media, bool onboardingDone = true}) async {
+  Future<AppRobot> launch(WidgetTester t, {MemoryMediaPort? media, MemoryCodeScanner? scanner, bool onboardingDone = true, String name = ''}) async {
     final storage = await EncryptedStorage.open(root: root, engine: _engine, keys: keys);
-    if (onboardingDone) await storage.writeSettings(const Settings(onboardingDone: true));
+    if (onboardingDone) await storage.writeSettings(Settings(onboardingDone: true, name: name));
     await t.pumpWidget(const SizedBox());
-    await t.pumpWidget(await loadApp(engine: _engine, storage: storage, media: media ?? MemoryMediaPort()));
+    await t.pumpWidget(
+      await loadApp(engine: _engine, storage: storage, media: media ?? MemoryMediaPort(), keys: keys, scanner: scanner ?? MemoryCodeScanner()),
+    );
     final r = AppRobot(t);
     await r.waitFor(onboardingDone ? PvKeys.home : PvKeys.onboarding);
     return r;
@@ -89,8 +93,8 @@ void main() {
     final r = await launch(t, media: sender);
     await r.hideImage('nos vemos el sábado', password: 'parche', hint: 'el grupo');
     await r.waitFor(PvKeys.survival('direct'));
-    r.seesText('Sobrevive como foto', times: 2); // WhatsApp and Telegram, measured by the engine
-    r.seesText('La achica: mándala como archivo'); // Instagram shrinks to 1080 px
+    r.seesText('Sobrevive', times: 2); // WhatsApp and Telegram, measured by the engine
+    r.seesText('La achica'); // Instagram shrinks to 1080 px
     await r.tap(PvKeys.sealedShare);
     final shared = sender.shared.single.$2;
 
@@ -125,5 +129,70 @@ void main() {
     await r.tap(PvKeys.homeReveal);
     await r.waitFor(PvKeys.inboxError);
     r.seesText('Este archivo no guarda ningún secreto.');
+  }, skip: _tier == 'smoke');
+
+  testWidgets('Conectar: name, QR, scan a friend, a foreign code is refused', (t) async {
+    final scanner = MemoryCodeScanner();
+    final r = await launch(t, scanner: scanner);
+    await r.tap(PvKeys.homeConnect);
+    await r.type(PvKeys.connectName, 'Ana');
+    await r.tap(PvKeys.connectNameSave);
+    await r.waitFor(PvKeys.connectQr);
+
+    await r.scan(scanner, 'https://example.com/qr');
+    r.seesText('Ese código no es de PixelVault.');
+    final bea = _engine.identityPublic(_engine.identityNew());
+    await r.scan(scanner, _engine.connectionCode(bea, 'Bea'));
+    r.seesText('Listo: ya puedes mandarle secretos a Bea. Que escanee tu código también.');
+    await r.waitFor(PvKeys.connectItem(0));
+  }, skip: _tier == 'smoke');
+
+  testWidgets('Solo para: only Bea opens it, sees it is from Ana, and accepts her', (t) async {
+    // Bea's phone exists first: her identity lives in her keystore.
+    final beaRoot = await Directory.systemTemp.createTemp('pv_e2e_bea_');
+    final beaKeys = MemoryKeyStore();
+    final beaPublic = (await loadIdentity(engine: _engine, keys: beaKeys)).public;
+
+    // Ana scans Bea's code and seals a secret only for her.
+    final scanner = MemoryCodeScanner();
+    final ana = MemoryMediaPort(picks: [photo]);
+    final r = await launch(t, media: ana, scanner: scanner, name: 'Ana');
+    await r.tap(PvKeys.homeConnect);
+    await r.scan(scanner, _engine.connectionCode(beaPublic, 'Bea'));
+    await r.tap(PvKeys.connectSend(0));
+    await r.sealForConnection('solo para tus ojos');
+    r.seesText('Solo el celular de Bea puede abrirlo. Ya está en tu bóveda.');
+    await r.tap(PvKeys.sealedShare);
+    final shared = ana.shared.single.$2;
+
+    // A third phone cannot open it.
+    await root.delete(recursive: true);
+    root = await Directory.systemTemp.createTemp('pv_e2e_');
+    keys = MemoryKeyStore();
+    final stranger = MemoryMediaPort(picks: [shared]);
+    final r2 = await launch(t, media: stranger);
+    await r2.tap(PvKeys.homeReveal);
+    await r2.waitForText('Este secreto es para otra persona.');
+
+    // Bea's phone opens it, proves it came from Ana, and offers to connect.
+    await root.delete(recursive: true);
+    root = beaRoot;
+    keys = beaKeys;
+    final bea = MemoryMediaPort();
+    final r3 = await launch(t, media: bea, name: 'Bea');
+    bea.receive(shared);
+    await r3.waitForText('De Ana'); // once the engine has checked the sender
+    r3.seesText('Verificado');
+    await r3.revealAll();
+    r3.seesText('solo para tus ojos');
+    await r3.tap(PvKeys.revealRequest);
+    await r3.waitFor(PvKeys.requestSafety);
+    await r3.tap(PvKeys.requestAccept);
+    await r3.waitGone(PvKeys.request);
+    await r3.waitGone(PvKeys.revealRequest); // answered: the banner goes away
+    await r3.tap(PvKeys.back);
+    await r3.tap(PvKeys.homeConnect);
+    await r3.waitFor(PvKeys.connectItem(0));
+    r3.seesText('Ana', times: 1);
   }, skip: _tier == 'smoke');
 }

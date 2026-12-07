@@ -9,7 +9,7 @@ flowchart TB
     APP --> DOM["features/*/domain<br/>reglas puras"]
     APP --> DATA["data/<br/>repositorios"]
     APP --> GW["engine/EngineGateway<br/>(interfaz)"]
-    UI --> CORE["core/<br/>diseño · movimiento · mascota · keys"]
+    UI --> CORE["core/<br/>diseño · página · movimiento · keys"]
   end
   GW -->|RustEngine| BR["engine/crates/pv_bridge<br/>flutter_rust_bridge"]
   GW -.->|FakeEngine en tests| FK[(memoria)]
@@ -31,12 +31,12 @@ flowchart TB
 │   │   ├── main.dart           Arranque: inicia Rust y llama a bootstrap
 │   │   ├── app/                Composición: bootstrap, router, rutas, MaterialApp
 │   │   ├── core/               Transversal y sin estado de negocio
-│   │   │   ├── design/         tokens, tema, widgets atómicos (PixelBox, PvButton…)
-│   │   │   ├── motion/         progreso, curvas, HoldDriver
-│   │   │   ├── mascot/         sprite de la mascota
+│   │   │   ├── design/         tokens, tema, widgets atómicos (PixelBox, PvButton, PvPage…)
+│   │   │   ├── motion/         progreso, curvas, HoldDriver, CarrierView (sellar/revelar)
 │   │   │   └── testing/        PvKeys: keys estables para E2E
 │   │   ├── engine/             EngineGateway + RustEngine + FakeEngine + provider
-│   │   ├── data/               Bóveda, ajustes, almacenamiento cifrado, llavero y MediaPort
+│   │   ├── data/               Bóveda, ajustes, conexiones, identidad, almacenamiento cifrado,
+│   │   │                       llavero, MediaPort y CodeScanner
 │   │   ├── features/<f>/       Una carpeta por funcionalidad
 │   │   │   ├── domain/         Estado inmutable y reglas puras
 │   │   │   ├── application/    Notifier que conecta dominio, motor y datos
@@ -82,6 +82,7 @@ flowchart TB
 | Un candado nuevo | Variante en `LockKind`/`LockSpec`, lógica en `pv_core`, opción en `lockOptions` con `available: true` |
 | Persistencia | Otra implementación de `VaultStorage` en `data/` ([04-app § Persistencia](04-app.md#persistencia)) |
 | Acceso a archivos del teléfono | Método nuevo en `MediaPort`, en `DeviceMediaPort` y en `MemoryMediaPort` |
+| Otro sensor (cámara, etc.) | Una puerta como `CodeScanner`: interfaz en `data/`, versión real (excluida de cobertura) y versión en memoria para tests y E2E |
 
 ## Regenerar el puente
 ```bash

@@ -2,35 +2,38 @@
 
 Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de aceptación (CA)** = lo que los tests verifican. **Keys** = `PvKeys` que usan los E2E.
 
+**Reglas comunes:**
+- Todas usan `PvPage` ([05 § Página](05-design-system.md#pagina)): encabezado fijo, la página se desplaza entera (nunca un elemento por dentro) y las acciones van pegadas abajo.
+- **Volver nunca falla:** `context.back()` regresa si hay algo detrás y, si no (la pantalla se abrió con `go` o `replace`), va al Prisma. El gesto atrás del sistema hace lo mismo y solo cierra la app desde el Prisma.
+
 ## 0 · Bienvenida ✅
 `/onboarding` · `features/onboarding/` · solo la primera vez.
-- Cuatro escenas: la foto que guarda un secreto (mascota curiosa) → escribir y desaparecer (tímida) → elegir candado (reposo) → revelar (feliz).
+- Cuatro escenas, cada una con la animación real en bucle: la foto que guarda un secreto (quieta) → escribir y desaparecer (sellar) → elegir candado (Libre, Clave, Solo para) → revelar.
 - Indicador de progreso de 4 segmentos; "Saltar" siempre visible.
 - **CA:** Siguiente avanza una escena; al final "Esconder mi primer secreto" abre Esconder imagen y "Ir al prisma" va al inicio; Saltar va al inicio; terminar marca `onboardingDone`.
 - **Keys:** `onboarding`, `onboarding-next`, `onboarding-skip`, `onboarding-start`.
 
 ## 1 · Prisma (inicio) ✅
 `/` · `features/home/`.
-- Encabezado simétrico: logo PIXELVAULT + botón Conectar.
+- Encabezado simétrico: logo PIXELVAULT + botón Conectar, con un contador de solicitudes pendientes (`home-connect-badge`).
 - Centro: el prisma con halo de 36 píxeles en órbita (ambiental). Tocar el prisma abre tres pétalos: imagen, audio, video. Solo imagen está disponible; los otros dicen "Pronto".
 - Hasta 4 secretos sin abrir orbitan en las diagonales; tocar uno lo revela.
-- La mascota flota bajo el prisma.
 - Abajo: Revelar y Bóveda.
-- **CA:** prisma → pétalo imagen abre `/hide/image`; Revelar abre `/inbox`; Bóveda abre `/vault`; Conectar abre "Muy pronto". Los secretos en órbita dicen "Tuyo" o "Nuevo".
-- **Keys:** `home`, `prism`, `petal-image|audio|video`, `home-reveal`, `home-vault`, `home-connect`.
+- **CA:** prisma → pétalo imagen abre `/hide/image`; Revelar abre `/inbox`; Bóveda abre `/vault`; Conectar abre `/connect`. Los secretos en órbita dicen "Tuyo" o "Nuevo".
+- **Keys:** `home`, `prism`, `petal-image|audio|video`, `home-reveal`, `home-vault`, `home-connect`, `home-connect-badge`.
 
 ## 2 · Esconder ✅ (imagen)
 `/hide/:format` · `features/hide/`. **Tres gestos, sin formularios.**
-0. **La foto.** El recuadro de arriba dice "Elegir foto". Al tocarlo se abre la galería; la foto se prepara en el motor (≤ 1280 px) y se ve en el recuadro, que pasa a decir "Cambiar foto". Si no se puede leer: "No podemos abrir esa foto. Prueba con otra.".
-1. **Escribir.** Campo de texto y "Te quedan N letras" (capacidad real del motor para esa foto). Sin foto: "Toca el recuadro para elegir la foto.". Sin foto, sin texto, o pasado de la capacidad, no se avanza.
-2. **Girar el candado.** Carrusel circular ‹ › con Libre, Clave, Solo para, Tiempo, Partes. Los no disponibles se ven pero dicen "· pronto" y no dejan avanzar. Clave pide **pista** (se ve sin abrir) y **respuesta**.
-3. **Mantener para sellar.** El texto se codifica letra a letra mientras mantienes; la vista previa se ilumina en ondas; la mascota se desvanece. Si sueltas, se pausa.
-- **Sellado:** "Se ve igual que antes, pero ahora guarda tu secreto." El PNG sellado entra a la bóveda como tuyo.
-  - **Qué sobrevive:** una fila por canal (WhatsApp, Telegram, Instagram, Correo o archivo) con ✓/✗ y qué hacer ("La achica: mándala como archivo"). Lo mide el motor de verdad; mientras mide dice "Probando cada app…". El "!" explica cómo se mide.
-  - **Compartir** abre la hoja del sistema con el PNG. **Guardar** pregunta dónde guardarlo y confirma "Guardada. Compártela como archivo para que llegue intacta.". También: Bóveda y Volver al prisma.
+0. **La foto.** El recuadro de arriba (alto fijo de 196 px; nunca se mueve con el texto) dice "Elegir foto". Al tocarlo se abre la galería; la foto se prepara en el motor (≤ 1280 px) y se ve en el recuadro, que pasa a decir "Cambiar foto". Si no se puede leer: "No podemos abrir esa foto. Prueba con otra.".
+1. **Escribir.** Campo de texto y "Te quedan N letras" (capacidad real del motor para esa foto, en bytes UTF-8, descontando la pista y la tarjeta del remitente). Si tienes nombre: "Va firmado como Ana.". Sin foto: "Toca el recuadro para elegir la foto.". Sin foto, sin texto, o pasado de la capacidad, no se avanza.
+2. **Girar el candado.** Carrusel circular ‹ › con Libre, Clave, Solo para, Tiempo, Partes. Los no disponibles se ven pero dicen "· pronto" y no dejan avanzar. Clave pide **pista** (se ve sin abrir) y **respuesta**. **Solo para** muestra tus conexiones como fichas; sin conexiones: "Primero conéctate con alguien: escanea su código." y un botón Conectar. Desde Conectar (`/hide/image?to=<id>`) llega con Solo para y la persona ya elegidos. Si el mensaje no cabe con el candado elegido, no se avanza.
+3. **Mantener para sellar.** Animación continua sobre la foto ([05 § Movimiento](05-design-system.md#movimiento)): velo, cabezal en serpentina, bits que vuelan a los bloques y la franja que cierra. Si sueltas, se pausa sin retroceder; mientras el motor trabaja sigue moviéndose.
+- **Sellado.** "Se ve igual que antes, pero ahora guarda tu secreto. Ya está en tu bóveda." o, con Solo para, "Solo el celular de Bea puede abrirlo.". El PNG sellado entra a la bóveda como tuyo ("Para Bea").
+  - **Qué sobrevive:** cuadrícula 2×2 (WhatsApp, Telegram, Instagram, Archivo) con ✓/✗ y un veredicto corto (Sobrevive · La achica · La comprime · Llega intacta), y debajo "Donde no sobrevive, mándala como archivo.". Lo mide el motor de verdad; mientras mide dice "Probando cada app…". El "!" explica cómo se mide.
+  - Pie: **Compartir** (abre la hoja del sistema con el PNG) y una fila Guardar · Bóveda · Inicio. **Guardar** pregunta dónde guardarlo y confirma "Guardada. Compártela como archivo para que llegue intacta.". También: Bóveda y Volver al prisma.
 - **Salir a mitad de camino:** si sales mientras el motor sella o mide, el secreto sellado igual queda en la bóveda y la app no falla.
 - **CA:** sin foto, mensaje vacío o largo bloquea; Clave sin respuesta bloquea; sellar llama al motor una vez; error de capacidad muestra "El mensaje no cabe en este archivo."; compartir y guardar entregan el mismo PNG que guarda la bóveda.
-- **Keys:** `hide`, `hide-pick`, `hide-message`, `hide-next`, `lock-prev`, `lock-next`, `lock-name`, `lock-hint`, `lock-password`, `seal-hold`, `sealed`, `survival-<canal>` (`whatsApp`, `telegram`, `instagram`, `direct`), `sealed-share`, `sealed-save`, `sealed-notice`, `sealed-vault`, `sealed-home`.
+- **Keys:** `hide`, `hide-pick`, `hide-message`, `hide-next`, `lock-prev`, `lock-next`, `lock-name`, `lock-hint`, `lock-password`, `lock-to-<i>`, `lock-connect`, `seal-hold`, `sealed`, `survival-<canal>` (`whatsApp`, `telegram`, `instagram`, `direct`), `sealed-share`, `sealed-save`, `sealed-notice`, `sealed-vault`, `sealed-home`.
 
 ## 3 · Revelar ✅ (imagen) · 4 audio ⏳ · 5 video ⏳
 `/reveal/:id` · `features/reveal/`.
@@ -45,17 +48,21 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 | 4 | 0,68–0,96 | Letras n de N | Descifrar |
 
 - **Honestidad:** la animación no pasa de `p = 0,68` hasta que el motor respondió. Nunca se muestra una letra que no se descifró.
-- Al terminar: mensaje completo, la mascota brilla, "Ver otra vez".
+- Animación continua sobre la foto: escaneo, bits que bajan, bloques que se reparan y texto que se descifra desde el centro; mientras espera al motor sigue en bucle y al terminar cierra con un pulso.
+- Al terminar: mensaje completo y "Ver otra vez".
 - "!" explica las cuatro fases del formato.
-- Encabezado: "Tu secreto" o "Te llegó un secreto". Botones **Compartir** (otra vez el mismo archivo) y **Borrar**. Borrar pide confirmar: "Se borra de tu celular. Las copias que ya compartiste siguen existiendo.". Al confirmar, vuelve a la pantalla anterior.
+- **Origen** bajo la foto: "Tu secreto" / "Tu secreto para Bea" / "Te llegó un secreto" / **"De Ana" + Verificado** (Solo para: el motor probó que lo selló Ana) / "Firmado como Ana" (el nombre viene en la tarjeta, pero un candado Libre o Clave no lo prueba).
+- Si quien lo mandó no es una conexión, al terminar aparece "Ana quiere conectar contigo" (`reveal-request`), que abre la Solicitud.
+- Un Solo para que no es tuyo: "Este secreto es para otra persona.". Tu propia copia de un Solo para: "Lo sellaste para Bea. Solo su celular puede abrirlo.".
+- Encabezado: volver, **Compartir** (otra vez el mismo archivo), **Borrar** y "!". Borrar pide confirmar: "Se borra de tu celular. Las copias que ya compartiste siguen existiendo.". Al confirmar, vuelve a la pantalla anterior.
 - **CA:** sin clave correcta no hay mensaje; con la clave correcta, al mantener aparece el texto exacto; archivo sin secreto → "Este archivo no guarda ningún secreto."; borrar solo ocurre después de confirmar y quita el archivo del disco.
-- **Keys:** `reveal`, `reveal-key`, `reveal-key-submit`, `reveal-error`, `reveal-hold`, `reveal-message`, `reveal-replay`, `reveal-share`, `reveal-delete`, `reveal-delete-confirm`.
+- **Keys:** `reveal`, `reveal-key`, `reveal-key-submit`, `reveal-error`, `reveal-hold`, `reveal-message`, `reveal-replay`, `reveal-share`, `reveal-delete`, `reveal-delete-confirm`, `reveal-from`, `reveal-request`.
 
 ## 3b · Recibir ✅
 `/inbox` · `features/inbox/`. Va entre "tengo un archivo" y la revelación.
 - **Entradas:** Revelar en el Prisma (abre la galería), o un archivo que otra app comparte con PixelVault (se abre solo, aunque la app estuviera cerrada).
-- Mientras busca: mascota curiosa y "Buscando el secreto…". Si lo encuentra, guarda el archivo en la bóveda como recibido y **reemplaza** esta pantalla por `/reveal/:id`. El mismo archivo dos veces abre el mismo secreto.
-- Si no se puede abrir, la mascota se ve tímida y la pantalla lo dice claro, con "Elegir otra foto":
+- Mientras busca: "Buscando el secreto…". Si lo encuentra, guarda el archivo en la bóveda como recibido y **reemplaza** esta pantalla por `/reveal/:id`. El mismo archivo dos veces abre el mismo secreto.
+- Si no se puede abrir, la pantalla lo dice claro, con "Elegir otra foto":
 
 | Motivo | Frase |
 |---|---|
@@ -63,6 +70,7 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 | No es una imagen legible | "No podemos abrir ese archivo. Prueba con una foto." |
 | Dañado | "El secreto está demasiado dañado para abrirlo." |
 | Versión más nueva | "Este secreto es de una versión más nueva. Actualiza la app." |
+| Solo para otra persona | "Este secreto es para otra persona." |
 
 - Si cancelas la galería, vuelve al Prisma. Un archivo sin secreto nunca entra a la bóveda.
 - **Keys:** `inbox`, `inbox-error`, `inbox-retry`.
@@ -70,13 +78,28 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 ## 6 · Bóveda ✅
 `/vault` · `features/vault/`. **Un mural**, no una lista de archivos.
 - Contadores: secretos y sin abrir. Cuadrícula de 2 columnas, más nuevo primero; los sin abrir llevan un punto de acento.
-- Vacía: mascota dormida, "Aún no hay secretos aquí." y "Esconder uno".
-- Cada tarjeta dice "Tuyo" o "Recibido". La bóveda se guarda cifrada en el celular y sigue ahí al reabrir la app ([04-app § Persistencia](04-app.md#persistencia)).
+- Vacía: "Aún no hay secretos aquí." y "Esconder uno" en el pie.
+- Cada tarjeta dice "Tuyo", "Para Bea", "Recibido" o "De Ana" (con ✓ si está verificado). La bóveda se guarda cifrada en el celular y sigue ahí al reabrir la app ([04-app § Persistencia](04-app.md#persistencia)).
 - **CA:** tocar un elemento abre `/reveal/:id`; abrirlo lo marca como abierto; al reiniciar la app los secretos y su estado siguen ahí.
 - **Keys:** `vault`, `vault-item-<i>`, `vault-empty`.
 
-## 7 · Conectar ⏳ · 8 Solicitud ⏳ · 9 Partes ⏳
-Hoy muestran "Muy pronto" con la mascota curiosa (`coming-soon`).
-- **Conectar:** QR en persona o invitar a distancia mandando un primer secreto. Intercambia claves públicas X25519.
-- **Solicitud:** quien te mandó su primer secreto pide conexión; aceptas o no.
-- **Partes:** juntar k de n partes Shamir en un celular para abrir.
+## 7 · Conectar ✅
+`/connect` · `features/connect/`.
+- **Sin nombre:** "¿Cómo te llamas?" y un campo. El nombre (máx. 40 bytes, sin caracteres de control) va en tu código y en la tarjeta de tus secretos. Errores: "Escribe tu nombre.", "Ese nombre es muy largo.".
+- **Con nombre:** tu QR (`pixelvault:c1:` + llave pública + nombre), tu nombre y "Que escanee este código".
+- **Quieren conectar:** los secretos recibidos de alguien nuevo; cada uno abre su Solicitud.
+- **Tus conexiones:** nombre, "En persona" o "A distancia" y el código de seguridad de 12 dígitos. Tocar la fila o el candado abre Esconder con Solo para; la papelera quita la conexión después de confirmar.
+- **Pie:** Escanear (abre `/connect/scan`) e Invitar (abre Esconder: el secreto lleva tu tarjeta).
+- Al escanear: "Listo: ya puedes mandarle secretos a Bea. Que escanee tu código también." · "Ya estás conectado con Bea." · "Ese es tu propio código." · "Ese código no es de PixelVault.".
+- **CA:** sin nombre no hay QR; un código válido agrega la conexión una sola vez; tu propio código y uno ajeno no agregan nada; quitar pide confirmar y persiste.
+- **Keys:** `connect`, `connect-name`, `connect-name-save`, `connect-qr`, `connect-scan`, `connect-invite`, `connect-notice`, `connect-item-<i>`, `connect-send-<i>`, `connect-remove-<i>`, `connect-remove-confirm`, `connect-request-<i>`.
+
+## 7b · Escanear ✅
+`/connect/scan`. La cámara (`CodeScanner`) en un marco con esquinas; el primer código leído vuelve a Conectar. Volver sin leer no cambia nada. **Keys:** `scanner` (en pruebas, `scanner-fake`).
+
+## 8 · Solicitud ✅
+`/request/:itemId`. "Ana quiere conectar contigo", por qué ("Te mandó un secreto con su nombre…") y el **código de seguridad** para compararlo en persona. Sin nombre propio, lo pide antes de aceptar. **Aceptar** guarda a Ana como conexión "A distancia"; **Ahora no** la descarta. Las dos vuelven atrás y quitan la solicitud. Si el secreto ya no existe: "Esta solicitud ya no existe.".
+- **Keys:** `request`, `request-safety`, `request-accept`, `request-decline`.
+
+## 9 · Partes ⏳
+Juntar k de n partes Shamir en un celular para abrir (M6). El candado Partes se ve en el carrusel con "· pronto".

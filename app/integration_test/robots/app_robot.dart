@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelvault/core/testing/keys.dart';
+import 'package:pixelvault/data/code_scanner.dart';
 
 /// Robots speak in user intent and hide finders. One line per gesture keeps
 /// E2E specs short and their failure output tiny (spec/07-testing.md#e2e).
@@ -14,6 +15,15 @@ class AppRobot {
     final end = DateTime.now().add(timeout);
     while (find.byKey(key).evaluate().isEmpty) {
       if (DateTime.now().isAfter(end)) fail('timeout waiting for $key · screen: ${_screen()}');
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// Waits until [key] is gone (a page finished leaving).
+  Future<void> waitGone(Key key, {Duration timeout = const Duration(seconds: 20)}) async {
+    final end = DateTime.now().add(timeout);
+    while (find.byKey(key).evaluate().isNotEmpty) {
+      if (DateTime.now().isAfter(end)) fail('timeout waiting for $key to leave · screen: ${_screen()}');
       await t.pump(const Duration(milliseconds: 100));
     }
   }
@@ -59,6 +69,25 @@ class AppRobot {
       await type(PvKeys.lockHint, hint);
       await type(PvKeys.lockPassword, password);
     }
+    await tap(PvKeys.hideNext);
+    await holdUntil(PvKeys.sealHold, PvKeys.sealed);
+  }
+
+  /// From Conectar: opens the scanner and "reads" [code] (queued on [scanner]).
+  Future<void> scan(MemoryCodeScanner scanner, String code) async {
+    scanner.willScan(code);
+    await tap(PvKeys.connectScan);
+    await tap(MemoryCodeScanner.tapKey);
+    await waitFor(PvKeys.connectNotice);
+  }
+
+  /// In hide, opened for a connection: Solo para is already chosen.
+  Future<void> sealForConnection(String message) async {
+    await tap(PvKeys.hidePick);
+    await waitForText('Te quedan');
+    await type(PvKeys.hideMessage, message);
+    await tap(PvKeys.hideNext);
+    await waitForText('Solo para');
     await tap(PvKeys.hideNext);
     await holdUntil(PvKeys.sealHold, PvKeys.sealed);
   }

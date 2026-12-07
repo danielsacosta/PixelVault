@@ -10,7 +10,6 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/pixel_box.dart';
 import '../../../core/design/widgets/pixel_icon.dart';
 import '../../../core/design/widgets/pv_scaffold.dart';
-import '../../../core/mascot/vix_sprite.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/testing/keys.dart';
 import '../../../data/vault_repository.dart';
@@ -46,7 +45,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final items = ref.watch(vaultProvider).where((i) => !i.opened).take(4).toList();
+    final vault = ref.watch(vaultProvider);
+    final items = vault.where((i) => !i.opened).take(4).toList();
+    final requests = vault.where((i) => i.request == RequestState.pending).length;
     return PvScaffold(
       child: Column(
         key: PvKeys.home,
@@ -61,11 +62,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                 child: GestureDetector(
                   key: PvKeys.homeConnect,
                   onTap: () => context.push(Routes.connect),
-                  child: const PixelBox(
-                    step: 2,
-                    width: PvSpace.touch,
-                    height: PvSpace.touch,
-                    child: Center(child: PixelIcon(PixelIcons.person, size: 20, color: PvColors.sand)),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const PixelBox(
+                        step: 2,
+                        width: PvSpace.touch,
+                        height: PvSpace.touch,
+                        child: Center(child: PixelIcon(PixelIcons.person, size: 20, color: PvColors.sand)),
+                      ),
+                      if (requests > 0)
+                        Positioned(
+                          right: -6,
+                          top: -6,
+                          child: PixelBox(
+                            key: PvKeys.homeConnectBadge,
+                            step: 2,
+                            color: PvColors.accent,
+                            width: 22,
+                            height: 22,
+                            child: Center(
+                              child: Text('$requests', style: PvType.caption.copyWith(color: PvColors.bg)),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -133,10 +154,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
               rect: Rect.fromCenter(center: at(deg, radius + 40), width: 84, height: 84),
               child: _Petal(format: f),
             ),
-        Positioned.fromRect(
-          rect: Rect.fromCenter(center: c + Offset(0, radius + 52 + (PvMotion.ambient ? math.sin(_t * 2.4) * 4 : 0)), width: 64, height: 64),
-          child: const VixSprite(size: 64),
-        ),
         Positioned(
           left: 0,
           right: 0,

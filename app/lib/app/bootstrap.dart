@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/code_scanner.dart';
+import '../data/connections_repository.dart';
+import '../data/identity.dart';
+import '../data/key_store.dart';
 import '../data/media_port.dart';
 import '../data/settings_repository.dart';
 import '../data/storage.dart';
@@ -14,7 +18,10 @@ Widget buildApp({
   required EngineGateway engine,
   VaultStorage? storage,
   MediaPort? media,
+  required Identity identity,
+  CodeScanner? scanner,
   List<VaultItem> vault = const [],
+  List<Connection> connections = const [],
   Settings? settings,
   bool onboardingDone = false,
 }) {
@@ -25,15 +32,32 @@ Widget buildApp({
       storageProvider.overrideWithValue(storage ?? MemoryStorage()),
       mediaPortProvider.overrideWithValue(media ?? MemoryMediaPort()),
       vaultSeedProvider.overrideWithValue(vault),
+      identityProvider.overrideWithValue(identity),
+      connectionsSeedProvider.overrideWithValue(connections),
+      codeScannerProvider.overrideWithValue(scanner ?? MemoryCodeScanner()),
       settingsProvider.overrideWith(() => SettingsNotifier(s)),
     ],
     child: const PixelVaultApp(),
   );
 }
 
-/// Reads the vault and settings from [storage], then builds the app.
-Future<Widget> loadApp({required EngineGateway engine, required VaultStorage storage, required MediaPort media}) async {
-  final vault = await storage.readIndex();
-  final settings = await storage.readSettings();
-  return buildApp(engine: engine, storage: storage, media: media, vault: vault, settings: settings);
+/// Reads the identity, vault, connections and settings, then builds the app.
+Future<Widget> loadApp({
+  required EngineGateway engine,
+  required VaultStorage storage,
+  required MediaPort media,
+  required KeyStore keys,
+  CodeScanner? scanner,
+}) async {
+  final identity = await loadIdentity(engine: engine, keys: keys);
+  return buildApp(
+    engine: engine,
+    storage: storage,
+    media: media,
+    identity: identity,
+    scanner: scanner,
+    vault: await storage.readIndex(),
+    connections: await storage.readConnections(),
+    settings: await storage.readSettings(),
+  );
 }

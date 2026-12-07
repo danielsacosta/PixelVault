@@ -6,7 +6,7 @@ use thiserror::Error as ThisError;
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// Everything that can go wrong while sealing or revealing.
-#[derive(Debug, ThisError, PartialEq, Eq)]
+#[derive(Debug, Clone, ThisError, PartialEq, Eq)]
 pub enum Error {
     /// The carrier is too small for the message.
     #[error("message needs {needed} bytes but the carrier holds {available}")]
@@ -20,6 +20,9 @@ pub enum Error {
     /// The lock needs a key and none (or a wrong one) was given.
     #[error("wrong or missing key")]
     WrongKey,
+    /// A "Solo para" secret sealed for another phone.
+    #[error("sealed for someone else")]
+    NotForYou,
     /// The container was written by a newer, unknown format version.
     #[error("unsupported format version {0}")]
     UnsupportedVersion(u8),

@@ -29,9 +29,9 @@ Salida: una línea por paso (`✓`/`✗`). Si algo falla, se imprimen solo las l
 | App Dart, total | **85 %** |
 | Cualquier archivo Dart | **70 %** |
 
-Fuera de la meta unitaria (cubiertos por E2E): código generado (`lib/src/rust/`, `*.freezed.dart`), `lib/engine/rust_engine.dart` (adaptador fino del puente; sus mapeos puros sí tienen unit test) y `lib/main.dart`.
+Fuera de la meta unitaria (cubiertos por E2E): código generado (`lib/src/rust/`, `*.freezed.dart`), `lib/engine/rust_engine.dart` (adaptador fino del puente; sus mapeos puros sí tienen unit test), `lib/data/device_code_scanner.dart` (la cámara, solo en dispositivo) y `lib/main.dart`.
 
-Los E2E usan el motor real y la bóveda cifrada real en una carpeta temporal. Lo único simulado es `MemoryMediaPort`: en un escritorio virtual no hay galería ni hoja de compartir. Los archivos que entran y salen por él son PNG reales generados por el motor.
+Los E2E usan el motor real y la bóveda cifrada real en una carpeta temporal. Lo único simulado es `MemoryMediaPort` y `MemoryCodeScanner`: en un escritorio virtual no hay galería, hoja de compartir ni cámara. Las identidades X25519, los códigos de conexión y el candado Solo para sí son los reales: un test sella en el celular de Ana, comprueba que un tercero no puede abrirlo y que el de Bea lo abre como "De Ana ✓" y la acepta. Los archivos que entran y salen por él son PNG reales generados por el motor.
 
 ## <a id="e2e"></a>E2E en este entorno (sin KVM)
 Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador Android. En su lugar:
@@ -43,7 +43,7 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 
 ### E2E amigable desde el diseño
 1. **Keys estables:** todo elemento interactivo tiene una key en `PvKeys` desde que se crea. Nunca se busca por texto para actuar; el texto solo se usa para afirmar.
-2. **Robots:** `integration_test/robots/app_robot.dart` expresa intenciones (`hideImage`, `unlock`, `revealAll`). Un test se lee como una historia de 5–10 líneas.
+2. **Robots:** `integration_test/robots/app_robot.dart` expresa intenciones (`hideImage`, `unlock`, `revealAll`, `scan`, `sealForConnection`). Un test se lee como una historia de 5–10 líneas.
 3. **Esperas por condición, no por tiempo:** `waitFor(key)` sondea frames cortos; nada de `sleep` ni `pumpAndSettle` con animaciones ambientales.
 4. **Fallas baratas en tokens:** si una espera vence, el error trae una línea con los textos visibles (`screen: … | …`) en vez de un volcado del árbol de widgets.
 5. **Un solo punto de composición:** `buildApp(engine: RustEngine())`, igual que producción.

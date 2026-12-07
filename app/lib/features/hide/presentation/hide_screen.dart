@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,10 +10,13 @@ import '../../../core/design/widgets/info_sheet.dart';
 import '../../../core/design/widgets/pixel_box.dart';
 import '../../../core/design/widgets/pixel_icon.dart';
 import '../../../core/design/widgets/pv_button.dart';
-import '../../../core/design/widgets/pv_scaffold.dart';
-import '../../../core/mascot/vix_sprite.dart';
+import '../../../core/design/widgets/pv_field.dart';
+import '../../../core/design/widgets/pv_page.dart';
+import '../../../core/motion/carrier_view.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/testing/keys.dart';
+import '../../../data/connections_repository.dart';
+import '../../../data/settings_repository.dart';
 import '../../../engine/engine_gateway.dart';
 import '../application/hide_controller.dart';
 import '../domain/hide_flow.dart';
@@ -28,11 +29,17 @@ const _lockIcons = {
   LockType.shares: PixelIcons.parts,
 };
 
+/// Height of the photo frame. The same on every step, so the photo never moves.
+const _frameHeight = 196.0;
+
 /// "Esconder" in three gestures: write, turn the lock, hold to seal.
 class HideScreen extends ConsumerStatefulWidget {
-  const HideScreen({super.key, required this.format});
+  const HideScreen({super.key, required this.format, this.to});
 
   final MediaFormat format;
+
+  /// Connection id to seal "Solo para" (opened from Conectar).
+  final String? to;
 
   @override
   ConsumerState<HideScreen> createState() => _HideScreenState();
@@ -42,194 +49,92 @@ class _HideScreenState extends ConsumerState<HideScreen> {
   double _seal = 0;
 
   @override
+  void initState() {
+    super.initState();
+    final to = widget.to == null ? null : ref.read(connectionsProvider.notifier).byId(widget.to!);
+    if (to != null) Future.microtask(() => ref.read(hideControllerProvider(widget.format).notifier).startFor(to));
+  }
+
+  @override
   Widget build(BuildContext context) {
     final provider = hideControllerProvider(widget.format);
     final s = ref.watch(provider);
     final c = ref.read(provider.notifier);
-    final mood = switch (s.step) {
-      HideStep.message => VixMood.idle,
-      HideStep.lock => VixMood.curious,
-      HideStep.seal => VixMood.shy,
-      HideStep.done => VixMood.happy,
-    };
-    return PvScaffold(
-      child: Column(
-        key: PvKeys.hide,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              BackSquare(onPressed: () => context.pop()),
-              const SizedBox(width: PvSpace.m),
-              for (var i = 0; i < 3; i++)
-                Expanded(
-                  child: Container(
-                    height: 8,
-                    margin: const EdgeInsets.only(right: 4),
-                    color: i < s.step.index || s.step == HideStep.done
-                        ? PvColors.accent
-                        : i == s.step.index
-                        ? PvColors.ink
-                        : PvColors.surface3,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: PvSpace.l),
+    return PvPage(
+      key: PvKeys.hide,
+      header: PvHeader(
+        leading: BackSquare(onPressed: context.back),
+        trailing: [
           SizedBox(
-            height: 150,
-            child: Stack(
+            width: 3 * 40 + 2 * PvSpace.xs,
+            child: Row(
               children: [
-                Positioned.fill(
-                  child: _Preview(
-                    key: PvKeys.hidePick,
-                    photo: s.preview,
-                    busy: s.busy && s.step == HideStep.message,
-                    glow: s.step == HideStep.done ? 1 : _seal,
-                    onTap: s.step == HideStep.message ? c.pickPhoto : null,
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: PvSpace.xs),
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      height: 8,
+                      color: i < s.step.index || s.step == HideStep.done
+                          ? PvColors.accent
+                          : i == s.step.index
+                          ? PvColors.ink
+                          : PvColors.surface3,
+                    ),
                   ),
-                ),
-                Positioned(
-                  right: 4,
-                  top: -6,
-                  child: VixSprite(mood: mood, size: 56, opacity: s.step == HideStep.seal ? 1 - 0.85 * _seal : 1),
-                ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: PvSpace.l),
-          Expanded(child: SingleChildScrollView(child: _body(s, c))),
-          if (s.error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: PvSpace.s),
-              child: Text(s.error!, style: PvType.label.copyWith(color: PvColors.sand)),
-            ),
-          _actions(s, c),
-          const SizedBox(height: PvSpace.l),
         ],
       ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: _frameHeight,
+            child: _Photo(state: s, seal: _seal, onPick: s.step == HideStep.message ? c.pickPhoto : null),
+          ),
+          const SizedBox(height: PvSpace.l),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 320),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+            transitionBuilder: (child, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(key: ValueKey(s.step), child: _body(s, c)),
+          ),
+          if (s.error != null) ...[const SizedBox(height: PvSpace.m), Text(s.error!, style: PvType.label.copyWith(color: PvColors.sand))],
+        ],
+      ),
+      footer: _actions(s, c),
     );
   }
 
   Widget _body(HideState s, HideController c) => switch (s.step) {
-    HideStep.message => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('¿Qué quieres esconder?', style: PvType.title),
-        const SizedBox(height: PvSpace.m),
-        PixelBox(
-          color: PvColors.surface1,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          child: TextField(
-            key: PvKeys.hideMessage,
-            onChanged: c.setMessage,
-            maxLines: 3,
-            style: PvType.body,
-            decoration: const InputDecoration(border: InputBorder.none, hintText: 'Escribe tu secreto'),
-          ),
-        ),
-        const SizedBox(height: PvSpace.s),
-        Text(
-          s.hasPhoto ? 'Te quedan ${s.remaining} letras' : 'Toca el recuadro para elegir la foto.',
-          style: PvType.label.copyWith(color: s.remaining < 0 && s.hasPhoto ? PvColors.sand : PvColors.inkMuted),
-        ),
-      ],
-    ),
-    HideStep.lock => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Gira el candado', style: PvType.title),
-        const SizedBox(height: PvSpace.m),
-        Row(
-          children: [
-            _Arrow(key: PvKeys.lockPrev, label: '‹', onTap: () => c.rotateLock(-1)),
-            const SizedBox(width: PvSpace.s),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: PixelBox(
-                  key: ValueKey(s.lockIndex),
-                  color: s.lock.available ? PvColors.accent : PvColors.surface2,
-                  height: 96,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    children: [
-                      PixelIcon(_lockIcons[s.lock.type]!, size: 36, color: s.lock.available ? PvColors.bg : PvColors.inkMuted),
-                      const SizedBox(width: PvSpace.m),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.lock.name,
-                              key: PvKeys.lockName,
-                              style: PvType.heading.copyWith(color: s.lock.available ? PvColors.bg : PvColors.ink),
-                            ),
-                            Text(s.lock.summary, style: PvType.label.copyWith(color: s.lock.available ? PvColors.bg : PvColors.inkMuted)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: PvSpace.s),
-            _Arrow(key: PvKeys.lockNext, label: '›', onTap: () => c.rotateLock(1)),
-          ],
-        ),
-        if (s.lock.type == LockType.password) ...[
-          const SizedBox(height: PvSpace.m),
-          _Field(key: PvKeys.lockHint, hint: 'Pista (se ve sin abrir)', onChanged: c.setHint),
-          const SizedBox(height: PvSpace.s),
-          _Field(key: PvKeys.lockPassword, hint: 'Respuesta (la clave)', onChanged: c.setPassword, obscure: true),
-        ],
-      ],
-    ),
+    HideStep.message => _MessageStep(state: s, onChanged: c.setMessage),
+    HideStep.lock => _LockStep(state: s, controller: c),
     HideStep.seal => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Mantén para sellar', style: PvType.title),
         const SizedBox(height: PvSpace.m),
         PixelBox(
           color: PvColors.surface1,
-          padding: const EdgeInsets.all(14),
-          child: Text(_scramble(s.message, _seal), style: PvType.body),
+          padding: const EdgeInsets.all(PvSpace.m + 2),
+          child: Text(scrambleSeal(s.message, _seal), style: PvType.body),
         ),
         const SizedBox(height: PvSpace.s),
-        Text(s.busy ? 'Guardando el mensaje dentro del archivo…' : 'Si sueltas, se pausa.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+        Text(s.busy ? 'Guardando el mensaje dentro de la foto…' : 'Si sueltas, se pausa.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
       ],
     ),
-    HideStep.done => Column(
-      key: PvKeys.sealed,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Sellado.', style: PvType.title),
-        const SizedBox(height: PvSpace.m),
-        Text('Se ve igual que antes, pero ahora guarda tu secreto. Ya está en tu bóveda.', style: PvType.body.copyWith(color: PvColors.inkMuted)),
-        const SizedBox(height: PvSpace.l),
-        Row(
-          children: [
-            Expanded(child: Text('Qué sobrevive', style: PvType.heading)),
-            const InfoButton(title: 'Qué sobrevive', items: _survivalInfo),
-          ],
-        ),
-        const SizedBox(height: PvSpace.s),
-        if (s.survival == null)
-          Text('Probando cada app…', style: PvType.label.copyWith(color: PvColors.inkMuted))
-        else
-          for (final r in s.survival!) _SurvivalRow(r),
-        if (s.notice != null) ...[
-          const SizedBox(height: PvSpace.s),
-          Text(
-            s.notice!,
-            key: PvKeys.sealedNotice,
-            style: PvType.label.copyWith(color: PvColors.accentLight),
-          ),
-        ],
-      ],
-    ),
+    HideStep.done => _DoneStep(state: s),
   };
 
   Widget _actions(HideState s, HideController c) => switch (s.step) {
@@ -244,13 +149,18 @@ class _HideScreenState extends ConsumerState<HideScreen> {
           ? 'Mantén presionado'
           : p >= 1
           ? 'Sellando…'
-          : (holding ? 'Sellando ${(p * 100).round()}%' : 'En pausa · ${(p * 100).round()}%'),
+          : (holding ? 'Sellando ${(p * 100).round()} %' : 'En pausa · ${(p * 100).round()} %'),
     ),
     HideStep.done => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PvButton(key: PvKeys.sealedShare, label: 'Compartir', onPressed: c.share),
+        PvButton(
+          key: PvKeys.sealedShare,
+          label: 'Compartir',
+          leading: const PixelIcon(PixelIcons.share, size: 16, color: PvColors.bg),
+          onPressed: c.share,
+        ),
         const SizedBox(height: PvSpace.s),
         Row(
           children: [
@@ -261,70 +171,88 @@ class _HideScreenState extends ConsumerState<HideScreen> {
             Expanded(
               child: PvButton(key: PvKeys.sealedVault, label: 'Bóveda', tone: PvButtonTone.secondary, onPressed: () => context.go(Routes.vault)),
             ),
+            const SizedBox(width: PvSpace.s),
+            Expanded(
+              child: PvButton(key: PvKeys.sealedHome, label: 'Inicio', tone: PvButtonTone.secondary, onPressed: () => context.go(Routes.home)),
+            ),
           ],
         ),
-        const SizedBox(height: PvSpace.s),
-        PvButton(key: PvKeys.sealedHome, label: 'Volver al prisma', tone: PvButtonTone.secondary, onPressed: () => context.go(Routes.home)),
       ],
     ),
   };
-
-  static String _scramble(String msg, double p) {
-    const junk = '01#%&\$?*<>/=+';
-    final b = StringBuffer();
-    for (var i = 0; i < msg.length; i++) {
-      final a = 0.04 + (i / msg.length) * 0.78;
-      final t = segment(p, a, a + 0.12);
-      b.write(
-        msg[i] == ' '
-            ? ' '
-            : t <= 0
-            ? msg[i]
-            : t < 1
-            ? junk[(i * 5) % junk.length]
-            : '·',
-      );
-    }
-    return b.toString();
-  }
 }
 
-class _Preview extends StatelessWidget {
-  const _Preview({super.key, required this.photo, required this.busy, required this.glow, required this.onTap});
+/// The message as it is being written into the blocks: each letter turns
+/// into noise and then into a written dot, left to right.
+String scrambleSeal(String msg, double p) {
+  const junk = '01#%&\$?*<>/=+';
+  final b = StringBuffer();
+  for (var i = 0; i < msg.length; i++) {
+    final a = 0.04 + (i / msg.length) * 0.78;
+    final t = segment(p, a, a + 0.12);
+    b.write(
+      msg[i] == ' ' || msg[i] == '\n'
+          ? msg[i]
+          : t <= 0
+          ? msg[i]
+          : t < 1
+          ? junk[(i * 5 + (t * 10).floor()) % junk.length]
+          : '·',
+    );
+  }
+  return b.toString();
+}
 
-  final Uint8List? photo;
-  final bool busy;
-  final double glow;
-  final VoidCallback? onTap;
+class _Photo extends StatelessWidget {
+  const _Photo({required this.state, required this.seal, required this.onPick});
+
+  final HideState state;
+  final double seal;
+  final VoidCallback? onPick;
 
   @override
   Widget build(BuildContext context) {
-    final tiles = CustomPaint(painter: _TilesPainter(glow, empty: photo == null));
+    final s = state;
+    final sealing = s.step == HideStep.seal || s.step == HideStep.done;
     return Semantics(
-      button: onTap != null,
-      label: photo == null ? 'Elegir foto' : 'Cambiar foto',
+      button: onPick != null,
+      label: s.preview == null ? 'Elegir foto' : 'Cambiar foto',
       child: GestureDetector(
-        onTap: onTap,
-        child: PixelBox(
-          color: PvColors.surface1,
+        key: PvKeys.hidePick,
+        onTap: onPick,
+        child: ClipPath(
+          clipper: const PixelClipper(4),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (photo == null) tiles else Image.memory(photo!, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => tiles),
-              if (photo != null && glow > 0) CustomPaint(painter: _TilesPainter(glow, overlay: true)),
-              if (onTap != null)
+              CarrierView(
+                photo: s.preview,
+                mode: sealing ? CarrierMode.seal : CarrierMode.still,
+                progress: s.step == HideStep.done ? 1 : seal,
+                working: s.busy && s.step == HideStep.seal,
+                done: s.step == HideStep.done,
+              ),
+              if (onPick != null)
                 Align(
-                  alignment: Alignment.bottomLeft,
+                  alignment: s.preview == null ? Alignment.center : Alignment.bottomLeft,
                   child: Container(
+                    margin: const EdgeInsets.all(PvSpace.s),
+                    padding: const EdgeInsets.symmetric(horizontal: PvSpace.m, vertical: PvSpace.xs + 2),
                     color: PvColors.bg,
-                    padding: const EdgeInsets.symmetric(horizontal: PvSpace.s, vertical: PvSpace.xs),
-                    child: Text(
-                      busy
-                          ? 'Abriendo…'
-                          : photo == null
-                          ? 'Elegir foto'
-                          : 'Cambiar foto',
-                      style: PvType.label,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const PixelIcon(PixelIcons.image, size: 14, color: PvColors.accent),
+                        const SizedBox(width: PvSpace.s),
+                        Text(
+                          s.busy
+                              ? 'Abriendo…'
+                              : s.preview == null
+                              ? 'Elegir foto'
+                              : 'Cambiar foto',
+                          style: PvType.label,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -336,40 +264,247 @@ class _Preview extends StatelessWidget {
   }
 }
 
-class _TilesPainter extends CustomPainter {
-  _TilesPainter(this.glow, {this.empty = false, this.overlay = false});
+class _MessageStep extends ConsumerWidget {
+  const _MessageStep({required this.state, required this.onChanged});
 
-  final double glow;
-
-  /// No photo yet: dim tiles, no sun.
-  final bool empty;
-
-  /// Over a real photo: only the light wave, transparent elsewhere.
-  final bool overlay;
-  static const _rows = [0xFF2A2733, 0xFF2A2733, 0xFF38344A, 0xFF4D4763, 0xFF232030, 0xFF19171F, 0xFF211E2B, 0xFF211E2B];
+  final HideState state;
+  final ValueChanged<String> onChanged;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width / 12, h = size.height / 8;
-    for (var r = 0; r < 8; r++) {
-      for (var col = 0; col < 12; col++) {
-        var base = empty ? PvColors.surface2 : Color(_rows[r]);
-        if (!empty && (r == 3 || r == 4) && (col == 5 || col == 6)) base = PvColors.sand;
-        final d = Offset(col - 5.5, (r - 3.5) * 1.2).distance;
-        final front = glow * 10.5 - 1.5;
-        final wave = (front - d).abs() < 1.6 ? 0.85 * (1 - (front - d).abs() / 1.6) : (d < front ? 0.22 : 0.0);
-        final rect = Rect.fromLTWH(col * w, r * h, w + 0.5, h + 0.5);
-        if (overlay) {
-          canvas.drawRect(rect, Paint()..color = PvColors.accent.withValues(alpha: wave * 0.7));
-        } else {
-          canvas.drawRect(rect, Paint()..color = Color.lerp(base, PvColors.accent, glow > 0 ? wave : 0)!);
-        }
-      }
-    }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = state;
+    final name = ref.watch(settingsProvider.select((x) => x.name));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('¿Qué quieres esconder?', style: PvType.title),
+        const SizedBox(height: PvSpace.m),
+        PvField(key: PvKeys.hideMessage, hint: 'Escribe tu secreto', onChanged: onChanged, multiline: true),
+        const SizedBox(height: PvSpace.s),
+        Text(
+          s.hasPhoto ? 'Te quedan ${s.remaining} letras' : 'Toca el recuadro para elegir la foto.',
+          style: PvType.label.copyWith(color: s.remaining < 0 && s.hasPhoto ? PvColors.sand : PvColors.inkMuted),
+        ),
+        if (name.isNotEmpty) ...[const SizedBox(height: PvSpace.xs), Text('Va firmado como $name.', style: PvType.label.copyWith(color: PvColors.inkMuted))],
+      ],
+    );
   }
+}
+
+class _LockStep extends ConsumerWidget {
+  const _LockStep({required this.state, required this.controller});
+
+  final HideState state;
+  final HideController controller;
 
   @override
-  bool shouldRepaint(_TilesPainter old) => old.glow != glow || old.empty != empty || old.overlay != overlay;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = state, c = controller;
+    final on = s.lock.available;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Gira el candado', style: PvType.title),
+        const SizedBox(height: PvSpace.m),
+        Row(
+          children: [
+            _Arrow(key: PvKeys.lockPrev, icon: PixelIcons.arrowLeft, flip: false, onTap: () => c.rotateLock(-1)),
+            const SizedBox(width: PvSpace.s),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: PixelBox(
+                  key: ValueKey(s.lockIndex),
+                  color: on ? PvColors.accent : PvColors.surface2,
+                  padding: const EdgeInsets.symmetric(horizontal: PvSpace.l, vertical: PvSpace.m),
+                  // Grows with the text: the summary may wrap on narrow phones.
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 88 - 2 * PvSpace.m),
+                    child: Row(
+                      children: [
+                        PixelIcon(_lockIcons[s.lock.type]!, size: 32, color: on ? PvColors.bg : PvColors.inkMuted),
+                        const SizedBox(width: PvSpace.m),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.lock.name,
+                                key: PvKeys.lockName,
+                                style: PvType.heading.copyWith(color: on ? PvColors.bg : PvColors.ink),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(s.lock.summary, style: PvType.label.copyWith(color: on ? PvColors.bg : PvColors.inkMuted)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: PvSpace.s),
+            _Arrow(key: PvKeys.lockNext, icon: PixelIcons.arrowLeft, flip: true, onTap: () => c.rotateLock(1)),
+          ],
+        ),
+        if (s.lock.type == LockType.password) ...[
+          const SizedBox(height: PvSpace.m),
+          PvField(key: PvKeys.lockHint, hint: 'Pista (se ve sin abrir)', onChanged: c.setHint),
+          const SizedBox(height: PvSpace.s),
+          PvField(key: PvKeys.lockPassword, hint: 'Respuesta (la clave)', onChanged: c.setPassword, obscure: true),
+        ],
+        if (s.lock.type == LockType.recipient) ...[const SizedBox(height: PvSpace.m), _RecipientPicker(state: s, controller: c)],
+        if (on) ...[
+          const SizedBox(height: PvSpace.s),
+          Text(
+            s.remaining < 0 ? 'Con este candado el mensaje no cabe.' : 'Te quedan ${s.remaining} letras',
+            style: PvType.label.copyWith(color: s.remaining < 0 ? PvColors.sand : PvColors.inkMuted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _RecipientPicker extends ConsumerWidget {
+  const _RecipientPicker({required this.state, required this.controller});
+
+  final HideState state;
+  final HideController controller;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final people = ref.watch(connectionsProvider);
+    if (people.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Primero conéctate con alguien: escanea su código.', style: PvType.body.copyWith(color: PvColors.inkMuted)),
+          const SizedBox(height: PvSpace.m),
+          PvButton(key: PvKeys.lockConnect, label: 'Conectar', tone: PvButtonTone.secondary, onPressed: () => context.push(Routes.connect)),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('¿Para quién?', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+        const SizedBox(height: PvSpace.s),
+        Wrap(
+          spacing: PvSpace.s,
+          runSpacing: PvSpace.s,
+          children: [
+            for (var i = 0; i < people.length; i++)
+              _Chip(
+                key: PvKeys.lockTo(i),
+                label: people[i].name,
+                selected: state.recipient?.id == people[i].id,
+                onTap: () => controller.chooseRecipient(people[i]),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({super.key, required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: onTap,
+      child: PixelBox(
+        color: selected ? PvColors.accent : PvColors.surface2,
+        height: PvSpace.touch,
+        padding: const EdgeInsets.symmetric(horizontal: PvSpace.m + 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PixelIcon(selected ? PixelIcons.check : PixelIcons.person, size: 14, color: selected ? PvColors.bg : PvColors.accent),
+            const SizedBox(width: PvSpace.s),
+            Text(label, style: PvType.label.copyWith(color: selected ? PvColors.bg : PvColors.ink)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _DoneStep extends StatelessWidget {
+  const _DoneStep({required this.state});
+
+  final HideState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    final report = s.survival;
+    final to = s.lock.type == LockType.recipient ? s.recipient?.name : null;
+    return Column(
+      key: PvKeys.sealed,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Sellado.', style: PvType.title),
+        const SizedBox(height: PvSpace.s),
+        Text(
+          to == null
+              ? 'Se ve igual que antes, pero ahora guarda tu secreto. Ya está en tu bóveda.'
+              : 'Solo el celular de $to puede abrirlo. Ya está en tu bóveda.',
+          style: PvType.body.copyWith(color: PvColors.inkMuted),
+        ),
+        const SizedBox(height: PvSpace.l),
+        Row(
+          children: [
+            Expanded(child: Text('Qué sobrevive', style: PvType.heading)),
+            const InfoButton(title: 'Qué sobrevive', items: _survivalInfo),
+          ],
+        ),
+        const SizedBox(height: PvSpace.s),
+        if (report == null)
+          Text('Probando cada app…', style: PvType.label.copyWith(color: PvColors.inkMuted))
+        else ...[
+          for (var row = 0; row < (report.length / 2).ceil(); row++) ...[
+            if (row > 0) const SizedBox(height: PvSpace.s),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var col = 0; col < 2; col++) ...[
+                    if (col > 0) const SizedBox(width: PvSpace.s),
+                    Expanded(child: row * 2 + col < report.length ? _SurvivalCell(report[row * 2 + col]) : const SizedBox()),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (report.any((r) => r.verdict != ShareVerdict.survives)) ...[
+            const SizedBox(height: PvSpace.m),
+            Text('Donde no sobrevive, mándala como archivo.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+          ],
+        ],
+        if (s.notice != null) ...[
+          const SizedBox(height: PvSpace.m),
+          Text(
+            s.notice!,
+            key: PvKeys.sealedNotice,
+            style: PvType.label.copyWith(color: PvColors.accentLight),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 const _survivalInfo = [
@@ -378,8 +513,9 @@ const _survivalInfo = [
   InfoItem('Recortar la rompe', 'Si alguien recorta o achica la foto, el secreto se pierde.'),
 ];
 
-class _SurvivalRow extends StatelessWidget {
-  const _SurvivalRow(this.r);
+/// One channel: name and verdict on two even lines, same size for all four.
+class _SurvivalCell extends StatelessWidget {
+  const _SurvivalCell(this.r);
 
   final ChannelSurvival r;
 
@@ -390,27 +526,33 @@ class _SurvivalRow extends StatelessWidget {
       ShareChannel.whatsApp => 'WhatsApp',
       ShareChannel.telegram => 'Telegram',
       ShareChannel.instagram => 'Instagram',
-      ShareChannel.direct => 'Correo o archivo',
+      ShareChannel.direct => 'Archivo',
     };
     final detail = switch (r.verdict) {
-      ShareVerdict.survives => r.channel == ShareChannel.direct ? 'Llega intacta' : 'Sobrevive como foto',
-      ShareVerdict.resized => 'La achica: mándala como archivo',
-      ShareVerdict.compressed => 'La comprime: mándala como archivo',
+      ShareVerdict.survives => r.channel == ShareChannel.direct ? 'Llega intacta' : 'Sobrevive',
+      ShareVerdict.resized => 'La achica',
+      ShareVerdict.compressed => 'La comprime',
     };
-    return Padding(
+    return PixelBox(
       key: PvKeys.survival(r.channel.name),
-      padding: const EdgeInsets.symmetric(vertical: PvSpace.xs),
+      color: PvColors.surface1,
+      padding: const EdgeInsets.all(PvSpace.m),
       child: Row(
         children: [
           PixelIcon(ok ? PixelIcons.check : PixelIcons.cross, size: 16, color: ok ? PvColors.accent : PvColors.sand),
           const SizedBox(width: PvSpace.m),
-          Expanded(child: Text(name, style: PvType.body)),
-          Flexible(
-            flex: 2,
-            child: Text(
-              detail,
-              textAlign: TextAlign.right,
-              style: PvType.label.copyWith(color: ok ? PvColors.inkMuted : PvColors.sand),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: PvType.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  detail,
+                  style: PvType.caption.copyWith(color: ok ? PvColors.inkMuted : PvColors.sand),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
         ],
@@ -420,39 +562,26 @@ class _SurvivalRow extends StatelessWidget {
 }
 
 class _Arrow extends StatelessWidget {
-  const _Arrow({super.key, required this.label, required this.onTap});
+  const _Arrow({super.key, required this.icon, required this.flip, required this.onTap});
 
-  final String label;
+  final List<List<int>> icon;
+  final bool flip;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: PixelBox(
-      step: 2,
-      width: PvSpace.touch,
-      height: 96,
-      child: Center(child: Text(label, style: PvType.heading)),
-    ),
-  );
-}
-
-class _Field extends StatelessWidget {
-  const _Field({super.key, required this.hint, required this.onChanged, this.obscure = false});
-
-  final String hint;
-  final ValueChanged<String> onChanged;
-  final bool obscure;
-
-  @override
-  Widget build(BuildContext context) => PixelBox(
-    color: PvColors.surface1,
-    padding: const EdgeInsets.symmetric(horizontal: 14),
-    child: TextField(
-      onChanged: onChanged,
-      obscureText: obscure,
-      style: PvType.body,
-      decoration: InputDecoration(border: InputBorder.none, hintText: hint),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: flip ? 'Siguiente candado' : 'Candado anterior',
+    child: GestureDetector(
+      onTap: onTap,
+      child: PixelBox(
+        step: 2,
+        width: PvSpace.touch,
+        height: 88,
+        child: Center(
+          child: Transform.flip(flipX: flip, child: PixelIcon(icon, size: 14)),
+        ),
+      ),
     ),
   );
 }

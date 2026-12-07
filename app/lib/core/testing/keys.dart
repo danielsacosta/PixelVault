@@ -41,6 +41,8 @@ abstract final class PvKeys {
   static const sealedNotice = Key('sealed-notice');
   static Key survival(String channel) => Key('survival-$channel');
   static const hidePick = Key('hide-pick');
+  static Key lockTo(int i) => Key('lock-to-$i');
+  static const lockConnect = Key('lock-connect');
 
   // reveal
   static const reveal = Key('reveal');
@@ -53,6 +55,8 @@ abstract final class PvKeys {
   static const revealShare = Key('reveal-share');
   static const revealDelete = Key('reveal-delete');
   static const revealDeleteConfirm = Key('reveal-delete-confirm');
+  static const revealFrom = Key('reveal-from');
+  static const revealRequest = Key('reveal-request');
 
   // inbox (reveal from a file)
   static const inbox = Key('inbox');
@@ -64,6 +68,25 @@ abstract final class PvKeys {
   static Key vaultItem(int i) => Key('vault-item-$i');
   static const vaultEmpty = Key('vault-empty');
 
-  // placeholders
-  static const comingSoon = Key('coming-soon');
+  // connect
+  static const connect = Key('connect');
+  static const connectName = Key('connect-name');
+  static const connectNameSave = Key('connect-name-save');
+  static const connectQr = Key('connect-qr');
+  static const connectScan = Key('connect-scan');
+  static const connectInvite = Key('connect-invite');
+  static const connectNotice = Key('connect-notice');
+  static Key connectItem(int i) => Key('connect-item-$i');
+  static Key connectSend(int i) => Key('connect-send-$i');
+  static Key connectRemove(int i) => Key('connect-remove-$i');
+  static const connectRemoveConfirm = Key('connect-remove-confirm');
+  static Key connectRequest(int i) => Key('connect-request-$i');
+  static const scanner = Key('scanner');
+  static const homeConnectBadge = Key('home-connect-badge');
+
+  // request
+  static const request = Key('request');
+  static const requestSafety = Key('request-safety');
+  static const requestAccept = Key('request-accept');
+  static const requestDecline = Key('request-decline');
 }

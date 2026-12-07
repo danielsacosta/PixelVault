@@ -25,8 +25,8 @@ Traducción en código de la hoja **"Marca y reglas"** del lienzo de diseño. Im
 | `sand` | `#C9C2B0` | Ilustración y avisos suaves |
 
 ## Tipografía (`PvType`)
-Una sola fuente pixelada: **DotGothic16** (OFL, `app/assets/fonts/`).
-Escala: **28 · 24 · 20 · 17 · 15 · 14** (`display`, `title`, `heading`, `body`, `label`, `caption`).
+Una sola fuente pixelada y proporcional: **Pixelify Sans** (OFL, `app/assets/fonts/`, regular 400 y seminegrita 600). Reemplazó a DotGothic16, que se veía alta y estirada ([ADR 0005](adr/0005-conexiones-solo-para-y-pagina.md)).
+Escala: **28 · 24 · 20 · 17 · 15 · 14** (`display`, `title`, `heading`, `body`, `label`, `caption`). Interlineado en múltiplos de 4 (32 · 28 · 24 · 24 · 20 · 20) y espaciado de letra 0,2: el ritmo vertical cae en la retícula de 4 px.
 **Sin microtextos:** nada por debajo de 14 px, sin mayúsculas diminutas. La jerarquía va con tamaño y color.
 
 ## Espacio (`PvSpace`)
@@ -49,6 +49,17 @@ Escala: **28 · 24 · 20 · 17 · 15 · 14** (`display`, `title`, `heading`, `bo
 | `showConfirmSheet` | Confirmar algo que no se puede deshacer (borrar) |
 | `PixelIcon` | Ícono 8×8 |
 | `PvScaffold` | Fondo con retícula + área segura |
+| `PvPage` + `PvHeader` | La página de cada pantalla (ver abajo) |
+| `PvField` | Campo de texto de una o varias líneas |
+| `PixelQr` | Código QR en módulos cuadrados, con zona tranquila |
+| `StatusMark` | Ícono grande en una caja (vacío, error, buscando) |
+
+## <a id="pagina"></a>Página (`PvPage`)
+Toda pantalla usa la misma estructura. **Nunca hay un scroll dentro de un elemento.**
+- **Encabezado** fijo arriba (volver, título, acciones), en una línea de 44 px.
+- **Cuerpo:** imagen, textos y campos van en **un solo** desplazamiento de página. Si cabe, no se mueve nada (ni un píxel de más); si no cabe, se desplaza la página entera. La imagen tiene alto fijo y el texto se ve completo, sin cortes.
+- **Pie** con las acciones, pegado abajo y siempre visible (sticky), encima del teclado.
+- Un degradado corto marca contenido oculto arriba o abajo, y solo aparece cuando de verdad hay contenido oculto.
 
 ## <a id="movimiento"></a>Movimiento (`core/motion/`)
 Se mueve al ritmo del dato: continuo, en orden y sin cortes.
@@ -56,24 +67,13 @@ Se mueve al ritmo del dato: continuo, en orden y sin cortes.
 2. **Cada cosa viene de algún lado.** Los bits salen del bloque leído, las letras de esos bytes.
 3. **Curvas suaves** (`smooth`, `easeInOut`). Lo pixelado es la forma, no el movimiento.
 4. **Duraciones:** revelar ≈ 9 s manteniendo, sellar ≈ 3,2 s, hojas y botones 300–500 ms.
+4b. **Sin cortes al sellar y revelar** (`CarrierView`, `CarrierPainter`): la foto se dibuja con una retícula de 16 columnas y cada frame es función de `p` (lo que llevas mantenido) y de un reloj continuo `t`, así que nunca se congela:
+   - **Sellar:** un velo cubre la foto, un cabezal recorre los bloques en serpentina escribiendo bits que vuelan hacia ellos, y una franja diagonal cierra el sello.
+   - **Revelar:** una línea escanea, los bits bajan, los bloques dañados se reparan y el texto se descifra desde el centro.
+   - Mientras el motor trabaja, un bucle suave (`working`) sigue moviéndose; al terminar, un pulso cierra (`done`). Al soltar, frena suave y no retrocede.
 5. **Mantener para actuar** (`HoldDriver`): acelera al mantener, frena suave al soltar, **nunca retrocede**.
 6. **Tacto:** vibración corta por fase, clic seco al abrir (⏳).
 7. **Modo prueba:** `--dart-define=PV_FAST_MOTION=true` acelera 8× y apaga los bucles ambientales para que los frames se asienten en E2E.
 
-## La mascota
-Un fantasmita de sábana en pixel art. Su nombre interno es **Vix**, solo para el equipo: **la app nunca muestra su nombre**.
-- **Dibujo:** 24×20 en vista de tres cuartos. Contorno violeta oscuro `#4A3F78`, cuerpo niebla con pliegues lavanda y volumen suave hacia la derecha. **Sin mejillas ni boca:** todo lo dicen los ojos ovalados con brillo interior.
-- **Estados** (`VixMood`):
-
-| Estado | Cuándo |
-|---|---|
-| `idle` | En reposo, flotando bajo el prisma |
-| `curious` | Llega algo nuevo, elegir candado, pantallas "pronto" |
-| `shy` | Al sellar se desvanece |
-| `shine` | Brilla con el mensaje abierto |
-| `happy` | Celebrar: sellado, conectar, juntar partes |
-| `sleep` | Bóveda vacía, nada nuevo |
-
-- **Discreto:** aparece en momentos clave y nunca tapa contenido ni botones.
-- **Firma:** cerrará los clips exportados de cada revelación (⏳).
-- Implementación: `core/mascot/vix_sprite.dart` (sprite como datos + `CustomPainter`).
+## Sin mascota
+La mascota se quitó en M3: no aportaba valor ([ADR 0005](adr/0005-conexiones-solo-para-y-pagina.md)). Los estados vacíos y de error usan `StatusMark` con un ícono, y la animación de sellar y revelar es la protagonista.
