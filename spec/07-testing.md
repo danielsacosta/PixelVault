@@ -63,4 +63,6 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 - Sin código muerto ni TODO sin hito en [08-roadmap](08-roadmap.md).
 
 ## CI
-`.github/workflows/ci.yml` corre en cada push y PR: Rust (fmt, clippy, test, cobertura) → Dart (format, analyze, test, cobertura) → E2E `full` en Xvfb.
+`.github/workflows/ci.yml` corre en cada push y PR: Rust (fmt, clippy, test, cobertura) → Dart (format, analyze, test, cobertura) → E2E `full` en Xvfb, y en paralelo un `flutter build apk --debug` (job `android`) que compila Kotlin, el manifiesto y el motor Rust para Android.
+
+Compilar el APK en local: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, más `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`. Luego `cd app && flutter build apk --debug`.

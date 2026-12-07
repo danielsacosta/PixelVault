@@ -14,4 +14,4 @@
 ## Deuda conocida
 - La imagen no sobrevive recortes ni redimensionado (sincronización en M4). M2 lo mitiga: la portada se prepara a 1280 px para que WhatsApp y Telegram no la achiquen, y la app avisa qué apps la rompen.
 - iOS: las fotos se reciben con "Abrir en PixelVault" (archivos, documentos de chats). Recibir desde la app Fotos pide una Share Extension (M7).
-- E2E en emulador Android pendiente en CI: la recepción nativa (`MainActivity`, `IncomingFilesPlugin`) y los selectores del sistema solo se verifican en un dispositivo.
+- El APK de Android compila en CI (job `android`: Kotlin, manifiesto, plugins y motor Rust para arm64, armv7 y x86_64). Falta el E2E en emulador: la recepción nativa (`MainActivity`) y los selectores del sistema solo se prueban en un dispositivo. En iOS nada se compila todavía: `IncomingFilesPlugin` está escrito, pero nadie lo verificó.

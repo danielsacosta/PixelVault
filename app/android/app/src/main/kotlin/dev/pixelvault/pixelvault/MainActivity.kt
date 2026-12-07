@@ -40,7 +40,8 @@ class MainActivity : FlutterActivity() {
 
     /** Reads the shared image once; the intent is then marked as handled. */
     private fun consume(intent: Intent?): ByteArray? {
-        val uri = when (intent?.action) {
+        if (intent == null) return null
+        val uri = when (intent.action) {
             Intent.ACTION_SEND -> streamOf(intent)
             Intent.ACTION_VIEW -> intent.data
             else -> null
