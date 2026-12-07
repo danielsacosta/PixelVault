@@ -1,39 +1,41 @@
 # CLAUDE.md · PixelVault
 
-Mobile app that hides encrypted messages inside images, audio and video. No server, no accounts. Rust engine + Flutter UI.
+App móvil que esconde mensajes cifrados dentro de imágenes, audios y videos. Sin servidor y sin cuentas. Motor en Rust e interfaz en Flutter.
 
-## Before any change
-1. **Follow the skill `implement-skill`** (`.claude/skills/implement-skill/SKILL.md`). Size the change (XS–XL) and meet that size's bar for tests, coverage and E2E. It is mandatory, even for one-line fixes.
-2. **Read the spec** (`spec/`, in Spanish). It is the source of truth: if code and spec disagree, fix one of them in the same change.
-   - Product and principles → `spec/01-vision.md`
-   - Layers, folders, allowed dependencies → `spec/02-architecture.md`
-   - Format, crypto, carriers → `spec/03-engine.md`
-   - State, navigation, conventions → `spec/04-app.md`
-   - Colour, type, motion, mascot → `spec/05-design-system.md`
-   - Screens, acceptance criteria, E2E keys → `spec/06-screens.md`
-   - Tests, coverage, E2E in Xvfb → `spec/07-testing.md`
-   - Milestones and status → `spec/08-roadmap.md`
+## Antes de cualquier cambio
+1. **Sigue la skill `implement-skill`** (`.claude/skills/implement-skill/SKILL.md`). Mide el cambio (XS–XL) y cumple el nivel de pruebas, cobertura y E2E de ese tamaño. Es obligatoria, incluso para arreglos de una línea.
+2. **Lee la spec** (`spec/`). Es la fuente de verdad: si el código y la spec no coinciden, corrige uno de los dos en el mismo cambio.
+   - Producto y principios → `spec/01-vision.md`
+   - Capas, carpetas y dependencias permitidas → `spec/02-architecture.md`
+   - Formato, cifrado y portadores → `spec/03-engine.md`
+   - Estado, navegación y convenciones → `spec/04-app.md`
+   - Color, tipografía, movimiento y mascota → `spec/05-design-system.md`
+   - Pantallas, criterios de aceptación y keys E2E → `spec/06-screens.md`
+   - Pruebas, cobertura y E2E en Xvfb → `spec/07-testing.md`
+   - Hitos y estado → `spec/08-roadmap.md`
 
-## Layout
-- `engine/crates/pv_core` — all business logic (Rust, pure). `engine/crates/pv_bridge` — FFI only.
-- `app/lib/{app,core,engine,data,features/<f>/{domain,application,presentation}}` — Flutter.
-- `app/lib/src/rust/` — generated, do not edit. Regenerate: `cd app && flutter_rust_bridge_codegen generate`.
-- `tool/` — `check.sh`, `coverage.sh`, `e2e.sh`.
+## Estructura
+- `engine/crates/pv_core`: toda la lógica de negocio (Rust puro). `engine/crates/pv_bridge`: solo FFI.
+- `app/lib/{app,core,engine,data,features/<f>/{domain,application,presentation}}`: Flutter.
+- `app/lib/src/rust/`: generado, no se edita. Para regenerar: `cd app && flutter_rust_bridge_codegen generate`.
+- `tool/`: `check.sh`, `coverage.sh`, `e2e.sh`.
 
-## Commands (low-noise output; use them instead of the raw tools)
+## Comandos (salida corta; úsalos en vez de las herramientas directas)
 ```bash
 export PATH=/opt/flutter/bin:$HOME/.cargo/bin:$PATH
-tool/check.sh [rust|dart]      # fmt + lint + tests + coverage gates
-tool/e2e.sh smoke|full ["name"] # E2E: Linux desktop + Xvfb + real Rust engine
+tool/check.sh [rust|dart]       # formato + lint + tests + metas de cobertura
+tool/e2e.sh smoke|full ["nombre"] # E2E: Linux desktop + Xvfb + motor Rust real
 ```
-Full logs go to `.logs/`: read them with `grep`/`tail`, never whole.
+Los logs completos quedan en `.logs/`: léelos con `grep` o `tail`, nunca enteros.
 
-## Non-negotiable rules
-- Business logic, crypto and signal processing only in Rust. Dart sees only `EngineGateway`.
-- All code has tests; a feature is done only after it is verified working (test + E2E for its size).
-- Every interactive widget has a key in `PvKeys`; motion goes through `PvMotion`; tokens via `PvColors`/`PvType`/`PvSpace`.
-- UI copy in Spanish, second person, short. Nothing below 14 px.
-- The mascot (internal name "Vix") is **never** named in the app.
-- No servers, telemetry or accounts.
-- **Subagents are prohibited** in this project (the `Agent`/`Task` tool is denied in `.claude/settings.json`). Do all work directly.
-- Material comes from `package:material_ui/material_ui.dart` (not `flutter/material.dart`).
+## Reglas innegociables
+- La lógica de negocio, el cifrado y el procesamiento de señal van solo en Rust. Dart solo ve `EngineGateway`.
+- Todo código lleva tests. Una funcionalidad está hecha solo cuando se verificó funcionando (tests + E2E según su tamaño).
+- Todo widget interactivo tiene una key en `PvKeys`. El movimiento pasa por `PvMotion`. Los valores visuales salen de `PvColors`, `PvType` y `PvSpace`.
+- Textos de la UI en español, en segunda persona y cortos. Nada por debajo de 14 px.
+- La mascota (nombre interno "Vix") **nunca** se nombra en la app.
+- Sin servidores, telemetría ni cuentas.
+- **Prohibido usar sub-agentes** en este proyecto (la herramienta `Agent`/`Task` está denegada en `.claude/settings.json`). Todo el trabajo se hace directamente.
+- Material se importa desde `package:material_ui/material_ui.dart` (no `flutter/material.dart`).
+- Commits a nombre del autor del proyecto (`Daniel-Santiago-Acosta-1013`), sin líneas `Co-Authored-By`, `Claude-Session` ni ninguna mención a Claude.
+- Licencia Apache 2.0: los archivos nuevos no necesitan cabecera, pero el código de terceros debe tener una licencia compatible y declararse en `NOTICE`.

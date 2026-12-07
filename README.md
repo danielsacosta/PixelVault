@@ -11,6 +11,7 @@ El archivo se ve igual y viaja por cualquier app. Todo pasa en tu celular: sin s
 ![Flutter](https://img.shields.io/badge/app-Flutter-A493FF?style=flat-square&logo=flutter&logoColor=white)
 ![Android · iOS](https://img.shields.io/badge/plataformas-Android%20·%20iOS-1F1C29?style=flat-square)
 ![Sin servidor](https://img.shields.io/badge/servidor-ninguno-1F1C29?style=flat-square)
+[![Licencia](https://img.shields.io/badge/licencia-Apache%202.0-1F1C29?style=flat-square)](LICENSE)
 
 </div>
 
@@ -86,4 +87,4 @@ Todo código lleva test. Ninguna funcionalidad se da por hecha sin verificarla f
 
 ## Licencia
 
-Pendiente de definir por el autor.
+[Apache 2.0](LICENSE). La fuente DotGothic16 se distribuye bajo la [SIL Open Font License 1.1](app/assets/fonts/OFL.txt). Ver [`NOTICE`](NOTICE).
