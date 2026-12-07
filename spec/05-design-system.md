@@ -25,7 +25,7 @@ Traducción en código de la hoja **"Marca y reglas"** del lienzo de diseño. Im
 | `sand` | `#C9C2B0` | Ilustración y avisos suaves |
 
 ## Tipografía (`PvType`)
-Una sola fuente pixelada y proporcional: **Pixelify Sans** (OFL, `app/assets/fonts/`, regular 400 y seminegrita 600). Reemplazó a DotGothic16, que se veía alta y estirada ([ADR 0005](adr/0005-conexiones-solo-para-y-pagina.md)).
+Una sola fuente pixelada y proporcional: **Pixelify Sans** (OFL, `app/assets/fonts/`). Todo va en peso regular, fácil de leer; solo los contadores grandes (`display`) van en seminegrita. La jerarquía va con tamaño y color. Reemplazó a DotGothic16, que se veía alta y estirada ([ADR 0005](adr/0005-conexiones-solo-para-y-pagina.md)).
 Escala: **28 · 24 · 20 · 17 · 15 · 14** (`display`, `title`, `heading`, `body`, `label`, `caption`). Interlineado en múltiplos de 4 (32 · 28 · 24 · 24 · 20 · 20) y espaciado de letra 0,2: el ritmo vertical cae en la retícula de 4 px.
 **Sin microtextos:** nada por debajo de 14 px, sin mayúsculas diminutas. La jerarquía va con tamaño y color.
 
@@ -55,11 +55,12 @@ Escala: **28 · 24 · 20 · 17 · 15 · 14** (`display`, `title`, `heading`, `bo
 | `StatusMark` | Ícono grande en una caja (vacío, error, buscando) |
 
 ## <a id="pagina"></a>Página (`PvPage`)
-Toda pantalla usa la misma estructura. **Nunca hay un scroll dentro de un elemento.**
-- **Encabezado** fijo arriba (volver, título, acciones), en una línea de 44 px.
-- **Cuerpo:** imagen, textos y campos van en **un solo** desplazamiento de página. Si cabe, no se mueve nada (ni un píxel de más); si no cabe, se desplaza la página entera. La imagen tiene alto fijo y el texto se ve completo, sin cortes.
-- **Pie** con las acciones, pegado abajo y siempre visible (sticky), encima del teclado.
-- Un degradado corto marca contenido oculto arriba o abajo, y solo aparece cuando de verdad hay contenido oculto.
+Toda pantalla es **una sola página** que se desplaza entera. Nunca hay un scroll dentro de un elemento, y nada queda fijo arriba ni abajo.
+- **Orden:** encabezado (volver, título, acciones; una línea de 44 px), cuerpo (imagen, textos, campos) y, al final, los botones.
+- **Si cabe, no se mueve nada:** el cuerpo ocupa el espacio que sobra y los botones quedan al pie de la pantalla.
+- **Si no cabe:** se desplaza la página completa, con el encabezado y los botones adentro. La imagen tiene alto fijo y el texto se ve completo.
+- **Con el teclado:** al escribir en un campo, la vista entera sube hasta que se ven el campo y los botones de abajo (sin tapar el campo).
+- **Texto:** la app entera usa `PvType.body` por defecto, también en hojas y diálogos, así que nunca aparece el estilo de depuración de Flutter (subrayado amarillo).
 
 ## <a id="movimiento"></a>Movimiento (`core/motion/`)
 Se mueve al ritmo del dato: continuo, en orden y sin cortes.

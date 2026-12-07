@@ -134,7 +134,7 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
                     child: Text(
                       frame.text.isEmpty ? '· · · · · ·' : frame.text,
                       key: PvKeys.revealMessage,
-                      style: PvType.heading.copyWith(color: done ? PvColors.ink : PvColors.accentLight, fontWeight: FontWeight.w400),
+                      style: PvType.heading.copyWith(color: done ? PvColors.ink : PvColors.accentLight),
                     ),
                   ),
                 ),

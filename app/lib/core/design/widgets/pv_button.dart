@@ -32,7 +32,7 @@ class PvButton extends StatelessWidget {
           child: PixelBox(
             color: primary ? PvColors.accent : PvColors.surface2,
             height: primary ? 60 : 52,
-            padding: const EdgeInsets.symmetric(horizontal: PvSpace.l),
+            padding: EdgeInsets.symmetric(horizontal: primary ? PvSpace.l : PvSpace.s),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

@@ -1,17 +1,18 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens.dart';
 import 'pv_scaffold.dart';
 
-/// The layout every screen uses (spec/05-design-system.md § Página):
+/// The layout every screen uses (spec/05-design-system.md § Página).
 ///
-/// - [header] stays fixed at the top.
-/// - [body] is the page: image, text and fields scroll **together**, never
-///   inside a box of their own. If it fits, nothing scrolls; [body] can then
-///   use `Spacer` to push content apart, because it gets at least the
-///   viewport height.
-/// - [footer] (the actions) stays pinned at the bottom, above the keyboard.
-///   A short fade marks where the page goes under it.
+/// The whole screen is **one** page: [header], [body] and [footer] scroll
+/// together. Nothing is pinned and nothing scrolls inside a box of its own.
+/// - If it fits, nothing moves: [body] gets the space left over (it can use
+///   `Spacer`), so the actions sit at the bottom of the screen.
+/// - If it does not fit, the whole page scrolls and the actions come last.
+/// - When the keyboard opens for a field, the page moves up so the field and
+///   the actions under it are both visible.
 class PvPage extends StatefulWidget {
   const PvPage({super.key, this.header, required this.body, this.footer, this.bodyKey});
 
@@ -19,112 +20,77 @@ class PvPage extends StatefulWidget {
   final Widget body;
   final Widget? footer;
 
-  /// Key for the scrollable area (E2E scrolls it).
+  /// Key for the scrollable page (tests and E2E scroll it).
   final Key? bodyKey;
 
   @override
   State<PvPage> createState() => _PvPageState();
 }
 
-class _PvPageState extends State<PvPage> {
+class _PvPageState extends State<PvPage> with WidgetsBindingObserver {
   static const _edge = PvSpace.l;
+  final _scroll = ScrollController();
 
-  /// Content hidden above / below the visible page: the fades show only then.
-  bool _above = false;
-  bool _below = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
-  bool _onMetrics(ScrollMetrics m) {
-    final above = m.extentBefore > 0.5, below = m.extentAfter > 0.5;
-    if (above != _above || below != _below) {
-      // Metrics can change during layout: update after the frame.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        setState(() {
-          _above = above;
-          _below = below;
-        });
-      });
-    }
-    return false;
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// The keyboard changes the window insets frame by frame: follow it.
+  @override
+  void didChangeMetrics() => WidgetsBinding.instance.addPostFrameCallback((_) => _showActions());
+
+  /// With a field of this page focused and the keyboard up, scrolls down as
+  /// far as the actions (the end of the page) while keeping the field's top
+  /// in view. Only ever pushes the page up, never back down.
+  void _showActions() {
+    if (!mounted || !_scroll.hasClients) return;
+    if (MediaQuery.viewInsetsOf(context).bottom <= 0) return;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused == null || !focused.mounted || focused.findAncestorStateOfType<_PvPageState>() != this) return;
+    final box = focused.findRenderObject();
+    final viewport = box == null ? null : RenderAbstractViewport.maybeOf(box);
+    if (box == null || viewport == null) return;
+    final fieldTop = viewport.getOffsetToReveal(box, 0).offset - PvSpace.m;
+    final p = _scroll.position;
+    final target = fieldTop.clamp(p.pixels, p.maxScrollExtent);
+    if (target > p.pixels) _scroll.jumpTo(target);
   }
 
   @override
   Widget build(BuildContext context) {
     return PvScaffold(
       padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.header != null) Padding(padding: const EdgeInsets.fromLTRB(_edge, PvSpace.m, _edge, 0), child: widget.header),
-          Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: NotificationListener<ScrollMetricsNotification>(
-                    onNotification: (n) => _onMetrics(n.metrics),
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: (n) => _onMetrics(n.metrics),
-                      child: CustomScrollView(
-                        key: widget.bodyKey,
-                        slivers: [
-                          // Padding inside the fill: a SliverPadding around it would
-                          // add its bottom edge to the extent and make short pages scroll.
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Padding(padding: const EdgeInsets.all(_edge), child: widget.body),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: PvSpace.l,
-                  child: _Fade(down: true, visible: _above),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: PvSpace.xl,
-                  child: _Fade(down: false, visible: _below),
-                ),
-              ],
+      child: CustomScrollView(
+        key: widget.bodyKey,
+        controller: _scroll,
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(_edge, PvSpace.m, _edge, _edge),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.header != null) ...[widget.header!, const SizedBox(height: _edge)],
+                  Expanded(child: widget.body),
+                  if (widget.footer != null) ...[const SizedBox(height: _edge), widget.footer!],
+                ],
+              ),
             ),
           ),
-          if (widget.footer != null) Padding(padding: const EdgeInsets.fromLTRB(_edge, 0, _edge, _edge), child: widget.footer),
         ],
       ),
     );
   }
-}
-
-/// The background color fading out over the page edge.
-class _Fade extends StatelessWidget {
-  const _Fade({required this.down, required this.visible});
-
-  final bool down;
-  final bool visible;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: AnimatedOpacity(
-      opacity: visible ? 1 : 0,
-      duration: const Duration(milliseconds: 200),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: down ? Alignment.topCenter : Alignment.bottomCenter,
-            end: down ? Alignment.bottomCenter : Alignment.topCenter,
-            colors: [PvColors.bg, PvColors.bg.withValues(alpha: 0)],
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// Header row: a leading control, a centred title and trailing controls, all

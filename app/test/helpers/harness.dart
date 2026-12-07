@@ -59,6 +59,7 @@ extension Steps on WidgetTester {
 
   Future<void> tapKey(Key key) async {
     await ensureVisible(find.byKey(key));
+    await pump(); // lay out at the new scroll offset before tapping
     await tap(find.byKey(key));
     await settle();
   }

@@ -16,14 +16,15 @@ abstract final class PvColors {
   static const scrim = Color(0xB808070C);
 }
 
-/// Type scale: Pixelify Sans only, 14 px minimum. Line heights land on whole
+/// Type scale: Pixelify Sans only, 14 px minimum, regular weight (only the
+/// big counters use the semibold). Hierarchy comes from size and colour. Line heights land on whole
 /// pixels (multiples of 4) so lines stack evenly and nothing looks stretched.
 abstract final class PvType {
   static const family = 'PixelifySans';
   static const _base = TextStyle(fontFamily: family, color: PvColors.ink, height: 1.25, letterSpacing: 0.2);
   static final display = _base.copyWith(fontSize: 28, height: 32 / 28, fontWeight: FontWeight.w600);
-  static final title = _base.copyWith(fontSize: 24, height: 28 / 24, fontWeight: FontWeight.w600);
-  static final heading = _base.copyWith(fontSize: 20, height: 24 / 20, fontWeight: FontWeight.w600);
+  static final title = _base.copyWith(fontSize: 24, height: 28 / 24);
+  static final heading = _base.copyWith(fontSize: 20, height: 24 / 20);
   static final body = _base.copyWith(fontSize: 17, height: 24 / 17);
   static final label = _base.copyWith(fontSize: 15, height: 20 / 15);
   static final caption = _base.copyWith(fontSize: 14, height: 20 / 14, color: PvColors.inkMuted);

@@ -53,7 +53,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('page: the body scrolls as one, footer stays put, fades only where content hides', (t) async {
+  testWidgets('page: header, body and actions scroll together; nothing is pinned', (t) async {
     await t.binding.setSurfaceSize(const Size(390, 600));
     addTearDown(() => t.binding.setSurfaceSize(null));
     const bodyKey = Key('body');
@@ -68,28 +68,67 @@ void main() {
       ),
     );
     await t.pump();
-    await t.pump(const Duration(milliseconds: 300));
-    final footerY = t.getTopLeft(find.text('pie')).dy;
-    double opacity(int i) => t.widget<AnimatedOpacity>(find.byType(AnimatedOpacity).at(i)).opacity;
-    expect(opacity(0), 0, reason: 'nothing above yet');
-    expect(opacity(1), 1, reason: 'more below');
+    expect(find.text('pie').hitTestable(), findsNothing, reason: 'the actions come after the content, not on top of it');
+    final titleY = t.getTopLeft(find.text('Título')).dy;
 
     await t.drag(find.byKey(bodyKey), const Offset(0, -4000));
     await t.pump();
-    await t.pump(const Duration(milliseconds: 300));
-    expect(opacity(0), 1);
-    expect(opacity(1), 0);
-    expect(t.getTopLeft(find.text('pie')).dy, footerY, reason: 'the footer is sticky');
+    expect(find.text('Título').hitTestable(), findsNothing, reason: 'the header scrolls away with the page');
+    expect(find.text('pie').hitTestable(), findsOneWidget);
     expect(find.text('fila 29'), findsOneWidget);
+    expect(find.byType(Scrollable), findsOneWidget, reason: 'one scroll for the whole screen');
+
+    await t.drag(find.byKey(bodyKey), const Offset(0, 4000));
+    await t.pump();
+    expect(t.getTopLeft(find.text('Título')).dy, titleY);
   });
 
-  testWidgets('a short page does not scroll and shows no fades', (t) async {
-    await t.pumpWidget(_wrap(const PvPage(body: Text('corto'))));
+  testWidgets('a page that fits does not scroll at all and keeps its actions at the bottom', (t) async {
+    await t.binding.setSurfaceSize(const Size(390, 700));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      _wrap(
+        const PvPage(
+          body: Text('corto'),
+          footer: SizedBox(height: 56, child: Text('pie')),
+        ),
+      ),
+    );
     await t.pump();
-    await t.pump(const Duration(milliseconds: 300));
-    for (final o in t.widgetList<AnimatedOpacity>(find.byType(AnimatedOpacity))) {
-      expect(o.opacity, 0);
-    }
+    final position = t.state<ScrollableState>(find.byType(Scrollable)).position;
+    expect(position.maxScrollExtent, 0);
+    expect(t.getBottomLeft(find.text('pie')).dy, greaterThan(600));
+  });
+
+  testWidgets('the keyboard pushes the whole page up: the field and its button stay visible', (t) async {
+    await t.binding.setSurfaceSize(const Size(390, 700));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      _wrap(
+        const PvPage(
+          header: PvHeader(title: 'Título'),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: 320),
+              PvField(key: Key('campo'), hint: 'Tu nombre'),
+              Spacer(),
+            ],
+          ),
+          footer: SizedBox(height: 56, child: Text('pie')),
+        ),
+      ),
+    );
+    await t.tap(find.byType(EditableText));
+    await t.pump();
+    // The keyboard takes the lower 300 px.
+    t.view.viewInsets = FakeViewPadding(bottom: 300 * t.view.devicePixelRatio);
+    addTearDown(t.view.resetViewInsets);
+    await t.pump();
+    await t.pump();
+    final visibleBottom = 700 - 300;
+    expect(t.getBottomLeft(find.text('pie')).dy, lessThanOrEqualTo(visibleBottom + 0.5), reason: 'the button shows above the keyboard');
+    expect(t.getTopLeft(find.byType(EditableText)).dy, greaterThanOrEqualTo(0), reason: 'and the field too');
   });
 
   testWidgets('pixel QR and field render', (t) async {

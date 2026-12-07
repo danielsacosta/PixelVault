@@ -86,6 +86,6 @@ Los E2E corren en este entorno sin emulador: Linux desktop + Xvfb + motor Rust r
 - La lógica de negocio, el cifrado y el procesamiento de señal van **solo** en Rust (`pv_core`).
 - Solo `lib/engine/rust_engine.dart` importa `lib/src/rust/`. Nunca edites código generado a mano: regenéralo con `flutter_rust_bridge_codegen generate`.
 - Nunca saltes, borres ni debilites un test para quedar en verde. Si un test está mal, corrígelo y explica por qué.
-- Toda pantalla usa `PvPage` (sin scroll dentro de elementos, acciones fijas abajo) y vuelve con `context.back()`.
+- Toda pantalla usa `PvPage` (una sola página que se desplaza entera, sin nada fijo ni scroll dentro de elementos) y vuelve con `context.back()`.
 - Sin servidores, telemetría ni cuentas (`spec/01-vision.md`).
 - Sin sub-agentes (bloqueados en `.claude/settings.json`).

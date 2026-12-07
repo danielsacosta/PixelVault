@@ -33,7 +33,7 @@ Los logs completos quedan en `.logs/`: léelos con `grep` o `tail`, nunca entero
 - Todo código lleva tests. Una funcionalidad está hecha solo cuando se verificó funcionando (tests + E2E según su tamaño).
 - Todo widget interactivo tiene una key en `PvKeys`. El movimiento pasa por `PvMotion`. Los valores visuales salen de `PvColors`, `PvType` y `PvSpace`.
 - Textos de la UI en español, en segunda persona y cortos. Nada por debajo de 14 px.
-- Toda pantalla usa `PvPage`: sin scroll dentro de elementos, acciones fijas abajo. Para volver, `context.back()` (nunca `pop` suelto).
+- Toda pantalla usa `PvPage`: toda la vista es una sola página que se desplaza entera (nada fijo arriba ni abajo, ningún scroll dentro de un elemento). Para volver, `context.back()` (nunca `pop` suelto).
 - Sin servidores, telemetría ni cuentas.
 - **Prohibido usar sub-agentes** en este proyecto (la herramienta `Agent`/`Task` está denegada en `.claude/settings.json`). Todo el trabajo se hace directamente.
 - Material se importa desde `package:material_ui/material_ui.dart` (no `flutter/material.dart`).

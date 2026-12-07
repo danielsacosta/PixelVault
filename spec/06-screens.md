@@ -3,7 +3,7 @@
 Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de aceptación (CA)** = lo que los tests verifican. **Keys** = `PvKeys` que usan los E2E.
 
 **Reglas comunes:**
-- Todas usan `PvPage` ([05 § Página](05-design-system.md#pagina)): encabezado fijo, la página se desplaza entera (nunca un elemento por dentro) y las acciones van pegadas abajo.
+- Todas usan `PvPage` ([05 § Página](05-design-system.md#pagina)): la vista completa es una sola página que se desplaza entera, sin nada fijo y sin scroll dentro de elementos. Con el teclado abierto, la vista sube hasta mostrar el campo y sus botones.
 - **Volver nunca falla:** `context.back()` regresa si hay algo detrás y, si no (la pantalla se abrió con `go` o `replace`), va al Prisma. El gesto atrás del sistema hace lo mismo y solo cierra la app desde el Prisma.
 
 ## 0 · Bienvenida ✅

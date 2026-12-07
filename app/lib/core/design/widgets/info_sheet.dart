@@ -112,11 +112,17 @@ Future<T?> _showSheet<T>(BuildContext context, {required List<Widget> Function(B
       alignment: Alignment.bottomCenter,
       child: Padding(
         padding: const EdgeInsets.all(PvSpace.m),
-        child: PixelBox(
-          key: PvKeys.infoSheet,
-          color: PvColors.surface2,
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: builder(context)),
+        child: Material(
+          type: MaterialType.transparency,
+          child: DefaultTextStyle(
+            style: PvType.body,
+            child: PixelBox(
+              key: PvKeys.infoSheet,
+              color: PvColors.surface2,
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: builder(context)),
+            ),
+          ),
         ),
       ),
     ),

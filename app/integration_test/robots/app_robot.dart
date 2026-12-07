@@ -30,6 +30,9 @@ class AppRobot {
 
   Future<void> tap(Key key) async {
     await waitFor(key);
+    // The page scrolls as a whole: actions may sit below the fold.
+    await t.ensureVisible(find.byKey(key));
+    await t.pump();
     await t.tap(find.byKey(key));
     await t.pump(const Duration(milliseconds: 100));
   }
@@ -49,6 +52,8 @@ class AppRobot {
   /// Holds until [until] appears (PV_FAST_MOTION makes holds ~8× shorter).
   Future<void> holdUntil(Key key, Key until) async {
     await waitFor(key);
+    await t.ensureVisible(find.byKey(key));
+    await t.pump();
     final g = await t.startGesture(t.getCenter(find.byKey(key)));
     try {
       await waitFor(until, timeout: const Duration(seconds: 30));
