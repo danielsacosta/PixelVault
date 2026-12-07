@@ -1,0 +1,55 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Every interactive element E2E tests touch has a stable key here.
+/// Rule (spec/07-testing.md): add the key when you add the widget.
+abstract final class PvKeys {
+  // shared
+  static const back = Key('back');
+  static const infoButton = Key('info-button');
+  static const infoSheet = Key('info-sheet');
+  static const infoClose = Key('info-close');
+
+  // onboarding
+  static const onboarding = Key('onboarding');
+  static const onboardingNext = Key('onboarding-next');
+  static const onboardingSkip = Key('onboarding-skip');
+  static const onboardingStart = Key('onboarding-start');
+
+  // home
+  static const home = Key('home');
+  static const prism = Key('prism');
+  static Key petal(String format) => Key('petal-$format');
+  static const homeReveal = Key('home-reveal');
+  static const homeVault = Key('home-vault');
+  static const homeConnect = Key('home-connect');
+
+  // hide
+  static const hide = Key('hide');
+  static const hideMessage = Key('hide-message');
+  static const hideNext = Key('hide-next');
+  static const lockPrev = Key('lock-prev');
+  static const lockNext = Key('lock-next');
+  static const lockName = Key('lock-name');
+  static const lockPassword = Key('lock-password');
+  static const lockHint = Key('lock-hint');
+  static const sealHold = Key('seal-hold');
+  static const sealed = Key('sealed');
+  static const sealedHome = Key('sealed-home');
+
+  // reveal
+  static const reveal = Key('reveal');
+  static const revealHold = Key('reveal-hold');
+  static const revealKey = Key('reveal-key');
+  static const revealKeySubmit = Key('reveal-key-submit');
+  static const revealMessage = Key('reveal-message');
+  static const revealError = Key('reveal-error');
+  static const revealReplay = Key('reveal-replay');
+
+  // vault
+  static const vault = Key('vault');
+  static Key vaultItem(int i) => Key('vault-item-$i');
+  static const vaultEmpty = Key('vault-empty');
+
+  // placeholders
+  static const comingSoon = Key('coming-soon');
+}

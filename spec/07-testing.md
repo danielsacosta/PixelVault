@@ -1,0 +1,62 @@
+# 07 · Pruebas y calidad
+
+**Todo código lleva test.** Una funcionalidad no está hecha hasta que su prueba la verificó funcionando. El nivel de exigencia según el tamaño del cambio está en `.claude/skills/implement-skill/SKILL.md`.
+
+## Pirámide
+
+| Nivel | Dónde | Qué prueba | Velocidad |
+|---|---|---|---|
+| Unit Rust | `engine/crates/*/src` (`#[cfg(test)]`) y `pv_core/tests/` | Formato, cifrado, ECC, portadores, Shamir, robustez JPEG | segundos |
+| Unit Dart | `app/test/{core,data,engine,features}` | Dominio puro, controladores con `ProviderContainer`, mapeos del puente | ms |
+| Widget | `app/test/app/flows_test.dart`, `app/test/core/widgets_test.dart` | Pantallas y flujos completos con `FakeEngine` | segundos |
+| E2E | `app/integration_test/` | La app real con el **motor Rust real** en un escritorio virtual | ~1 min |
+
+## Comandos
+
+```bash
+tool/check.sh            # fmt + clippy + tests + cobertura (Rust y Dart)
+tool/check.sh rust|dart  # solo una mitad
+tool/coverage.sh [rust]  # solo las metas de cobertura
+tool/e2e.sh smoke        # E2E mínimo: arranque y navegación
+tool/e2e.sh full ["filtro"]  # todos los E2E, o los que coinciden
+```
+Salida: una línea por paso (`✓`/`✗`). Si algo falla, se imprimen solo las líneas relevantes y la ruta del log completo en `.logs/`.
+
+## Metas de cobertura
+| Alcance | Mínimo |
+|---|---|
+| `pv_core` (líneas) | **90 %** |
+| App Dart, total | **85 %** |
+| Cualquier archivo Dart | **70 %** |
+
+Fuera de la meta unitaria (cubiertos por E2E): código generado (`lib/src/rust/`, `*.freezed.dart`), `lib/engine/rust_engine.dart` (adaptador fino del puente; sus mapeos puros sí tienen unit test) y `lib/main.dart`.
+
+## <a id="e2e"></a>E2E en este entorno (sin KVM)
+Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador Android. En su lugar:
+- La app se compila para **Linux desktop** (mismo Dart, mismo Rust vía cargokit) y corre en **Xvfb**, un servidor X virtual: `xvfb-run flutter test integration_test -d linux`.
+- La ventana es de tamaño teléfono (412×915) para ejercitar el layout móvil.
+- `PV_FAST_MOTION=true` acelera el movimiento 8× y apaga los bucles ambientales.
+- Dependencias del sistema: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev`.
+- En CI (GitHub Actions, con KVM) se suma el emulador Android (⏳).
+
+### E2E amigable desde el diseño
+1. **Keys estables:** todo elemento interactivo tiene una key en `PvKeys` desde que se crea. Nunca se busca por texto para actuar; el texto solo se usa para afirmar.
+2. **Robots:** `integration_test/robots/app_robot.dart` expresa intenciones (`hideImage`, `unlock`, `revealAll`). Un test se lee como una historia de 5–10 líneas.
+3. **Esperas por condición, no por tiempo:** `waitFor(key)` sondea frames cortos; nada de `sleep` ni `pumpAndSettle` con animaciones ambientales.
+4. **Fallas baratas en tokens:** si una espera vence, el error trae una línea con los textos visibles (`screen: … | …`) en vez de un volcado del árbol de widgets.
+5. **Un solo punto de composición:** `buildApp(engine: RustEngine())`, igual que producción.
+6. **Niveles:** `PV_E2E=smoke` corre solo el test de humo; `full`, todo.
+
+### Lecciones ya aprendidas
+- En escritorio, la conexión de texto puede quedar vieja tras un envío: el robot desenfoca y toca el campo antes de `enterText`.
+- Un `pump` dibuja un solo frame y go_router aplica el push en el siguiente: los helpers de widget test bombean varios frames cortos (`settle()`).
+- Argon2 sin optimizar tarda segundos: las dependencias Rust se optimizan también en debug.
+
+## Calidad de código
+- **Rust:** `cargo fmt` (120 col), `cargo clippy --all-targets -D warnings`, sin `unsafe`, sin `unwrap()` fuera de tests.
+- **Dart:** `flutter analyze` sin avisos con reglas estrictas (`strict-casts`, `strict-raw-types`, `prefer_final_locals`, `unawaited_futures`, `avoid_print`…), `dart format` a 160 col.
+- Nombres que dicen qué hacen; comentarios que dicen **por qué**.
+- Sin código muerto ni TODO sin hito en [08-roadmap](08-roadmap.md).
+
+## CI
+`.github/workflows/ci.yml` corre en cada push y PR: Rust (fmt, clippy, test, cobertura) → Dart (format, analyze, test, cobertura) → E2E `full` en Xvfb.

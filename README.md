@@ -1,39 +1,89 @@
-# Spectra
+<div align="center">
 
-Spectra es una aplicación web que explora el concepto de esteganografía, el arte de ocultar información dentro de datos como imágenes. Desarrollada con React, TypeScript y Tailwind CSS, utiliza herramientas modernas como Vite y ESLint.
+# ▚ PIXELVAULT
 
-## Instalación rápida
+**Esconde lo que importa dentro de lo cotidiano.**
 
-1. Clona el repositorio:
-   ```bash
-   git clone git@github.com:Daniel-Santiago-Acosta-1013/Spectra.git
-   cd Spectra
-   ```
+Mensajes cifrados dentro de una foto, un audio o un video.
+El archivo se ve igual y viaja por cualquier app. Todo pasa en tu celular: sin servidor, sin cuentas.
 
-2. Instala dependencias:
-   ```bash
-   npm install
-   ```
+![Rust](https://img.shields.io/badge/motor-Rust-A493FF?style=flat-square&logo=rust&logoColor=white)
+![Flutter](https://img.shields.io/badge/app-Flutter-A493FF?style=flat-square&logo=flutter&logoColor=white)
+![Android · iOS](https://img.shields.io/badge/plataformas-Android%20·%20iOS-1F1C29?style=flat-square)
+![Sin servidor](https://img.shields.io/badge/servidor-ninguno-1F1C29?style=flat-square)
 
-3. Inicia el servidor:
-   ```bash
-   npm run dev
-   ```
+</div>
 
-## Estructura básica
+---
 
-El proyecto está dividido en componentes reutilizables, utilidades, y configuraciones modernas. Incluye animaciones y una guía interactiva para entender la esteganografía.
+## Cómo se siente
 
-## Scripts disponibles
+| 1 · Escribe | 2 · Gira el candado | 3 · Mantén para sellar | 4 · Quien lo recibe, revela |
+|---|---|---|---|
+| Tu secreto, en pocas palabras. | Libre, con clave, solo para alguien, con tiempo o en partes. | El mensaje se cifra y se reparte entre los píxeles. | Mantiene el dedo y ve aparecer cada letra: escanear → extraer → reparar → descifrar. |
 
-- `npm run dev`: Servidor de desarrollo.
-- `npm run build`: Construcción para producción.
-- `npm run lint`: Revisión de código.
+La animación **es** la explicación: cada fase es real, con contadores reales del motor. Un fantasmita pixelado acompaña sin estorbar.
 
-## Contribuciones
+## Por qué confiar
 
-Las contribuciones son bienvenidas. Abre un Pull Request con tus cambios.
+- **Sin servidor.** Nada sale de tu dispositivo. Sin cuentas ni telemetría.
+- **Criptografía estándar.** AES-256-GCM con claves derivadas por Argon2id.
+- **Resiste la compresión.** El mensaje vive en las frecuencias de la imagen (DCT-QIM) con corrección de errores Reed-Solomon. Probado contra recompresión JPEG.
+- **Formato abierto.** El contenedor está documentado byte a byte en [`spec/03-engine.md`](spec/03-engine.md).
+- **Límites honestos.** La app dice cuánto cabe. No promete autodestrucción: una copia del archivo siempre puede existir.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  UI["Flutter<br/>pantallas · animación"] --> GW["EngineGateway"]
+  GW --> BR["pv_bridge<br/>flutter_rust_bridge"]
+  BR --> CORE["pv_core (Rust)<br/>cifrado · Reed-Solomon · DCT-QIM · Shamir"]
+```
+
+Toda la lógica sensible vive en **Rust**. **Flutter** dibuja y orquesta. Detalle en [`spec/02-architecture.md`](spec/02-architecture.md).
+
+```
+engine/   Motor Rust (pv_core + pv_bridge)
+app/      App Flutter (features por carpeta, E2E en integration_test/)
+spec/     Especificación: visión, arquitectura, motor, diseño, pantallas, pruebas
+tool/     check.sh · coverage.sh · e2e.sh
+```
+
+## Empezar
+
+**Requisitos:** Flutter 3.50+, Rust estable (`rustup`). Para los E2E en Linux: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev`.
+
+```bash
+git clone https://github.com/danielsacosta/pixelvault && cd pixelvault/app
+flutter pub get
+flutter run                 # Android o iOS conectado (Rust se compila solo vía cargokit)
+```
+
+Verificar todo:
+
+```bash
+tool/check.sh               # formato, lint, tests y cobertura (Rust + Dart)
+tool/e2e.sh full            # E2E con el motor real en un escritorio virtual (Xvfb)
+```
+
+## Estado
+
+| | |
+|---|---|
+| ✅ | Imagen de punta a punta: esconder y revelar con candado Libre o Clave, bóveda, bienvenida |
+| ⏳ | Galería y compartir · bóveda persistente · conexiones y "Solo para" · audio · video · Tiempo · Partes |
+
+Hoja de ruta completa en [`spec/08-roadmap.md`](spec/08-roadmap.md).
+
+## Contribuir
+
+1. Lee [`spec/`](spec/README.md): es la fuente de verdad.
+2. Sigue el proceso de [`implement-skill`](.claude/skills/implement-skill/SKILL.md): mide tu cambio (XS–XL) y cumple su nivel de pruebas, cobertura y E2E.
+3. `tool/check.sh` y `tool/e2e.sh` en verde antes de abrir el PR.
+
+Todo código lleva test. Ninguna funcionalidad se da por hecha sin verificarla funcionando.
 
 ## Licencia
 
-Este proyecto está bajo la Licencia MIT.
+Pendiente de definir por el autor.

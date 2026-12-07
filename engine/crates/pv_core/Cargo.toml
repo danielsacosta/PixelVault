@@ -1,0 +1,17 @@
+[package]
+name = "pv_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+aes-gcm.workspace = true
+argon2.workspace = true
+crc32fast.workspace = true
+rand.workspace = true
+reed-solomon.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+image.workspace = true

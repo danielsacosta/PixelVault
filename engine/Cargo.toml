@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = ["crates/pv_core", "crates/pv_bridge"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+
+[workspace.dependencies]
+thiserror = "2"
+aes-gcm = "0.10"
+argon2 = "0.5"
+crc32fast = "1"
+rand = "0.8"
+zeroize = "1"
+reed-solomon = "0.2"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# Crypto (Argon2id, AES-GCM) is unusably slow unoptimized: debug app builds
+# and E2E would wait seconds per unlock. Optimize dependencies even in dev.
+[profile.dev.package."*"]
+opt-level = 3

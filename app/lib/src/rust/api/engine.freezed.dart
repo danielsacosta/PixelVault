@@ -1,0 +1,837 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'engine.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$EngineError {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'EngineError()';
+}
+
+
+}
+
+/// @nodoc
+class $EngineErrorCopyWith<$Res>  {
+$EngineErrorCopyWith(EngineError _, $Res Function(EngineError) __);
+}
+
+
+/// Adds pattern-matching-related methods to [EngineError].
+extension EngineErrorPatterns on EngineError {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult Function( EngineError_NotFound value)?  notFound,TResult Function( EngineError_Corrupted value)?  corrupted,TResult Function( EngineError_WrongKey value)?  wrongKey,TResult Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult Function( EngineError_Unsupported value)?  unsupported,TResult Function( EngineError_InvalidInput value)?  invalidInput,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case EngineError_CapacityExceeded() when capacityExceeded != null:
+return capacityExceeded(_that);case EngineError_NotFound() when notFound != null:
+return notFound(_that);case EngineError_Corrupted() when corrupted != null:
+return corrupted(_that);case EngineError_WrongKey() when wrongKey != null:
+return wrongKey(_that);case EngineError_UnsupportedVersion() when unsupportedVersion != null:
+return unsupportedVersion(_that);case EngineError_Unsupported() when unsupported != null:
+return unsupported(_that);case EngineError_InvalidInput() when invalidInput != null:
+return invalidInput(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EngineError_CapacityExceeded value)  capacityExceeded,required TResult Function( EngineError_NotFound value)  notFound,required TResult Function( EngineError_Corrupted value)  corrupted,required TResult Function( EngineError_WrongKey value)  wrongKey,required TResult Function( EngineError_UnsupportedVersion value)  unsupportedVersion,required TResult Function( EngineError_Unsupported value)  unsupported,required TResult Function( EngineError_InvalidInput value)  invalidInput,}){
+final _that = this;
+switch (_that) {
+case EngineError_CapacityExceeded():
+return capacityExceeded(_that);case EngineError_NotFound():
+return notFound(_that);case EngineError_Corrupted():
+return corrupted(_that);case EngineError_WrongKey():
+return wrongKey(_that);case EngineError_UnsupportedVersion():
+return unsupportedVersion(_that);case EngineError_Unsupported():
+return unsupported(_that);case EngineError_InvalidInput():
+return invalidInput(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult? Function( EngineError_NotFound value)?  notFound,TResult? Function( EngineError_Corrupted value)?  corrupted,TResult? Function( EngineError_WrongKey value)?  wrongKey,TResult? Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult? Function( EngineError_Unsupported value)?  unsupported,TResult? Function( EngineError_InvalidInput value)?  invalidInput,}){
+final _that = this;
+switch (_that) {
+case EngineError_CapacityExceeded() when capacityExceeded != null:
+return capacityExceeded(_that);case EngineError_NotFound() when notFound != null:
+return notFound(_that);case EngineError_Corrupted() when corrupted != null:
+return corrupted(_that);case EngineError_WrongKey() when wrongKey != null:
+return wrongKey(_that);case EngineError_UnsupportedVersion() when unsupportedVersion != null:
+return unsupportedVersion(_that);case EngineError_Unsupported() when unsupported != null:
+return unsupported(_that);case EngineError_InvalidInput() when invalidInput != null:
+return invalidInput(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int needed,  int available)?  capacityExceeded,TResult Function()?  notFound,TResult Function()?  corrupted,TResult Function()?  wrongKey,TResult Function( int version)?  unsupportedVersion,TResult Function( String feature)?  unsupported,TResult Function( String reason)?  invalidInput,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case EngineError_CapacityExceeded() when capacityExceeded != null:
+return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound() when notFound != null:
+return notFound();case EngineError_Corrupted() when corrupted != null:
+return corrupted();case EngineError_WrongKey() when wrongKey != null:
+return wrongKey();case EngineError_UnsupportedVersion() when unsupportedVersion != null:
+return unsupportedVersion(_that.version);case EngineError_Unsupported() when unsupported != null:
+return unsupported(_that.feature);case EngineError_InvalidInput() when invalidInput != null:
+return invalidInput(_that.reason);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int needed,  int available)  capacityExceeded,required TResult Function()  notFound,required TResult Function()  corrupted,required TResult Function()  wrongKey,required TResult Function( int version)  unsupportedVersion,required TResult Function( String feature)  unsupported,required TResult Function( String reason)  invalidInput,}) {final _that = this;
+switch (_that) {
+case EngineError_CapacityExceeded():
+return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound():
+return notFound();case EngineError_Corrupted():
+return corrupted();case EngineError_WrongKey():
+return wrongKey();case EngineError_UnsupportedVersion():
+return unsupportedVersion(_that.version);case EngineError_Unsupported():
+return unsupported(_that.feature);case EngineError_InvalidInput():
+return invalidInput(_that.reason);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int needed,  int available)?  capacityExceeded,TResult? Function()?  notFound,TResult? Function()?  corrupted,TResult? Function()?  wrongKey,TResult? Function( int version)?  unsupportedVersion,TResult? Function( String feature)?  unsupported,TResult? Function( String reason)?  invalidInput,}) {final _that = this;
+switch (_that) {
+case EngineError_CapacityExceeded() when capacityExceeded != null:
+return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound() when notFound != null:
+return notFound();case EngineError_Corrupted() when corrupted != null:
+return corrupted();case EngineError_WrongKey() when wrongKey != null:
+return wrongKey();case EngineError_UnsupportedVersion() when unsupportedVersion != null:
+return unsupportedVersion(_that.version);case EngineError_Unsupported() when unsupported != null:
+return unsupported(_that.feature);case EngineError_InvalidInput() when invalidInput != null:
+return invalidInput(_that.reason);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class EngineError_CapacityExceeded extends EngineError {
+  const EngineError_CapacityExceeded({required this.needed, required this.available}): super._();
+  
+
+ final  int needed;
+ final  int available;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$EngineError_CapacityExceededCopyWith<EngineError_CapacityExceeded> get copyWith => _$EngineError_CapacityExceededCopyWithImpl<EngineError_CapacityExceeded>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_CapacityExceeded&&(identical(other.needed, needed) || other.needed == needed)&&(identical(other.available, available) || other.available == available));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,needed,available);
+}
+
+@override
+String toString() {
+    return 'EngineError.capacityExceeded(needed: $needed, available: $available)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $EngineError_CapacityExceededCopyWith<$Res> implements $EngineErrorCopyWith<$Res> {
+  factory $EngineError_CapacityExceededCopyWith(EngineError_CapacityExceeded value, $Res Function(EngineError_CapacityExceeded) _then) = _$EngineError_CapacityExceededCopyWithImpl;
+@useResult
+$Res call({
+ int needed, int available
+});
+
+
+
+
+}
+/// @nodoc
+class _$EngineError_CapacityExceededCopyWithImpl<$Res>
+    implements $EngineError_CapacityExceededCopyWith<$Res> {
+  _$EngineError_CapacityExceededCopyWithImpl(this._self, this._then);
+
+  final EngineError_CapacityExceeded _self;
+  final $Res Function(EngineError_CapacityExceeded) _then;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? needed = null,Object? available = null,}) {
+  return _then(EngineError_CapacityExceeded(
+needed: null == needed ? _self.needed : needed // ignore: cast_nullable_to_non_nullable
+as int,available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class EngineError_NotFound extends EngineError {
+  const EngineError_NotFound(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_NotFound);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'EngineError.notFound()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class EngineError_Corrupted extends EngineError {
+  const EngineError_Corrupted(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_Corrupted);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'EngineError.corrupted()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class EngineError_WrongKey extends EngineError {
+  const EngineError_WrongKey(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_WrongKey);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'EngineError.wrongKey()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class EngineError_UnsupportedVersion extends EngineError {
+  const EngineError_UnsupportedVersion({required this.version}): super._();
+  
+
+ final  int version;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$EngineError_UnsupportedVersionCopyWith<EngineError_UnsupportedVersion> get copyWith => _$EngineError_UnsupportedVersionCopyWithImpl<EngineError_UnsupportedVersion>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_UnsupportedVersion&&(identical(other.version, version) || other.version == version));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,version);
+}
+
+@override
+String toString() {
+    return 'EngineError.unsupportedVersion(version: $version)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $EngineError_UnsupportedVersionCopyWith<$Res> implements $EngineErrorCopyWith<$Res> {
+  factory $EngineError_UnsupportedVersionCopyWith(EngineError_UnsupportedVersion value, $Res Function(EngineError_UnsupportedVersion) _then) = _$EngineError_UnsupportedVersionCopyWithImpl;
+@useResult
+$Res call({
+ int version
+});
+
+
+
+
+}
+/// @nodoc
+class _$EngineError_UnsupportedVersionCopyWithImpl<$Res>
+    implements $EngineError_UnsupportedVersionCopyWith<$Res> {
+  _$EngineError_UnsupportedVersionCopyWithImpl(this._self, this._then);
+
+  final EngineError_UnsupportedVersion _self;
+  final $Res Function(EngineError_UnsupportedVersion) _then;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? version = null,}) {
+  return _then(EngineError_UnsupportedVersion(
+version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class EngineError_Unsupported extends EngineError {
+  const EngineError_Unsupported({required this.feature}): super._();
+  
+
+ final  String feature;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$EngineError_UnsupportedCopyWith<EngineError_Unsupported> get copyWith => _$EngineError_UnsupportedCopyWithImpl<EngineError_Unsupported>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_Unsupported&&(identical(other.feature, feature) || other.feature == feature));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,feature);
+}
+
+@override
+String toString() {
+    return 'EngineError.unsupported(feature: $feature)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $EngineError_UnsupportedCopyWith<$Res> implements $EngineErrorCopyWith<$Res> {
+  factory $EngineError_UnsupportedCopyWith(EngineError_Unsupported value, $Res Function(EngineError_Unsupported) _then) = _$EngineError_UnsupportedCopyWithImpl;
+@useResult
+$Res call({
+ String feature
+});
+
+
+
+
+}
+/// @nodoc
+class _$EngineError_UnsupportedCopyWithImpl<$Res>
+    implements $EngineError_UnsupportedCopyWith<$Res> {
+  _$EngineError_UnsupportedCopyWithImpl(this._self, this._then);
+
+  final EngineError_Unsupported _self;
+  final $Res Function(EngineError_Unsupported) _then;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? feature = null,}) {
+  return _then(EngineError_Unsupported(
+feature: null == feature ? _self.feature : feature // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class EngineError_InvalidInput extends EngineError {
+  const EngineError_InvalidInput({required this.reason}): super._();
+  
+
+ final  String reason;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$EngineError_InvalidInputCopyWith<EngineError_InvalidInput> get copyWith => _$EngineError_InvalidInputCopyWithImpl<EngineError_InvalidInput>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_InvalidInput&&(identical(other.reason, reason) || other.reason == reason));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,reason);
+}
+
+@override
+String toString() {
+    return 'EngineError.invalidInput(reason: $reason)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $EngineError_InvalidInputCopyWith<$Res> implements $EngineErrorCopyWith<$Res> {
+  factory $EngineError_InvalidInputCopyWith(EngineError_InvalidInput value, $Res Function(EngineError_InvalidInput) _then) = _$EngineError_InvalidInputCopyWithImpl;
+@useResult
+$Res call({
+ String reason
+});
+
+
+
+
+}
+/// @nodoc
+class _$EngineError_InvalidInputCopyWithImpl<$Res>
+    implements $EngineError_InvalidInputCopyWith<$Res> {
+  _$EngineError_InvalidInputCopyWithImpl(this._self, this._then);
+
+  final EngineError_InvalidInput _self;
+  final $Res Function(EngineError_InvalidInput) _then;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? reason = null,}) {
+  return _then(EngineError_InvalidInput(
+reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$SealLock {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SealLock);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'SealLock()';
+}
+
+
+}
+
+/// @nodoc
+class $SealLockCopyWith<$Res>  {
+$SealLockCopyWith(SealLock _, $Res Function(SealLock) __);
+}
+
+
+/// Adds pattern-matching-related methods to [SealLock].
+extension SealLockPatterns on SealLock {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SealLock_Open value)?  open,TResult Function( SealLock_Password value)?  password,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case SealLock_Open() when open != null:
+return open(_that);case SealLock_Password() when password != null:
+return password(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SealLock_Open value)  open,required TResult Function( SealLock_Password value)  password,}){
+final _that = this;
+switch (_that) {
+case SealLock_Open():
+return open(_that);case SealLock_Password():
+return password(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SealLock_Open value)?  open,TResult? Function( SealLock_Password value)?  password,}){
+final _that = this;
+switch (_that) {
+case SealLock_Open() when open != null:
+return open(_that);case SealLock_Password() when password != null:
+return password(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  open,TResult Function( String password,  String hint)?  password,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case SealLock_Open() when open != null:
+return open();case SealLock_Password() when password != null:
+return password(_that.password,_that.hint);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  open,required TResult Function( String password,  String hint)  password,}) {final _that = this;
+switch (_that) {
+case SealLock_Open():
+return open();case SealLock_Password():
+return password(_that.password,_that.hint);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  open,TResult? Function( String password,  String hint)?  password,}) {final _that = this;
+switch (_that) {
+case SealLock_Open() when open != null:
+return open();case SealLock_Password() when password != null:
+return password(_that.password,_that.hint);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class SealLock_Open extends SealLock {
+  const SealLock_Open(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SealLock_Open);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'SealLock.open()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class SealLock_Password extends SealLock {
+  const SealLock_Password({required this.password, required this.hint}): super._();
+  
+
+ final  String password;
+ final  String hint;
+
+/// Create a copy of SealLock
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SealLock_PasswordCopyWith<SealLock_Password> get copyWith => _$SealLock_PasswordCopyWithImpl<SealLock_Password>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SealLock_Password&&(identical(other.password, password) || other.password == password)&&(identical(other.hint, hint) || other.hint == hint));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,password,hint);
+}
+
+@override
+String toString() {
+    return 'SealLock.password(password: $password, hint: $hint)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SealLock_PasswordCopyWith<$Res> implements $SealLockCopyWith<$Res> {
+  factory $SealLock_PasswordCopyWith(SealLock_Password value, $Res Function(SealLock_Password) _then) = _$SealLock_PasswordCopyWithImpl;
+@useResult
+$Res call({
+ String password, String hint
+});
+
+
+
+
+}
+/// @nodoc
+class _$SealLock_PasswordCopyWithImpl<$Res>
+    implements $SealLock_PasswordCopyWith<$Res> {
+  _$SealLock_PasswordCopyWithImpl(this._self, this._then);
+
+  final SealLock_Password _self;
+  final $Res Function(SealLock_Password) _then;
+
+/// Create a copy of SealLock
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? password = null,Object? hint = null,}) {
+  return _then(SealLock_Password(
+password: null == password ? _self.password : password // ignore: cast_nullable_to_non_nullable
+as String,hint: null == hint ? _self.hint : hint // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+// dart format on
