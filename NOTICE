@@ -6,3 +6,17 @@ Este producto se distribuye bajo la Licencia Apache, versión 2.0 (ver LICENSE).
 Incluye la fuente Pixelify Sans (Copyright 2021 The Pixelify Sans Project Authors,
 https://github.com/eifetx/Pixelify-Sans), subconjunto latino convertido a TTF,
 distribuida bajo la SIL Open Font License 1.1 (ver app/assets/fonts/OFL.txt).
+
+El motor (engine/) enlaza código de terceros con licencias compatibles:
+- OpenH264 (Copyright Cisco Systems, Inc., https://github.com/cisco/openh264),
+  compilado desde la fuente mediante los crates openh264 y openh264-sys2
+  (https://github.com/ralfbiedert/openh264-rs), licencia BSD de 2 cláusulas.
+  La licencia de patentes H.264 de Cisco cubre solo su binario oficial, no
+  esta compilación.
+- Symphonia (https://github.com/pdeljanov/Symphonia), Mozilla Public License 2.0,
+  usado sin modificar. Su código fuente está disponible en ese repositorio.
+- ropus (https://github.com/0x4D44/ropus), port de libopus, licencia BSD de 3 cláusulas.
+- mp4 (https://github.com/alfg/mp4-rust) y bytes (https://github.com/tokio-rs/bytes), licencia MIT.
+- RustFFT (https://github.com/ejmahler/RustFFT), num-bigint-dig
+  (https://github.com/dignifiedquire/num-bigint) y num-traits
+  (https://github.com/rust-num/num-traits), licencias MIT o Apache 2.0.

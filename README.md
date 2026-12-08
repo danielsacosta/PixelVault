@@ -21,7 +21,7 @@ El archivo se ve igual y viaja por cualquier app. Todo pasa en tu celular: sin s
 
 | 1 · Escribe | 2 · Gira el candado | 3 · Mantén para sellar | 4 · Quien lo recibe, revela |
 |---|---|---|---|
-| Tu secreto, en pocas palabras. | Libre, con clave, solo para alguien, con tiempo o en partes. | El mensaje se cifra y se reparte entre los píxeles. | Mantiene el dedo y ve aparecer cada letra: escanear → extraer → reparar → descifrar. |
+| Tu secreto, en pocas palabras. | Libre, con clave, solo para alguien, con tiempo o en partes. | El mensaje se cifra y se reparte entre los píxeles, el sonido o los cuadros. | Mantiene el dedo y ve aparecer cada letra: escanear → extraer → reparar → descifrar. |
 
 La animación **es** la explicación: cada fase es real, con contadores reales del motor.
 
@@ -75,7 +75,9 @@ tool/e2e.sh full            # E2E con el motor real en un escritorio virtual (Xv
 | ✅ | Imagen de punta a punta: esconder y revelar con candado Libre o Clave, bóveda, bienvenida |
 | ✅ | Tus fotos reales, compartir y guardar, "qué sobrevive" medido por app, recibir archivos de otras apps, bóveda cifrada en el celular |
 | ✅ | Conexiones por QR, "Solo para" que solo su celular abre y "De Ana ✓" verificado por el motor |
-| ⏳ | Audio · video · Tiempo · Partes |
+| ✅ | Audio que sobrevive notas de voz de WhatsApp y Telegram, con su espectrograma |
+| ✅ | Video (MP4/H.264) y el candado Tiempo: tarda en abrirse lo que elijas, sin servidores |
+| ⏳ | Partes · pulido |
 
 Hoja de ruta completa en [`spec/08-roadmap.md`](spec/08-roadmap.md).
 
@@ -89,4 +91,4 @@ Todo código lleva test. Ninguna funcionalidad se da por hecha sin verificarla f
 
 ## Licencia
 
-[Apache 2.0](LICENSE). La fuente Pixelify Sans se distribuye bajo la [SIL Open Font License 1.1](app/assets/fonts/OFL.txt). Ver [`NOTICE`](NOTICE).
+[Apache 2.0](LICENSE). La fuente Pixelify Sans se distribuye bajo la [SIL Open Font License 1.1](app/assets/fonts/OFL.txt). El motor usa OpenH264, Symphonia, ropus y otras bibliotecas con licencias compatibles. Ver [`NOTICE`](NOTICE).
