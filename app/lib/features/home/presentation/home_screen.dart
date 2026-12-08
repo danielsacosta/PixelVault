@@ -341,7 +341,6 @@ class _Petal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final available = format == MediaFormat.image;
     final name = switch (format) {
       MediaFormat.image => 'Foto',
       MediaFormat.audio => 'Audio',
@@ -349,19 +348,18 @@ class _Petal extends StatelessWidget {
     };
     return Semantics(
       button: true,
-      enabled: available,
-      label: available ? name : '$name, pronto',
+      label: name,
       child: GestureDetector(
         key: PvKeys.petal(format.name),
-        onTap: available ? () => context.push(Routes.hide(format)) : null,
+        onTap: () => context.push(Routes.hide(format)),
         child: PixelBox(
-          color: available ? PvColors.accent : PvColors.surface2,
+          color: PvColors.accent,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              PixelIcon(_icons[format]!, size: 26, color: available ? PvColors.bg : PvColors.inkMuted),
+              PixelIcon(_icons[format]!, size: 26, color: PvColors.bg),
               const SizedBox(height: 6),
-              Text(available ? name : 'Pronto', style: PvType.label.copyWith(color: available ? PvColors.bg : PvColors.inkMuted)),
+              Text(name, style: PvType.label.copyWith(color: PvColors.bg)),
             ],
           ),
         ),

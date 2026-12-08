@@ -20,9 +20,53 @@ const lockOptions = [
   LockOption(LockType.open, 'Libre', 'Cualquiera lo abre', available: true),
   LockOption(LockType.password, 'Clave', 'Una pista y una respuesta', available: true),
   LockOption(LockType.recipient, 'Solo para', 'Solo su celular lo abre', available: true),
-  LockOption(LockType.timeLock, 'Tiempo', 'Se abre después de horas · pronto', available: false),
+  LockOption(LockType.timeLock, 'Tiempo', 'Abrirlo toma el tiempo que elijas', available: true),
   LockOption(LockType.shares, 'Partes', 'Tus amigos deben juntarse · pronto', available: false),
 ];
+
+/// How long opening a "Tiempo" secret takes, on a phone like yours.
+class TimeOption {
+  const TimeOption(this.label, this.seconds);
+
+  final String label;
+  final int seconds;
+}
+
+const timeOptions = [TimeOption('1 minuto', 60), TimeOption('1 hora', 3600), TimeOption('1 día', 86400), TimeOption('1 semana', 604800)];
+
+/// E2E runs (`--dart-define=PV_FAST_TIME=true`) wait a second per minute.
+const fastTime = bool.fromEnvironment('PV_FAST_TIME');
+
+/// Seconds of work [o] asks for (see [fastTime]).
+int workSeconds(TimeOption o, {bool fast = fastTime}) => fast ? (o.seconds ~/ 60).clamp(1, o.seconds) : o.seconds;
+
+/// The words that change with the file: "la foto", "el audio", "el video".
+extension FormatWords on MediaFormat {
+  String get noun => switch (this) {
+    MediaFormat.image => 'foto',
+    MediaFormat.audio => 'audio',
+    MediaFormat.video => 'video',
+  };
+
+  String get the => this == MediaFormat.image ? 'la $noun' : 'el $noun';
+
+  /// "Elegir foto", "Cambiar audio".
+  String pickLabel({required bool chosen}) => '${chosen ? 'Cambiar' : 'Elegir'} $noun';
+
+  /// Why a file could not be used as a cover.
+  String unreadable() => 'No podemos abrir ${this == MediaFormat.image ? 'esa' : 'ese'} $noun. Prueba con ${this == MediaFormat.image ? 'otra' : 'otro'}.';
+
+  /// A clip longer than the engine takes.
+  String tooLong(String maxSeconds) => this == MediaFormat.image
+      ? unreadable()
+      : 'Ese $noun dura más de ${maxSeconds == '60' ? '1 minuto' : '${(int.tryParse(maxSeconds) ?? 0) ~/ 60} minutos'}. Recórtalo y vuelve a intentar.';
+
+  /// After sealing: it looks (or sounds) the same.
+  String get sameAsBefore => this == MediaFormat.audio ? 'Suena igual que antes' : 'Se ve igual que antes';
+
+  /// Where it does not survive, send it as a file.
+  String get sendAsFile => 'Donde no sobrevive, ${this == MediaFormat.image ? 'mándala' : 'mándalo'} como archivo.';
+}
 
 /// Who a "Solo para" secret is for.
 class Recipient {
@@ -51,6 +95,8 @@ class HideState {
     this.survival,
     this.notice,
     this.recipient,
+    this.clip,
+    this.timeIndex = 1,
   });
 
   final MediaFormat format;
@@ -59,8 +105,14 @@ class HideState {
   /// the hint; null until a photo is chosen.
   final Map<LockType, int>? capacities;
 
-  /// PNG of the prepared cover, to show what will be sealed.
+  /// PNG of the prepared cover (or a video's first frame), to show what will be sealed.
   final Uint8List? preview;
+
+  /// The chosen audio clip: its spectrogram stands in for the photo.
+  final AudioClip? clip;
+
+  /// Chosen duration for "Tiempo" ([timeOptions]).
+  final int timeIndex;
   final HideStep step;
   final String message;
   final int lockIndex;
@@ -83,6 +135,9 @@ class HideState {
   final Recipient? recipient;
 
   LockOption get lock => lockOptions[lockIndex];
+  TimeOption get time => timeOptions[timeIndex];
+
+  /// A file is chosen (a photo, an audio or a video).
   bool get hasPhoto => capacities != null;
 
   /// Bytes the message takes: capacity is counted in UTF-8, like the engine.
@@ -105,9 +160,11 @@ class HideState {
     HideStep.seal || HideStep.done => false,
   };
 
-  LockChoice get lockChoice => switch (lock.type) {
+  /// The lock to seal with. "Tiempo" needs this phone's speed: [squarings].
+  LockChoice lockChoice({int squarings = 0}) => switch (lock.type) {
     LockType.password => PasswordLock(password: password, hint: hint),
     LockType.recipient => RecipientLock(public: recipient!.public),
+    LockType.timeLock => TimeLock(squarings: squarings),
     _ => const OpenLock(),
   };
 
@@ -127,6 +184,8 @@ class HideState {
     List<ChannelSurvival>? survival,
     String? notice,
     Recipient? recipient,
+    AudioClip? clip,
+    int? timeIndex,
   }) => HideState(
     format: format,
     capacities: capacities ?? this.capacities,
@@ -143,6 +202,8 @@ class HideState {
     survival: survival ?? this.survival,
     notice: notice ?? this.notice,
     recipient: recipient ?? this.recipient,
+    clip: clip ?? this.clip,
+    timeIndex: timeIndex ?? this.timeIndex,
   );
 
   HideState next() {

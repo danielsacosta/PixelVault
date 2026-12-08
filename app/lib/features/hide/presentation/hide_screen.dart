@@ -12,6 +12,7 @@ import '../../../core/design/widgets/pixel_icon.dart';
 import '../../../core/design/widgets/pv_button.dart';
 import '../../../core/design/widgets/pv_field.dart';
 import '../../../core/design/widgets/pv_page.dart';
+import '../../../core/design/widgets/spectrogram.dart';
 import '../../../core/motion/carrier_view.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/testing/keys.dart';
@@ -20,6 +21,8 @@ import '../../../data/settings_repository.dart';
 import '../../../engine/engine_gateway.dart';
 import '../application/hide_controller.dart';
 import '../domain/hide_flow.dart';
+
+const _formatIcons = {MediaFormat.image: PixelIcons.image, MediaFormat.audio: PixelIcons.audio, MediaFormat.video: PixelIcons.video};
 
 const _lockIcons = {
   LockType.open: PixelIcons.lockOpen,
@@ -131,7 +134,7 @@ class _HideScreenState extends ConsumerState<HideScreen> {
           child: Text(scrambleSeal(s.message, _seal), style: PvType.body),
         ),
         const SizedBox(height: PvSpace.s),
-        Text(s.busy ? 'Guardando el mensaje dentro de la foto…' : 'Si sueltas, se pausa.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+        Text(s.busy ? 'Guardando el mensaje dentro de ${s.format.the}…' : 'Si sueltas, se pausa.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
       ],
     ),
     HideStep.done => _DoneStep(state: s),
@@ -214,9 +217,11 @@ class _Photo extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final sealing = s.step == HideStep.seal || s.step == HideStep.done;
+    final clip = s.clip;
+    final label = s.format.pickLabel(chosen: s.hasPhoto);
     return Semantics(
       button: onPick != null,
-      label: s.preview == null ? 'Elegir foto' : 'Cambiar foto',
+      label: label,
       child: GestureDetector(
         key: PvKeys.hidePick,
         onTap: onPick,
@@ -227,6 +232,7 @@ class _Photo extends StatelessWidget {
             children: [
               CarrierView(
                 photo: s.preview,
+                backdrop: clip == null ? null : Spectrogram(levels: clip.spectrum, columns: clip.columns, rows: clip.rows),
                 mode: sealing ? CarrierMode.seal : CarrierMode.still,
                 progress: s.step == HideStep.done ? 1 : seal,
                 working: s.busy && s.step == HideStep.seal,
@@ -234,7 +240,7 @@ class _Photo extends StatelessWidget {
               ),
               if (onPick != null)
                 Align(
-                  alignment: s.preview == null ? Alignment.center : Alignment.bottomLeft,
+                  alignment: s.hasPhoto ? Alignment.bottomLeft : Alignment.center,
                   child: Container(
                     margin: const EdgeInsets.all(PvSpace.s),
                     padding: const EdgeInsets.symmetric(horizontal: PvSpace.m, vertical: PvSpace.xs + 2),
@@ -242,16 +248,9 @@ class _Photo extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const PixelIcon(PixelIcons.image, size: 14, color: PvColors.accent),
+                        PixelIcon(_formatIcons[s.format]!, size: 14, color: PvColors.accent),
                         const SizedBox(width: PvSpace.s),
-                        Text(
-                          s.busy
-                              ? 'Abriendo…'
-                              : s.preview == null
-                              ? 'Elegir foto'
-                              : 'Cambiar foto',
-                          style: PvType.label,
-                        ),
+                        Text(s.busy ? 'Abriendo…' : label, style: PvType.label),
                       ],
                     ),
                   ),
@@ -282,7 +281,7 @@ class _MessageStep extends ConsumerWidget {
         PvField(key: PvKeys.hideMessage, hint: 'Escribe tu secreto', onChanged: onChanged, multiline: true),
         const SizedBox(height: PvSpace.s),
         Text(
-          s.hasPhoto ? 'Te quedan ${s.remaining} letras' : 'Toca el recuadro para elegir la foto.',
+          s.hasPhoto ? 'Te quedan ${s.remaining} letras' : 'Toca el recuadro para elegir ${s.format.the}.',
           style: PvType.label.copyWith(color: s.remaining < 0 && s.hasPhoto ? PvColors.sand : PvColors.inkMuted),
         ),
         if (name.isNotEmpty) ...[const SizedBox(height: PvSpace.xs), Text('Va firmado como $name.', style: PvType.label.copyWith(color: PvColors.inkMuted))],
@@ -356,6 +355,7 @@ class _LockStep extends ConsumerWidget {
           PvField(key: PvKeys.lockPassword, hint: 'Respuesta (la clave)', onChanged: c.setPassword, obscure: true),
         ],
         if (s.lock.type == LockType.recipient) ...[const SizedBox(height: PvSpace.m), _RecipientPicker(state: s, controller: c)],
+        if (s.lock.type == LockType.timeLock) ...[const SizedBox(height: PvSpace.m), _TimePicker(state: s, controller: c)],
         if (on) ...[
           const SizedBox(height: PvSpace.s),
           Text(
@@ -410,10 +410,47 @@ class _RecipientPicker extends ConsumerWidget {
   }
 }
 
+/// "Tiempo": how long opening takes. The opener's phone does the work.
+class _TimePicker extends StatelessWidget {
+  const _TimePicker({required this.state, required this.controller});
+
+  final HideState state;
+  final HideController controller;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('¿Cuánto debe tardar en abrirse?', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+      const SizedBox(height: PvSpace.s),
+      Wrap(
+        spacing: PvSpace.s,
+        runSpacing: PvSpace.s,
+        children: [
+          for (var i = 0; i < timeOptions.length; i++)
+            _Chip(
+              key: PvKeys.lockTime(i),
+              label: timeOptions[i].label,
+              icon: PixelIcons.hourglass,
+              selected: state.timeIndex == i,
+              onTap: () => controller.chooseTime(i),
+            ),
+        ],
+      ),
+      const SizedBox(height: PvSpace.s),
+      Text(
+        'Quien lo abra espera ${state.time.label} con la app abierta, en un celular como el tuyo. Nadie puede apurarlo.',
+        style: PvType.label.copyWith(color: PvColors.inkMuted),
+      ),
+    ],
+  );
+}
+
 class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.selected, required this.onTap});
+  const _Chip({super.key, required this.label, required this.selected, required this.onTap, this.icon = PixelIcons.person});
 
   final String label;
+  final List<List<int>> icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -432,7 +469,7 @@ class _Chip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PixelIcon(selected ? PixelIcons.check : PixelIcons.person, size: 14, color: selected ? PvColors.bg : PvColors.accent),
+            PixelIcon(selected ? PixelIcons.check : icon, size: 14, color: selected ? PvColors.bg : PvColors.accent),
             const SizedBox(width: PvSpace.s),
             Text(label, style: PvType.label.copyWith(color: selected ? PvColors.bg : PvColors.ink)),
           ],
@@ -460,7 +497,7 @@ class _DoneStep extends StatelessWidget {
         const SizedBox(height: PvSpace.s),
         Text(
           to == null
-              ? 'Se ve igual que antes, pero ahora guarda tu secreto. Ya está en tu bóveda.'
+              ? '${s.format.sameAsBefore}, pero ahora guarda tu secreto. Ya está en tu bóveda.'
               : 'Solo el celular de $to puede abrirlo. Ya está en tu bóveda.',
           style: PvType.body.copyWith(color: PvColors.inkMuted),
         ),
@@ -468,7 +505,7 @@ class _DoneStep extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text('Qué sobrevive', style: PvType.heading)),
-            const InfoButton(title: 'Qué sobrevive', items: _survivalInfo),
+            InfoButton(title: 'Qué sobrevive', items: _survivalInfo(s.format)),
           ],
         ),
         const SizedBox(height: PvSpace.s),
@@ -483,7 +520,7 @@ class _DoneStep extends StatelessWidget {
                 children: [
                   for (var col = 0; col < 2; col++) ...[
                     if (col > 0) const SizedBox(width: PvSpace.s),
-                    Expanded(child: row * 2 + col < report.length ? _SurvivalCell(report[row * 2 + col]) : const SizedBox()),
+                    Expanded(child: row * 2 + col < report.length ? _SurvivalCell(report[row * 2 + col], s.format) : const SizedBox()),
                   ],
                 ],
               ),
@@ -491,7 +528,7 @@ class _DoneStep extends StatelessWidget {
           ],
           if (report.any((r) => r.verdict != ShareVerdict.survives)) ...[
             const SizedBox(height: PvSpace.m),
-            Text('Donde no sobrevive, mándala como archivo.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+            Text(s.format.sendAsFile, style: PvType.label.copyWith(color: PvColors.inkMuted)),
           ],
         ],
         if (s.notice != null) ...[
@@ -507,17 +544,30 @@ class _DoneStep extends StatelessWidget {
   }
 }
 
-const _survivalInfo = [
-  InfoItem('Lo medimos de verdad', 'Pasamos tu foto por lo que hace cada app (achicar y comprimir) y buscamos el secreto otra vez.'),
-  InfoItem('Como archivo, llega intacta', 'Por correo, AirDrop o "documento" en WhatsApp y Telegram la foto no cambia.'),
-  InfoItem('Recortar la rompe', 'Si alguien recorta o achica la foto, el secreto se pierde.'),
-];
+List<InfoItem> _survivalInfo(MediaFormat format) => switch (format) {
+  MediaFormat.image => const [
+    InfoItem('Lo medimos de verdad', 'Pasamos tu foto por lo que hace cada app (achicar y comprimir) y buscamos el secreto otra vez.'),
+    InfoItem('Como archivo, llega intacta', 'Por correo, AirDrop o "documento" en WhatsApp y Telegram la foto no cambia.'),
+    InfoItem('Recortar la rompe', 'Si alguien recorta o achica la foto, el secreto se pierde.'),
+  ],
+  MediaFormat.audio => const [
+    InfoItem('Lo medimos de verdad', 'Comprimimos tu audio como lo hace cada app con las notas de voz y buscamos el secreto otra vez.'),
+    InfoItem('Como archivo, llega intacto', 'Por correo, AirDrop o "documento" en WhatsApp y Telegram el audio no cambia.'),
+    InfoItem('Cortarlo lo rompe', 'Si alguien corta el comienzo del audio, el secreto se pierde.'),
+  ],
+  MediaFormat.video => const [
+    InfoItem('Lo medimos de verdad', 'Volvemos a comprimir tu video como lo hace cada app y buscamos el secreto otra vez.'),
+    InfoItem('Como archivo, llega intacto', 'Por correo, AirDrop o "documento" en WhatsApp y Telegram el video no cambia.'),
+    InfoItem('Recortar lo rompe', 'Si alguien recorta, achica o corta el video, el secreto se pierde.'),
+  ],
+};
 
 /// One channel: name and verdict on two even lines, same size for all four.
 class _SurvivalCell extends StatelessWidget {
-  const _SurvivalCell(this.r);
+  const _SurvivalCell(this.r, this.format);
 
   final ChannelSurvival r;
+  final MediaFormat format;
 
   @override
   Widget build(BuildContext context) {
@@ -528,10 +578,11 @@ class _SurvivalCell extends StatelessWidget {
       ShareChannel.instagram => 'Instagram',
       ShareChannel.direct => 'Archivo',
     };
+    final it = format == MediaFormat.image ? 'La' : 'Lo';
     final detail = switch (r.verdict) {
-      ShareVerdict.survives => r.channel == ShareChannel.direct ? 'Llega intacta' : 'Sobrevive',
-      ShareVerdict.resized => 'La achica',
-      ShareVerdict.compressed => 'La comprime',
+      ShareVerdict.survives => r.channel == ShareChannel.direct ? (format == MediaFormat.image ? 'Llega intacta' : 'Llega intacto') : 'Sobrevive',
+      ShareVerdict.resized => '$it achica',
+      ShareVerdict.compressed => '$it comprime',
     };
     return PixelBox(
       key: PvKeys.survival(r.channel.name),

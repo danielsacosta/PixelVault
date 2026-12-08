@@ -28,7 +28,7 @@ class _Scene {
 const _scenes = [
   _Scene('Una foto puede guardar un secreto.', 'Se ve igual que siempre. Nadie nota que lleva algo adentro.', CarrierMode.still),
   _Scene('Escribe algo y desaparece adentro.', 'PixelVault cifra tu mensaje y lo reparte entre los bloques de la foto.', CarrierMode.seal),
-  _Scene('Tú eliges el candado.', 'Libre, con clave o solo para alguien. Con tiempo o en partes, pronto.', null),
+  _Scene('Tú eliges el candado.', 'Libre, con clave, solo para alguien o con tiempo. En partes, pronto.', null),
   _Scene('Quien lo recibe, lo revela.', 'Mantiene el dedo y ve cómo aparece. Se comparte por cualquier app, sin servidores.', CarrierMode.reveal),
 ];
 

@@ -32,12 +32,12 @@ void main() {
   test('lock step: open passes, password needs a key, future locks are blocked', () {
     final atLock = s0.copyWith(message: 'hi', step: HideStep.lock);
     expect(atLock.canAdvance, isTrue);
-    expect(atLock.lockChoice, isA<OpenLock>());
+    expect(atLock.lockChoice(), isA<OpenLock>());
     final pw = atLock.rotateLock(1);
     expect(pw.canAdvance, isFalse);
     final ready = pw.copyWith(password: 'k', hint: 'h');
     expect(ready.canAdvance, isTrue);
-    expect((ready.lockChoice as PasswordLock).hint, 'h');
+    expect((ready.lockChoice() as PasswordLock).hint, 'h');
     for (var i = 3; i < lockOptions.length; i++) {
       expect(atLock.rotateLock(i).canAdvance, isFalse);
     }
@@ -59,7 +59,7 @@ void main() {
     final bea = Recipient(id: 'c1', name: 'Bea', public: Uint8List(32));
     final ready = atLock.copyWith(recipient: bea);
     expect(ready.canAdvance, isTrue);
-    expect((ready.lockChoice as RecipientLock).public, bea.public);
+    expect((ready.lockChoice() as RecipientLock).public, bea.public);
     expect(ready.copyWith(message: 'hola').canAdvance, isFalse, reason: 'recipient capacity is 3');
   });
 
@@ -73,5 +73,34 @@ void main() {
     final e = s0.copyWith(error: 'x');
     expect(e.copyWith().error, 'x');
     expect(e.copyWith(clearError: true).error, isNull);
+  });
+
+  test('Tiempo seals with the squarings it is given and passes the lock step', () {
+    final at = s0.copyWith(capacities: {...caps, LockType.timeLock: 5}, message: 'hi', step: HideStep.lock, lockIndex: 3);
+    expect(at.lock.type, LockType.timeLock);
+    expect(at.canAdvance, isTrue);
+    expect((at.lockChoice(squarings: 42) as TimeLock).squarings, 42);
+    expect(at.time.label, '1 hora');
+    expect(at.copyWith(timeIndex: 3).time.seconds, 604800);
+  });
+
+  test('work seconds: real, or a second per minute in fast runs', () {
+    expect(timeOptions.map((o) => workSeconds(o, fast: false)), [60, 3600, 86400, 604800]);
+    expect(timeOptions.map((o) => workSeconds(o, fast: true)), [1, 60, 1440, 10080]);
+  });
+
+  test('format words', () {
+    expect(MediaFormat.values.map((f) => f.the), ['la foto', 'el audio', 'el video']);
+    expect(MediaFormat.audio.pickLabel(chosen: false), 'Elegir audio');
+    expect(MediaFormat.image.pickLabel(chosen: true), 'Cambiar foto');
+    expect(MediaFormat.image.unreadable(), 'No podemos abrir esa foto. Prueba con otra.');
+    expect(MediaFormat.video.unreadable(), 'No podemos abrir ese video. Prueba con otro.');
+    expect(MediaFormat.image.tooLong('60'), MediaFormat.image.unreadable());
+    expect(MediaFormat.video.tooLong('60'), 'Ese video dura más de 1 minuto. Recórtalo y vuelve a intentar.');
+    expect(MediaFormat.audio.tooLong('180'), 'Ese audio dura más de 3 minutos. Recórtalo y vuelve a intentar.');
+    expect(MediaFormat.audio.sameAsBefore, 'Suena igual que antes');
+    expect(MediaFormat.video.sameAsBefore, 'Se ve igual que antes');
+    expect(MediaFormat.image.sendAsFile, 'Donde no sobrevive, mándala como archivo.');
+    expect(MediaFormat.audio.sendAsFile, 'Donde no sobrevive, mándalo como archivo.');
   });
 }
