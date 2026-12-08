@@ -15,6 +15,7 @@ fn foreign_clip_is_read_upright_with_its_sound() {
     assert_eq!(src.quarter_turns, 3, "90° counter-clockwise");
     assert_eq!(src.units.len(), 30);
     assert!(src.audio.is_some());
+    assert_eq!(pv_core::media::kind(CLIP), Some(pv_core::media::Kind::Video));
     let info = video_info(CLIP).unwrap();
     assert_eq!((info.width, info.height), (176, 320), "upright");
     assert_eq!(info.duration_ms, 1000);
@@ -26,6 +27,7 @@ fn foreign_clip_is_read_upright_with_its_sound() {
 fn foreign_clip_seals_and_reveals() {
     let sealed = seal_video(CLIP, "Llevo las fotos", &LockSpec::Open, None).unwrap();
     assert_eq!(reveal_video(&sealed, &Unlock::NONE).unwrap().message, "Llevo las fotos");
+    assert_eq!(pv_core::media::kind(&sealed), Some(pv_core::media::Kind::Video));
     let src = container::read(&sealed).unwrap();
     assert_eq!((src.width, src.height, src.quarter_turns), (176, 320, 0), "written upright");
     assert_eq!(src.units.len(), 30, "every frame kept");

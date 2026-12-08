@@ -95,6 +95,14 @@ pub struct ImageData {
     pub rgba: Vec<u8>,
 }
 
+/// What a file holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileKind {
+    Image,
+    Audio,
+    Video,
+}
+
 /// A picked audio clip, described for the hide screen.
 pub struct AudioClip {
     pub rate: u32,
@@ -351,6 +359,16 @@ pub fn encode_png(width: u32, height: u32, rgba: Vec<u8>) -> Result<Vec<u8>, Eng
 /// Measures whether the hidden message survives each sharing channel.
 pub fn survival(width: u32, height: u32, rgba: Vec<u8>) -> Result<Vec<ChannelSurvival>, EngineError> {
     Ok(verdicts(pv_core::survival(&image(width, height, rgba)?)?))
+}
+
+/// Whether a file is an image, an audio clip or a video; `None` if PixelVault cannot read it.
+#[flutter_rust_bridge::frb(sync)]
+pub fn media_kind(file: Vec<u8>) -> Option<FileKind> {
+    pv_core::media::kind(&file).map(|k| match k {
+        pv_core::media::Kind::Image => FileKind::Image,
+        pv_core::media::Kind::Audio => FileKind::Audio,
+        pv_core::media::Kind::Video => FileKind::Video,
+    })
 }
 
 // ---------------------------------------------------------------- audio
@@ -705,6 +723,8 @@ mod tests {
         assert_eq!(audio_survival(sealed).unwrap().len(), 3);
         assert!(matches!(reveal_audio(file, UnlockWith::default()), Err(EngineError::NotFound)));
         assert!(matches!(audio_info(vec![1, 2, 3]), Err(EngineError::UnreadableMedia)));
+        assert_eq!(media_kind(song()), Some(FileKind::Audio));
+        assert_eq!(media_kind(vec![1, 2, 3]), None);
     }
 
     #[test]
@@ -719,8 +739,10 @@ mod tests {
         assert_eq!(inspect_video(sealed.clone()).unwrap().lock, FoundLock::Open);
         assert_eq!(reveal_video(sealed.clone(), UnlockWith::default()).unwrap().message, "hola");
         assert_eq!(video_survival(sealed).unwrap().len(), 3);
-        assert!(matches!(reveal_video(file, UnlockWith::default()), Err(EngineError::NotFound)));
+        assert!(matches!(reveal_video(file.clone(), UnlockWith::default()), Err(EngineError::NotFound)));
         assert!(matches!(video_info(vec![1, 2, 3]), Err(EngineError::UnreadableMedia)));
+        assert_eq!(media_kind(file), Some(FileKind::Video));
+        assert_eq!(media_kind(encode_png(8, 8, cover(8, 8)).unwrap()), Some(FileKind::Image));
     }
 
     #[test]

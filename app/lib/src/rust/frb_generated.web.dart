@@ -33,6 +33,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  FileKind dco_decode_box_autoadd_file_kind(dynamic raw);
+
+  @protected
   RevealSender dco_decode_box_autoadd_reveal_sender(dynamic raw);
 
   @protected
@@ -60,6 +63,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EngineError dco_decode_engine_error(dynamic raw);
 
   @protected
+  FileKind dco_decode_file_kind(dynamic raw);
+
+  @protected
   FoundLock dco_decode_found_lock(dynamic raw);
 
   @protected
@@ -82,6 +88,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  FileKind? dco_decode_opt_box_autoadd_file_kind(dynamic raw);
 
   @protected
   RevealSender? dco_decode_opt_box_autoadd_reveal_sender(dynamic raw);
@@ -153,6 +162,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  FileKind sse_decode_box_autoadd_file_kind(SseDeserializer deserializer);
+
+  @protected
   RevealSender sse_decode_box_autoadd_reveal_sender(
     SseDeserializer deserializer,
   );
@@ -182,6 +194,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EngineError sse_decode_engine_error(SseDeserializer deserializer);
 
   @protected
+  FileKind sse_decode_file_kind(SseDeserializer deserializer);
+
+  @protected
   FoundLock sse_decode_found_lock(SseDeserializer deserializer);
 
   @protected
@@ -206,6 +221,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  FileKind? sse_decode_opt_box_autoadd_file_kind(SseDeserializer deserializer);
 
   @protected
   RevealSender? sse_decode_opt_box_autoadd_reveal_sender(
@@ -283,6 +301,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_file_kind(
+    FileKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_reveal_sender(
     RevealSender self,
     SseSerializer serializer,
@@ -331,6 +355,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_engine_error(EngineError self, SseSerializer serializer);
 
   @protected
+  void sse_encode_file_kind(FileKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_found_lock(FoundLock self, SseSerializer serializer);
 
   @protected
@@ -359,6 +386,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_file_kind(
+    FileKind? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_reveal_sender(

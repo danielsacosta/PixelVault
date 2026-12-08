@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'engine.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `as_unlock`, `image`, `key32`, `sealing`, `verdicts`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// Maximum message bytes (open lock) for an image of this size.
 int capacityImage({required int width, required int height}) => RustLib
@@ -104,6 +104,10 @@ Future<List<ChannelSurvival>> survival({
   height: height,
   rgba: rgba,
 );
+
+/// Whether a file is an image, an audio clip or a video; `None` if PixelVault cannot read it.
+FileKind? mediaKind({required List<int> file}) =>
+    RustLib.instance.api.crateApiEngineMediaKind(file: file);
 
 /// Decodes a picked audio file and describes it (length, spectrogram).
 Future<AudioClip> audioInfo({required List<int> file}) =>
@@ -363,6 +367,9 @@ sealed class EngineError with _$EngineError implements FrbException {
   const factory EngineError.tooLong({required int maxSeconds}) =
       EngineError_TooLong;
 }
+
+/// What a file holds.
+enum FileKind { image, audio, video }
 
 /// Lock found in a hidden message.
 enum FoundLock { open, password, recipient, timeLock, shares }
