@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/carriers.dart';
 import '../../../data/media_port.dart';
 import '../../../data/vault_repository.dart';
 import '../../../engine/engine_gateway.dart';
@@ -17,16 +18,17 @@ class InboxState {
   final String? error;
 }
 
-/// "Revelar" from a file: one you pick, or one another app sends you.
+/// "Revelar" from a file (photo, audio or video): one you pick, or one
+/// another app sends you.
 /// Checks it really holds a secret before it enters the vault.
 class InboxController extends Notifier<InboxState> {
   @override
   InboxState build() => const InboxState(InboxStatus.idle);
 
-  /// Lets the user pick a photo and receives it.
+  /// Lets the user pick a photo, an audio or a video and receives it.
   Future<void> pick() async {
     state = const InboxState(InboxStatus.working);
-    final file = await ref.read(mediaPortProvider).pickImage();
+    final file = await ref.read(mediaPortProvider).pick();
     if (file == null) {
       state = const InboxState(InboxStatus.cancelled);
       return;
@@ -45,14 +47,16 @@ class InboxController extends Notifier<InboxState> {
     }
     final engine = ref.read(engineProvider);
     try {
-      final info = await engine.inspectImage(await engine.decodeImage(file));
-      final item = await vault.add(format: MediaFormat.image, lock: info.lock, mine: false, file: file);
+      final format = engine.mediaKind(file) ?? (throw const EngineFailure(EngineFailureKind.unreadable));
+      final info = await engine.inspectFile(format, file);
+      final item = await vault.add(format: format, lock: info.lock, mine: false, file: file);
       state = InboxState(InboxStatus.received, itemId: item.id);
     } on EngineFailure catch (e) {
       state = InboxState(
         InboxStatus.failed,
         error: switch (e.kind) {
-          EngineFailureKind.unreadable => 'No podemos abrir ese archivo. Prueba con una foto.',
+          EngineFailureKind.unreadable => 'No podemos abrir ese archivo. Prueba con una foto, un audio o un video.',
+          EngineFailureKind.tooLong => 'Ese archivo es demasiado largo para guardar un secreto.',
           EngineFailureKind.corrupted => 'El secreto está demasiado dañado para abrirlo.',
           EngineFailureKind.unsupported => 'Este secreto es de una versión más nueva. Actualiza la app.',
           _ => 'Este archivo no guarda ningún secreto.',

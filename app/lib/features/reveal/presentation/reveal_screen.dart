@@ -13,6 +13,7 @@ import '../../../core/design/widgets/pixel_icon.dart';
 import '../../../core/design/widgets/pv_button.dart';
 import '../../../core/design/widgets/pv_field.dart';
 import '../../../core/design/widgets/pv_page.dart';
+import '../../../core/design/widgets/spectrogram.dart';
 import '../../../core/design/widgets/status_mark.dart';
 import '../../../core/motion/carrier_view.dart';
 import '../../../core/motion/motion.dart';
@@ -21,6 +22,7 @@ import '../../../data/vault_repository.dart';
 import '../../../engine/engine_gateway.dart';
 import '../application/reveal_controller.dart';
 import '../domain/reveal_timeline.dart';
+import '../domain/time_progress.dart';
 
 const _frameHeight = 196.0;
 
@@ -72,6 +74,8 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
     final frame = format == null ? null : revealFrame(p: p, format: format, data: s.data, tick: (p * 200).floor());
     final done = ready && p >= 0.96;
     final failed = s.status == RevealStatus.failed;
+    final clip = s.picture?.clip;
+    final time = s.status == RevealStatus.solving ? s.time : null;
 
     return PvPage(
       key: PvKeys.reveal,
@@ -97,9 +101,17 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
                   height: _frameHeight,
                   child: ClipPath(
                     clipper: const PixelClipper(4),
-                    child: CarrierView(photo: s.preview, mode: CarrierMode.reveal, progress: p, working: !ready && _p >= revealWaitCap, done: done),
+                    child: CarrierView(
+                      photo: s.picture?.photo,
+                      backdrop: clip == null ? null : Spectrogram(levels: clip.spectrum, columns: clip.columns, rows: clip.rows),
+                      mode: CarrierMode.reveal,
+                      progress: p,
+                      working: time != null || (!ready && _p >= revealWaitCap),
+                      done: done,
+                    ),
                   ),
                 ),
+                if (time != null) ...[const SizedBox(height: PvSpace.l), _TimeBlock(time: time)],
                 const SizedBox(height: PvSpace.l),
                 _Origin(mine: item?.mine ?? false, card: s.data?.sender, toName: item?.toName),
                 const SizedBox(height: PvSpace.m),
@@ -180,6 +192,45 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
             ),
     );
   }
+}
+
+/// "Tiempo": the work this phone still has to do before it opens.
+class _TimeBlock extends StatelessWidget {
+  const _TimeBlock({required this.time});
+
+  final TimeProgress time;
+
+  @override
+  Widget build(BuildContext context) => PixelBox(
+    key: PvKeys.revealTime,
+    color: PvColors.surface1,
+    padding: const EdgeInsets.all(PvSpace.l - 2),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const PixelIcon(PixelIcons.hourglass, size: 20, color: PvColors.accent),
+            const SizedBox(width: PvSpace.m),
+            Expanded(child: Text('Abriendo con tiempo', style: PvType.label)),
+            Text('${time.percent} %', style: PvType.label.copyWith(color: PvColors.accent)),
+          ],
+        ),
+        const SizedBox(height: PvSpace.m),
+        Container(
+          height: 8,
+          color: PvColors.surface3,
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: time.fraction,
+            child: Container(color: PvColors.accent),
+          ),
+        ),
+        const SizedBox(height: PvSpace.s),
+        Text('${time.remaining}. Si sales, sigue donde quedó.', style: PvType.caption),
+      ],
+    ),
+  );
 }
 
 /// Where the secret comes from: "De Ana ✓" when the engine proved it,

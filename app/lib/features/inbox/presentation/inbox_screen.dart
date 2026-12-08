@@ -71,7 +71,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           Text(failed ? s.error! : 'Buscando el secreto…', key: failed ? PvKeys.inboxError : null, textAlign: TextAlign.center, style: PvType.body),
         ],
       ),
-      footer: failed ? PvButton(key: PvKeys.inboxRetry, label: 'Elegir otra foto', onPressed: () => ref.read(inboxProvider.notifier).pick()) : null,
+      footer: failed ? PvButton(key: PvKeys.inboxRetry, label: 'Elegir otro archivo', onPressed: () => ref.read(inboxProvider.notifier).pick()) : null,
     );
   }
 }

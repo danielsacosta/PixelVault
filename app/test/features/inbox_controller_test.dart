@@ -57,9 +57,10 @@ void main() {
   test('files that cannot be opened say why and stay out of the vault', () async {
     final cases = <(FakeEngine, Uint8List, String)>[
       (FakeEngine(), FakeEngine.photo(), 'Este archivo no guarda ningún secreto.'),
-      (FakeEngine(), Uint8List.fromList([1, 2, 3]), 'No podemos abrir ese archivo. Prueba con una foto.'),
+      (FakeEngine(), Uint8List.fromList([1, 2, 3]), 'No podemos abrir ese archivo. Prueba con una foto, un audio o un video.'),
       (_Broken(EngineFailureKind.corrupted), FakeEngine.photo(), 'El secreto está demasiado dañado para abrirlo.'),
       (_Broken(EngineFailureKind.unsupported), FakeEngine.photo(), 'Este secreto es de una versión más nueva. Actualiza la app.'),
+      (_LongAudio(), FakeEngine.audio(), 'Ese archivo es demasiado largo para guardar un secreto.'),
     ];
     for (final (engine, file, message) in cases) {
       final (c, _) = _ctx(engine);
@@ -68,4 +69,17 @@ void main() {
       expect(c.read(vaultProvider), isEmpty);
     }
   });
+
+  test('audios and videos with a secret enter the vault with their format', () async {
+    final e = FakeEngine();
+    final (c, _) = _ctx(e);
+    await c.read(inboxProvider.notifier).receive(await e.sealAudio(FakeEngine.audio(), 'a', const OpenLock()));
+    await c.read(inboxProvider.notifier).receive(await e.sealVideo(FakeEngine.video(), 'v', const PasswordLock(password: 'k')));
+    expect(c.read(vaultProvider).map((i) => (i.format, i.lock)), {(MediaFormat.video, LockType.password), (MediaFormat.audio, LockType.open)});
+  });
+}
+
+class _LongAudio extends FakeEngine {
+  @override
+  Future<Inspection> inspectAudio(Uint8List file) => throw const EngineFailure(EngineFailureKind.tooLong, '180');
 }
