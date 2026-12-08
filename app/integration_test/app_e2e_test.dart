@@ -18,10 +18,12 @@ import 'package:pixelvault/data/identity.dart';
 import 'package:pixelvault/data/key_store.dart';
 import 'package:pixelvault/data/media_port.dart';
 import 'package:pixelvault/data/settings_repository.dart';
+import 'package:pixelvault/engine/engine_gateway.dart';
 import 'package:pixelvault/engine/rust_engine.dart';
 import 'package:pixelvault/src/rust/frb_generated.dart';
 
 import 'robots/app_robot.dart';
+import 'support/audio.dart';
 import 'support/photo.dart';
 
 const _tier = String.fromEnvironment('PV_E2E', defaultValue: 'full');
@@ -194,5 +196,51 @@ void main() {
     await r3.tap(PvKeys.homeConnect);
     await r3.waitFor(PvKeys.connectItem(0));
     r3.seesText('Ana', times: 1);
+  }, skip: _tier == 'smoke');
+
+  testWidgets('audio: hide in a real WAV with a key, then it opens on another phone', (t) async {
+    final sender = MemoryMediaPort(picks: [song()]);
+    final r = await launch(t, media: sender);
+    await r.hide(MediaFormat.audio, 'suena igual', password: 'nota', hint: 'la clave');
+    await r.waitFor(PvKeys.survival('direct'), timeout: const Duration(seconds: 90));
+    r.seesText('Llega intacto');
+    await r.tap(PvKeys.sealedShare);
+    expect(sender.shared.single.$1, endsWith('.wav'));
+    final shared = sender.shared.single.$2;
+
+    await root.delete(recursive: true);
+    root = await Directory.systemTemp.createTemp('pv_e2e_');
+    keys = MemoryKeyStore();
+    final receiver = MemoryMediaPort();
+    final r2 = await launch(t, media: receiver);
+    receiver.receive(shared);
+    await r2.waitFor(PvKeys.revealKey, timeout: const Duration(seconds: 60));
+    r2.seesText('Pista: la clave');
+    await r2.unlock('nota');
+    await r2.revealAll();
+    r2.seesText('suena igual');
+  }, skip: _tier == 'smoke');
+
+  testWidgets('video: hide in a real MP4 (H.264 with B-frames, rotated), then reveal it', (t) async {
+    final video = File('../engine/crates/pv_video/tests/fixtures/high_bframes_rotated.mp4').readAsBytesSync();
+    final sender = MemoryMediaPort(picks: [video]);
+    final r = await launch(t, media: sender);
+    await r.hide(MediaFormat.video, 'se ve igual');
+    await r.tap(PvKeys.sealedShare);
+    expect(sender.shared.single.$1, endsWith('.mp4'));
+    expect(_engine.mediaKind(sender.shared.single.$2), MediaFormat.video);
+    await r.openNewest();
+    await r.revealAll();
+    r.seesText('se ve igual');
+  }, skip: _tier == 'smoke');
+
+  testWidgets('Tiempo: sealed for a minute, opens after the work (fast: a second)', (t) async {
+    final r = await launch(t, media: MemoryMediaPort(picks: [photo]));
+    await r.hide(MediaFormat.image, 'valió la espera', time: 0);
+    await r.openNewest();
+    await r.waitFor(PvKeys.revealTime);
+    await r.waitGone(PvKeys.revealTime, timeout: const Duration(seconds: 60));
+    await r.revealAll();
+    r.seesText('valió la espera');
   }, skip: _tier == 'smoke');
 }

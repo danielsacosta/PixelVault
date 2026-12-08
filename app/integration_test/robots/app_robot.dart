@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelvault/core/testing/keys.dart';
 import 'package:pixelvault/data/code_scanner.dart';
+import 'package:pixelvault/engine/engine_gateway.dart';
 
 /// Robots speak in user intent and hide finders. One line per gesture keeps
 /// E2E specs short and their failure output tiny (spec/07-testing.md#e2e).
@@ -56,23 +57,33 @@ class AppRobot {
     await t.pump();
     final g = await t.startGesture(t.getCenter(find.byKey(key)));
     try {
-      await waitFor(until, timeout: const Duration(seconds: 30));
+      await waitFor(until, timeout: const Duration(seconds: 90));
     } finally {
       await g.up();
     }
   }
 
-  Future<void> hideImage(String message, {String? password, String hint = ''}) async {
+  Future<void> hideImage(String message, {String? password, String hint = ''}) => hide(MediaFormat.image, message, password: password, hint: hint);
+
+  /// Esconder in a photo, audio or video: picks it, writes [message], turns
+  /// the lock ("Clave" with [password], or "Tiempo" with [time]) and seals.
+  Future<void> hide(MediaFormat format, String message, {String? password, String hint = '', int? time}) async {
     await tap(PvKeys.prism);
-    await tap(PvKeys.petal('image'));
+    await tap(PvKeys.petal(format.name));
     await tap(PvKeys.hidePick);
-    await waitForText('Te quedan');
+    await waitForText('Te quedan', timeout: const Duration(seconds: 60));
     await type(PvKeys.hideMessage, message);
     await tap(PvKeys.hideNext);
     if (password != null) {
       await tap(PvKeys.lockNext);
       await type(PvKeys.lockHint, hint);
       await type(PvKeys.lockPassword, password);
+    }
+    if (time != null) {
+      for (var i = 0; i < 3; i++) {
+        await tap(PvKeys.lockNext);
+      }
+      await tap(PvKeys.lockTime(time));
     }
     await tap(PvKeys.hideNext);
     await holdUntil(PvKeys.sealHold, PvKeys.sealed);
