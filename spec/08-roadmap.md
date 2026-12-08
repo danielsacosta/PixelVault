@@ -6,14 +6,18 @@
 | **M1 · Imagen de punta a punta** | Bienvenida, Prisma, Esconder y Revelar imagen con Libre y Clave, Bóveda en memoria | ✅ |
 | **M2 · Archivos reales** | Elegir foto de la galería, exportar y compartir la imagen sellada, recibir archivos (share intent → `/inbox` → `/reveal`), bóveda persistente cifrada en el dispositivo, avisos de "qué sobrevive" por red social | ✅ |
 | **M3 · Conexiones** | Identidad X25519 por dispositivo, Conectar por QR, Solicitud, candado *Solo para* con remitente autenticado ("De Ana ✓"), contenedor v2 con tarjeta del remitente. Además: página sin scroll interno con acciones fijas, volver que nunca falla, tipografía Pixelify Sans, animación continua de sellar y revelar, sin mascota ([ADR 0005](adr/0005-conexiones-solo-para-y-pagina.md)) | ✅ |
-| **M4 · Audio** | Portador audio (STFT-QIM), revelación con espectrograma, robustez a compresión de notas de voz | ⏳ |
-| **M5 · Video y Tiempo** | Portador video, candado *Tiempo* (rompecabezas secuencial) | ⏳ |
+| **M4 · Audio** | Portador audio (QIM en energía de bandas de la STFT + código convolucional), revelación con espectrograma, sobrevive notas de voz Opus de WhatsApp y Telegram (medido con el códec real) ([ADR 0006](adr/0006-audio-video-y-tiempo.md)) | ✅ |
+| **M5 · Video y Tiempo** | Portador video (DCT-QIM en 1 de cada 3 cuadros, MP4/H.264 con OpenH264), candado *Tiempo* (rompecabezas RSW de 2048 bits, reanudable) | ✅ |
 | **M6 · Partes** | Flujo de juntar partes Shamir entre amigos | ⏳ (`shamir.rs` ✅) |
 | **M7 · Pulido** | Vibración y sonido por fase, exportar la revelación como clip, accesibilidad, i18n | ⏳ |
 
 ## Deuda conocida
 - Escanear con la cámara (`DeviceCodeScanner`) solo se prueba en un dispositivo: en Xvfb no hay cámara y los E2E leen los códigos con `MemoryCodeScanner`.
 - Si se pierde el llavero, la identidad cambia y las conexiones tienen que volver a escanearte. No hay copia de seguridad de la identidad (sin servidores).
-- La imagen no sobrevive recortes ni redimensionado (sincronización en M4). M2 lo mitiga: la portada se prepara a 1280 px para que WhatsApp y Telegram no la achiquen, y la app avisa qué apps la rompen.
-- iOS: las fotos se reciben con "Abrir en PixelVault" (archivos, documentos de chats). Recibir desde la app Fotos pide una Share Extension (M7).
+- La imagen y el video no sobreviven recortes ni redimensionado (no hay sincronización de la retícula). M2 lo mitiga: la portada se prepara a 1280 px para que WhatsApp y Telegram no la achiquen, y la app avisa qué apps la rompen.
+- iOS: fotos, audios y videos se reciben con "Abrir en PixelVault" (archivos, documentos de chats). Recibir desde la app Fotos pide una Share Extension (M7).
 - El APK de Android compila en CI (job `android`: Kotlin, manifiesto, plugins y motor Rust para arm64, armv7 y x86_64). Falta el E2E en emulador: la recepción nativa (`MainActivity`) y los selectores del sistema solo se prueban en un dispositivo. En iOS nada se compila todavía: `IncomingFilesPlugin` está escrito, pero nadie lo verificó.
+- **Video en redes:** hoy sobrevive solo como archivo. WhatsApp lo achica (848 px) y Telegram lo recomprime con control de tasa, y los bits de los cuadros portadores no aguantan. Haría falta un portador más grueso (bloques de 16×16 o en movimiento) a costa de capacidad.
+- **Audio denso:** la disposición `DENSE` (4× de espacio) solo llega intacta como archivo; las notas de voz la borran. La app usa `ROBUST` siempre que el mensaje cabe.
+- **Tiempo depende del celular:** se calibra en el que sella. Uno el doble de rápido lo abre en la mitad del tiempo; uno más lento tarda más. Y solo avanza con la app abierta (sin trabajo en segundo plano).
+- **H.264 y patentes:** OpenH264 se compila desde la fuente (BSD-2). La licencia de patentes de Cisco cubre solo su binario oficial. Antes de publicar en tiendas hay que decidir: usar ese binario, el códec del sistema (MediaCodec / VideoToolbox) o revisar la situación legal.
