@@ -31,19 +31,20 @@ Salida: una línea por paso (`✓`/`✗`). Si algo falla, se imprimen solo las l
 
 Fuera de la meta unitaria (cubiertos por E2E): código generado (`lib/src/rust/`, `*.freezed.dart`), `lib/engine/rust_engine.dart` (adaptador fino del puente; sus mapeos puros sí tienen unit test), `lib/data/device_code_scanner.dart` (la cámara, solo en dispositivo) y `lib/main.dart`.
 
-Los E2E usan el motor real y la bóveda cifrada real en una carpeta temporal. Lo único simulado es `MemoryMediaPort` y `MemoryCodeScanner`: en un escritorio virtual no hay galería, hoja de compartir ni cámara. Las identidades X25519, los códigos de conexión y el candado Solo para sí son los reales: un test sella en el celular de Ana, comprueba que un tercero no puede abrirlo y que el de Bea lo abre como "De Ana ✓" y la acepta. Los archivos que entran y salen por él son PNG reales generados por el motor.
+Los E2E usan el motor real y la bóveda cifrada real en una carpeta temporal. Lo único simulado es `MemoryMediaPort` y `MemoryCodeScanner`: en un escritorio virtual no hay galería, hoja de compartir ni cámara. Las identidades X25519, los códigos de conexión y el candado Solo para sí son los reales: un test sella en el celular de Ana, comprueba que un tercero no puede abrirlo y que el de Bea lo abre como "De Ana ✓" y la acepta. Los archivos que entran y salen por él son reales: PNG generados por el motor, un WAV generado en Dart (`integration_test/support/audio.dart`: acordes con armónicos y ruido suave, determinista) y un MP4 de verdad (`engine/crates/pv_video/tests/fixtures/high_bframes_rotated.mp4`: x264 High con cuadros B, rotación 90° y AAC). El audio se sella con Clave y se abre en otro celular; el video se sella y se revela; Tiempo se sella por "1 minuto" y se espera el trabajo real del motor.
 
 ## <a id="e2e"></a>E2E en este entorno (sin KVM)
 Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador Android. En su lugar:
 - La app se compila para **Linux desktop** (mismo Dart, mismo Rust vía cargokit) y corre en **Xvfb**, un servidor X virtual: `xvfb-run flutter test integration_test -d linux`.
 - La ventana es de tamaño teléfono (412×915) para ejercitar el layout móvil.
 - `PV_FAST_MOTION=true` acelera el movimiento 8× y apaga los bucles ambientales.
+- `PV_FAST_TIME=true` hace que cada minuto de Tiempo sea un segundo de trabajo: el rompecabezas es el real, solo más corto.
 - Dependencias del sistema: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev (`libsecret` lo pide `flutter_secure_storage` en Linux)`.
 - En CI (GitHub Actions, con KVM) se suma el emulador Android (⏳).
 
 ### E2E amigable desde el diseño
 1. **Keys estables:** todo elemento interactivo tiene una key en `PvKeys` desde que se crea. Nunca se busca por texto para actuar; el texto solo se usa para afirmar.
-2. **Robots:** `integration_test/robots/app_robot.dart` expresa intenciones (`hideImage`, `unlock`, `revealAll`, `scan`, `sealForConnection`). Un test se lee como una historia de 5–10 líneas.
+2. **Robots:** `integration_test/robots/app_robot.dart` expresa intenciones (`hide(format, …, password:, time:)`, `hideImage`, `unlock`, `revealAll`, `scan`, `sealForConnection`). Un test se lee como una historia de 5–10 líneas.
 3. **Esperas por condición, no por tiempo:** `waitFor(key)` sondea frames cortos; nada de `sleep` ni `pumpAndSettle` con animaciones ambientales.
 4. **Fallas baratas en tokens:** si una espera vence, el error trae una línea con los textos visibles (`screen: … | …`) en vez de un volcado del árbol de widgets.
 5. **Un solo punto de composición:** `buildApp(engine: RustEngine())`, igual que producción.
@@ -55,6 +56,8 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 - Argon2 sin optimizar tarda segundos: las dependencias Rust se optimizan también en debug.
 - Con el motor real, medir "qué sobrevive" tarda: el usuario puede salir antes. Los controladores `autoDispose` leen sus dependencias antes del primer `await` y revisan `ref.mounted` después de cada uno (tests de regresión en `hide_controller_test` y `reveal_controller_test`).
 - En widget tests, un `Future.delayed(Duration.zero)` no se cumple hasta bombear frames: `FakeEngine` solo espera si tiene un retraso configurado.
+- `FakeEngine` imita audio y video con archivos de bytes mágicos (`FakeEngine.audio()`, `FakeEngine.video()`, "FAUD"/"FVID") y Tiempo con un contador: la "solución" es el número de pasos dados. Así los tests de controlador cubren reanudar y guardar el progreso sin hacer aritmética de 2048 bits.
+- H.264 cuantiza fuerte las zonas planas: con QP ≥ 18 un video de fondo liso perdía la mitad de los bits. Los cuadros portadores van a QP 16 y sellar vuelve a leer antes de devolver el archivo.
 
 ## Calidad de código
 - **Rust:** `cargo fmt` (120 col), `cargo clippy --all-targets -D warnings`, sin `unsafe`, sin `unwrap()` fuera de tests.

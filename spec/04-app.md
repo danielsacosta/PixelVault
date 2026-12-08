@@ -32,6 +32,8 @@ sequenceDiagram
 - Los controladores son `NotifierProvider.autoDispose.family` cuando dependen de un parámetro de ruta (`format`, `itemId`).
 - El dominio son clases inmutables con `copyWith` y getters derivados (`canAdvance`, `remaining`).
 - Los errores del motor llegan como `EngineFailure(kind)`; el controlador los traduce a frases cortas en español.
+- **Un solo camino para los tres formatos.** `data/carriers.dart` (`extension Carriers on EngineGateway`) responde lo mismo para foto, audio y video: `inspectFile`, `revealFile`, `survivalOfFile` y `pictureOf` (la foto, el primer cuadro del video o el espectrograma del audio). Recibir y Revelar no preguntan por el formato; Esconder solo al elegir el archivo y al sellar. Las palabras que cambian con el formato ("la foto", "el audio") salen de `FormatWords` en `hide/domain/hide_flow.dart`.
+- **Tiempo:** al sellar, `timeLockSquarings(segundos)` convierte la duración elegida en trabajo. Al revelar, `RevealController` avanza el rompecabezas en pasos de ~¼ s (`timeLockStep`), muestra el progreso (`reveal/domain/time_progress.dart`) y guarda `timeDone` y `timeX` en la bóveda cada 8 pasos y al salir. Si sales, sigue donde quedó. Con `--dart-define=PV_FAST_TIME=true` (E2E) cada minuto elegido es un segundo de trabajo.
 
 ## Composición
 `lib/app/bootstrap.dart` → `buildApp({engine, identity, storage, media, scanner, vault, connections, settings})`:
@@ -71,13 +73,14 @@ Transición única: fundido de 300 ms con `easeOutCubic`.
 | Puerta | En la app | En tests y E2E |
 |---|---|---|
 | `VaultStorage` (`data/storage.dart`) | `EncryptedStorage`: archivos cifrados en la carpeta privada de la app | `MemoryStorage` (widget) · `EncryptedStorage` en carpeta temporal (E2E) |
-| `MediaPort` (`data/media_port.dart`) | `DeviceMediaPort`: file_picker, share_plus y el canal `pixelvault/incoming` | `MemoryMediaPort`: selecciones en cola, compartidos registrados |
+| `MediaPort` (`data/media_port.dart`) | `DeviceMediaPort`: file_picker (`pick(format)`: imagen, audio, video o cualquiera), share_plus y el canal `pixelvault/incoming` | `MemoryMediaPort`: selecciones en cola, formatos pedidos (`asked`), compartidos registrados |
 | `CodeScanner` (`data/code_scanner.dart`) | `DeviceCodeScanner`: cámara con mobile_scanner (permiso de cámara en Android e iOS) | `MemoryCodeScanner`: cada toque en `scanner-fake` "lee" el siguiente código en cola |
 
 `main.dart` abre `EncryptedStorage` y llama a `loadApp`, que lee identidad, bóveda, conexiones y ajustes **antes del primer frame**. Así el router sabe si mostrar la bienvenida y la bóveda aparece completa.
 
 ## Persistencia
-- **Bóveda:** `VaultNotifier` cambia el estado al instante y encola las escrituras en orden, así el índice en disco nunca retrocede. `VaultItem` guarda solo metadatos; el archivo (PNG sellado o imagen recibida) se lee bajo demanda con `fileOf(id)`.
+- **Bóveda:** `VaultNotifier` cambia el estado al instante y encola las escrituras en orden, así el índice en disco nunca retrocede. `VaultItem` guarda solo metadatos; el archivo (PNG, WAV o MP4 sellado, o lo que recibiste) se lee bajo demanda con `fileOf(id)`. Se comparte y guarda como `pixelvault-<id>.<png|wav|mp4>` (`fileName`).
+- **Progreso de Tiempo:** `timeDone` (cuadrados hechos) y `timeX` (el valor al que llegó) se guardan en el índice cifrado con `setTimeProgress`. Solo sirven juntos.
 - **Cifrado:** todo archivo se sella con `vaultSeal` del motor (AES-256-GCM) usando una clave aleatoria de 32 bytes que guarda el llavero del sistema (`SecureKeyStore`: Keychain en iOS, Keystore en Android). Sin la clave, los archivos no sirven.
 - **Disposición en disco:** `vault/index.pv` (ítems), `vault/<id>.pv` (archivos), `vault/settings.pv` (ajustes y tu nombre), `vault/connections.pv` (conexiones). Se escribe a un `.tmp` y se renombra, así un cierre inesperado nunca deja un archivo a medias.
 - **Clave perdida** (reinstalación o copia restaurada sin llavero): los archivos ya no se pueden abrir, así que se borran y la bóveda empieza vacía.
@@ -87,6 +90,6 @@ Transición única: fundido de 300 ms con `easeOutCubic`.
 - **Duplicados:** recibir el mismo archivo dos veces abre el mismo ítem (huella FNV-1a, `fingerprintOf`).
 
 ## Recibir archivos de otras apps
-- **Android:** `MainActivity` declara `SEND` y `VIEW` para `image/*`. Lee el archivo (máx. 64 MiB) y lo entrega por `pixelvault/incoming`: `takeInitial` si abrió la app, o `file` si ya estaba abierta.
-- **iOS:** `CFBundleDocumentTypes` (PNG, JPEG, WebP) pone a PixelVault en "Abrir en…". `IncomingFilesPlugin` (en `AppDelegate.swift`) recibe la URL por el ciclo de vida de escena de Flutter y la entrega por el mismo canal.
-- **Dart:** `PixelVaultApp` escucha `MediaPort.incoming`, pasa el archivo a `InboxController.receive` y abre `/inbox`.
+- **Android:** `MainActivity` declara `SEND` y `VIEW` para `image/*`, `audio/*` y `video/*`. Lee el archivo (máx. 256 MiB) y lo entrega por `pixelvault/incoming`: `takeInitial` si abrió la app, o `file` si ya estaba abierta.
+- **iOS:** `CFBundleDocumentTypes` (PNG, JPEG, WebP; WAV, MP3, M4A, AAC, Ogg; MP4, MOV) pone a PixelVault en "Abrir en…". Máx. 256 MiB. `IncomingFilesPlugin` (en `AppDelegate.swift`) recibe la URL por el ciclo de vida de escena de Flutter y la entrega por el mismo canal.
+- **Dart:** `PixelVaultApp` escucha `MediaPort.incoming`, pasa el archivo a `InboxController.receive` y abre `/inbox`. `receive` pregunta al motor qué es (`mediaKind`) y busca el secreto con ese portador.

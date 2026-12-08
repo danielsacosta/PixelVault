@@ -8,7 +8,7 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 
 ## 0 · Bienvenida ✅
 `/onboarding` · `features/onboarding/` · solo la primera vez.
-- Cuatro escenas, cada una con la animación real en bucle: la foto que guarda un secreto (quieta) → escribir y desaparecer (sellar) → elegir candado (Libre, Clave, Solo para) → revelar.
+- Cuatro escenas, cada una con la animación real en bucle: la foto que guarda un secreto (quieta) → escribir y desaparecer (sellar) → elegir candado ("Libre, con clave, solo para alguien o con tiempo. En partes, pronto.") → revelar.
 - Indicador de progreso de 4 segmentos; "Saltar" siempre visible.
 - **CA:** Siguiente avanza una escena; al final "Esconder mi primer secreto" abre Esconder imagen y "Ir al prisma" va al inicio; Saltar va al inicio; terminar marca `onboardingDone`.
 - **Keys:** `onboarding`, `onboarding-next`, `onboarding-skip`, `onboarding-start`.
@@ -16,29 +16,35 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 ## 1 · Prisma (inicio) ✅
 `/` · `features/home/`.
 - Encabezado simétrico: logo PIXELVAULT + botón Conectar, con un contador de solicitudes pendientes (`home-connect-badge`).
-- Centro: el prisma con halo de 36 píxeles en órbita (ambiental). Tocar el prisma abre tres pétalos: imagen, audio, video. Solo imagen está disponible; los otros dicen "Pronto".
+- Centro: el prisma con halo de 36 píxeles en órbita (ambiental). Tocar el prisma abre tres pétalos: imagen, audio y video. Cada uno abre Esconder con su formato.
 - **Abrir y cerrar** es una sola animación continua (~0,76 s), reversible a mitad de camino sin saltos: el prisma toma aire y separa su diagonal de luz escalón por escalón, el halo se enciende con una onda que baja desde arriba, los secretos en órbita entran al prisma en espiral, los tres pétalos salen del centro uno tras otro, en curva y con una estela de píxeles, y se asientan con un leve rebote; los textos de abajo se cruzan con un fundido. Cada pétalo se puede tocar desde que va a mitad de su camino (nunca mientras se cierra).
 - Hasta 4 secretos sin abrir orbitan en las diagonales; tocar uno lo revela.
 - Abajo: Revelar y Bóveda.
-- **CA:** prisma → pétalo imagen abre `/hide/image`; Revelar abre `/inbox`; Bóveda abre `/vault`; Conectar abre `/connect`. Los secretos en órbita dicen "Tuyo" o "Nuevo".
+- **CA:** prisma → pétalo imagen, audio o video abre `/hide/image|audio|video`; Revelar abre `/inbox`; Bóveda abre `/vault`; Conectar abre `/connect`. Los secretos en órbita dicen "Tuyo" o "Nuevo".
 - **Keys:** `home`, `prism`, `petal-image|audio|video`, `home-reveal`, `home-vault`, `home-connect`, `home-connect-badge`.
 
-## 2 · Esconder ✅ (imagen)
+## 2 · Esconder ✅ (imagen, audio y video)
 `/hide/:format` · `features/hide/`. **Tres gestos, sin formularios.**
-0. **La foto.** El recuadro de arriba (alto fijo de 196 px; nunca se mueve con el texto) dice "Elegir foto". Al tocarlo se abre la galería; la foto se prepara en el motor (≤ 1280 px) y se ve en el recuadro, que pasa a decir "Cambiar foto". Si no se puede leer: "No podemos abrir esa foto. Prueba con otra.".
-1. **Escribir.** Campo de texto y "Te quedan N letras" (capacidad real del motor para esa foto, en bytes UTF-8, descontando la pista y la tarjeta del remitente). Si tienes nombre: "Va firmado como Ana.". Sin foto: "Toca el recuadro para elegir la foto.". Sin foto, sin texto, o pasado de la capacidad, no se avanza.
-2. **Girar el candado.** Carrusel circular ‹ › con Libre, Clave, Solo para, Tiempo, Partes. Los no disponibles se ven pero dicen "· pronto" y no dejan avanzar. Clave pide **pista** (se ve sin abrir) y **respuesta**. **Solo para** muestra tus conexiones como fichas; sin conexiones: "Primero conéctate con alguien: escanea su código." y un botón Conectar. Desde Conectar (`/hide/image?to=<id>`) llega con Solo para y la persona ya elegidos. Si el mensaje no cabe con el candado elegido, no se avanza.
+0. **El archivo.** El recuadro de arriba (alto fijo de 196 px; nunca se mueve con el texto) dice "Elegir foto", "Elegir audio" o "Elegir video", con su ícono. Al tocarlo se abre el selector de ese tipo y, ya elegido, pasa a decir "Cambiar …":
+   - **Foto:** se prepara en el motor (≤ 1280 px) y se ve en el recuadro.
+   - **Audio:** se dibuja su **espectrograma** en bloques de píxeles (`Spectrogram`: tiempo a lo ancho, bandas graves abajo, más fuerte más brillante).
+   - **Video:** se ve su primer cuadro.
+   - Si no se puede leer: "No podemos abrir esa foto. Prueba con otra." / "No podemos abrir ese audio. Prueba con otro.". Demasiado largo: "Ese audio dura más de 3 minutos. Recórtalo y vuelve a intentar." / "Ese video dura más de 1 minuto. …".
+1. **Escribir.** Campo de texto y "Te quedan N letras" (capacidad real del motor para esa foto, en bytes UTF-8, descontando la pista y la tarjeta del remitente). Si tienes nombre: "Va firmado como Ana.". Sin archivo: "Toca el recuadro para elegir la foto." (o "el audio", "el video"). Sin archivo, sin texto, o pasado de la capacidad, no se avanza.
+2. **Girar el candado.** Carrusel circular ‹ › con Libre, Clave, Solo para, Tiempo, Partes. Los no disponibles se ven pero dicen "· pronto" y no dejan avanzar. Clave pide **pista** (se ve sin abrir) y **respuesta**. **Solo para** muestra tus conexiones como fichas; sin conexiones: "Primero conéctate con alguien: escanea su código." y un botón Conectar. Desde Conectar (`/hide/image?to=<id>`) llega con Solo para y la persona ya elegidos. **Tiempo** muestra cuatro fichas (1 minuto · 1 hora · 1 día · 1 semana; por defecto 1 hora) y "Quien lo abra espera 1 hora con la app abierta, en un celular como el tuyo. Nadie puede apurarlo.". El celular que sella mide su velocidad y la convierte en trabajo. Partes sigue "· pronto". Si el mensaje no cabe con el candado elegido, no se avanza.
 3. **Mantener para sellar.** Animación continua sobre la foto ([05 § Movimiento](05-design-system.md#movimiento)): velo, cabezal en serpentina, bits que vuelan a los bloques y la franja que cierra. Si sueltas, se pausa sin retroceder; mientras el motor trabaja sigue moviéndose.
-- **Sellado.** "Se ve igual que antes, pero ahora guarda tu secreto. Ya está en tu bóveda." o, con Solo para, "Solo el celular de Bea puede abrirlo.". El PNG sellado entra a la bóveda como tuyo ("Para Bea").
-  - **Qué sobrevive:** cuadrícula 2×2 (WhatsApp, Telegram, Instagram, Archivo) con ✓/✗ y un veredicto corto (Sobrevive · La achica · La comprime · Llega intacta), y debajo "Donde no sobrevive, mándala como archivo.". Lo mide el motor de verdad; mientras mide dice "Probando cada app…". El "!" explica cómo se mide.
-  - Pie: **Compartir** (abre la hoja del sistema con el PNG) y una fila Guardar · Bóveda · Inicio. **Guardar** pregunta dónde guardarlo y confirma "Guardada. Compártela como archivo para que llegue intacta.". También: Bóveda y Volver al prisma.
+- **Sellado.** "Se ve igual que antes, pero ahora guarda tu secreto. Ya está en tu bóveda." (audio: "Suena igual que antes, …") o, con Solo para, "Solo el celular de Bea puede abrirlo.". El archivo sellado (PNG, WAV o MP4) entra a la bóveda como tuyo ("Para Bea"). Si el motor no logra que el clip lleve el mensaje: "Este audio no puede llevar este mensaje. Prueba con uno más corto o con otro audio.".
+  - **Qué sobrevive:** una celda por app con ✓/✗ y un veredicto corto. Foto: WhatsApp, Telegram, Instagram, Archivo (Sobrevive · La achica · La comprime · Llega intacta). Audio y video: WhatsApp, Telegram, Archivo (Sobrevive · Lo achica · Lo comprime · Llega intacto). Debajo, "Donde no sobrevive, mándala como archivo." (o "mándalo"). Lo mide el motor de verdad; mientras mide dice "Probando cada app…". El "!" explica cómo se mide en ese formato.
+  - Pie: **Compartir** (abre la hoja del sistema con el archivo) y una fila Guardar · Bóveda · Inicio. **Guardar** pregunta dónde guardarlo y confirma "Guardada. Compártela como archivo para que llegue intacta." (audio y video: "Guardado. Compártelo como archivo para que llegue intacto.").
 - **Salir a mitad de camino:** si sales mientras el motor sella o mide, el secreto sellado igual queda en la bóveda y la app no falla.
-- **CA:** sin foto, mensaje vacío o largo bloquea; Clave sin respuesta bloquea; sellar llama al motor una vez; error de capacidad muestra "El mensaje no cabe en este archivo."; compartir y guardar entregan el mismo PNG que guarda la bóveda.
-- **Keys:** `hide`, `hide-pick`, `hide-message`, `hide-next`, `lock-prev`, `lock-next`, `lock-name`, `lock-hint`, `lock-password`, `lock-to-<i>`, `lock-connect`, `seal-hold`, `sealed`, `survival-<canal>` (`whatsApp`, `telegram`, `instagram`, `direct`), `sealed-share`, `sealed-save`, `sealed-notice`, `sealed-vault`, `sealed-home`.
+- **CA:** sin archivo, mensaje vacío o largo bloquea; Clave sin respuesta bloquea; sellar llama al motor una vez; error de capacidad muestra "El mensaje no cabe en este archivo."; compartir y guardar entregan el mismo archivo (`.png`, `.wav`, `.mp4`) que guarda la bóveda; Tiempo sella con el trabajo que este celular hace en el tiempo elegido.
+- **Keys:** `hide`, `hide-pick`, `hide-message`, `hide-next`, `lock-prev`, `lock-next`, `lock-name`, `lock-hint`, `lock-password`, `lock-to-<i>`, `lock-connect`, `lock-time-<i>`, `seal-hold`, `sealed`, `survival-<canal>` (`whatsApp`, `telegram`, `instagram`, `direct`), `sealed-share`, `sealed-save`, `sealed-notice`, `sealed-vault`, `sealed-home`.
 
-## 3 · Revelar ✅ (imagen) · 4 audio ⏳ · 5 video ⏳
+## 3 · Revelar ✅ (imagen, audio y video)
 `/reveal/:id` · `features/reveal/`.
+- El recuadro muestra la foto, el primer cuadro del video o el espectrograma del audio.
 - Al entrar, el motor inspecciona: si es Clave, muestra "Pista: …", el campo de clave y Abrir. Clave errónea: "Esa no es la clave.".
+- **Tiempo:** el celular hace el trabajo solo, con la animación en espera. Un bloque (`reveal-time`) dice "Abriendo con tiempo", el porcentaje, una barra y "Falta 40 minutos. Si sales, sigue donde quedó.". El progreso se guarda en la bóveda: al volver, sigue donde quedó. Al terminar, el bloque se va y se revela como cualquier otro.
 - **Mantener para revelar** recorre 4 fases solapadas con barra de pasos, contador real y una frase:
 
 | Fase | Ventana de `p` | Contador | Imagen · Audio · Video |
@@ -56,24 +62,25 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 - Si quien lo mandó no es una conexión, al terminar aparece "Ana quiere conectar contigo" (`reveal-request`), que abre la Solicitud.
 - Un Solo para que no es tuyo: "Este secreto es para otra persona.". Tu propia copia de un Solo para: "Lo sellaste para Bea. Solo su celular puede abrirlo.".
 - Encabezado: volver, **Compartir** (otra vez el mismo archivo), **Borrar** y "!". Borrar pide confirmar: "Se borra de tu celular. Las copias que ya compartiste siguen existiendo.". Al confirmar, vuelve a la pantalla anterior.
-- **CA:** sin clave correcta no hay mensaje; con la clave correcta, al mantener aparece el texto exacto; archivo sin secreto → "Este archivo no guarda ningún secreto."; borrar solo ocurre después de confirmar y quita el archivo del disco.
-- **Keys:** `reveal`, `reveal-key`, `reveal-key-submit`, `reveal-error`, `reveal-hold`, `reveal-message`, `reveal-replay`, `reveal-share`, `reveal-delete`, `reveal-delete-confirm`, `reveal-from`, `reveal-request`.
+- **CA:** sin clave correcta no hay mensaje; con la clave correcta, al mantener aparece el texto exacto; archivo sin secreto → "Este archivo no guarda ningún secreto."; borrar solo ocurre después de confirmar y quita el archivo del disco; Tiempo no abre antes de terminar el trabajo, y al salir y volver no lo empieza de nuevo.
+- **Keys:** `reveal`, `reveal-key`, `reveal-key-submit`, `reveal-error`, `reveal-hold`, `reveal-message`, `reveal-replay`, `reveal-share`, `reveal-delete`, `reveal-delete-confirm`, `reveal-from`, `reveal-request`, `reveal-time`.
 
 ## 3b · Recibir ✅
 `/inbox` · `features/inbox/`. Va entre "tengo un archivo" y la revelación.
-- **Entradas:** Revelar en el Prisma (abre la galería), o un archivo que otra app comparte con PixelVault (se abre solo, aunque la app estuviera cerrada).
+- **Entradas:** Revelar en el Prisma (abre el selector de archivos: foto, audio o video), o un archivo que otra app comparte con PixelVault (se abre solo, aunque la app estuviera cerrada). El motor dice qué es cada archivo y lo busca con su portador.
 - Mientras busca: "Buscando el secreto…". Si lo encuentra, guarda el archivo en la bóveda como recibido y **reemplaza** esta pantalla por `/reveal/:id`. El mismo archivo dos veces abre el mismo secreto.
-- Si no se puede abrir, la pantalla lo dice claro, con "Elegir otra foto":
+- Si no se puede abrir, la pantalla lo dice claro, con "Elegir otro archivo":
 
 | Motivo | Frase |
 |---|---|
 | No hay secreto | "Este archivo no guarda ningún secreto." |
-| No es una imagen legible | "No podemos abrir ese archivo. Prueba con una foto." |
+| No es una foto, audio o video legible | "No podemos abrir ese archivo. Prueba con una foto, un audio o un video." |
+| Demasiado largo | "Ese archivo es demasiado largo para guardar un secreto." |
 | Dañado | "El secreto está demasiado dañado para abrirlo." |
 | Versión más nueva | "Este secreto es de una versión más nueva. Actualiza la app." |
 | Solo para otra persona | "Este secreto es para otra persona." |
 
-- Si cancelas la galería, vuelve al Prisma. Un archivo sin secreto nunca entra a la bóveda.
+- Si cancelas el selector, vuelve al Prisma. Un archivo sin secreto nunca entra a la bóveda.
 - **Keys:** `inbox`, `inbox-error`, `inbox-retry`.
 
 ## 6 · Bóveda ✅
