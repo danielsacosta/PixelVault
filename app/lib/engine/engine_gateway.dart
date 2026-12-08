@@ -38,6 +38,68 @@ class RecipientLock extends LockChoice {
   final Uint8List public;
 }
 
+/// "Tiempo": opening takes [squarings] sequential steps (see [EngineGateway.timeLockSquarings]).
+class TimeLock extends LockChoice {
+  const TimeLock({required this.squarings});
+
+  final int squarings;
+}
+
+/// What the opener brings: the answer ("Clave"), this phone's identity
+/// ("Solo para") or the finished puzzle ("Tiempo").
+class Unlock {
+  const Unlock({this.password, this.identity, this.time});
+
+  final String? password;
+  final Uint8List? identity;
+  final Uint8List? time;
+}
+
+/// What a "Tiempo" lock asks for: square from the start [squarings] times modulo [modulus].
+class TimePuzzle {
+  const TimePuzzle({required this.modulus, required this.squarings});
+
+  final Uint8List modulus;
+  final int squarings;
+}
+
+/// A picked audio clip: its length and a spectrogram to draw.
+class AudioClip {
+  const AudioClip({
+    required this.rate,
+    required this.channels,
+    required this.frames,
+    required this.durationMs,
+    required this.spectrum,
+    required this.columns,
+    required this.rows,
+  });
+
+  final int rate;
+  final int channels;
+  final int frames;
+  final int durationMs;
+
+  /// [columns] × [rows] levels (0–255), column by column, low band first.
+  final Uint8List spectrum;
+  final int columns;
+  final int rows;
+
+  int level(int column, int row) => spectrum[column * rows + row];
+}
+
+/// A picked video: the size it will have once sealed, its length and a poster.
+class VideoClip {
+  const VideoClip({required this.width, required this.height, required this.frames, required this.durationMs, required this.hasAudio, required this.poster});
+
+  final int width;
+  final int height;
+  final int frames;
+  final int durationMs;
+  final bool hasAudio;
+  final PvImage poster;
+}
+
 /// Your identity when sealing: the keystore secret and your name.
 class SealSender {
   const SealSender({required this.secret, required this.name});
@@ -86,10 +148,13 @@ class RevealData {
 }
 
 class Inspection {
-  const Inspection({required this.lock, required this.hint});
+  const Inspection({required this.lock, required this.hint, this.time});
 
   final LockType lock;
   final String hint;
+
+  /// What a "Tiempo" lock asks the opener to compute.
+  final TimePuzzle? time;
 }
 
 /// Ways people send a photo (spec/03-engine.md § Qué sobrevive).
@@ -105,7 +170,7 @@ class ChannelSurvival {
   final ShareVerdict verdict;
 }
 
-enum EngineFailureKind { notFound, wrongKey, notForYou, corrupted, capacityExceeded, unsupported, invalidInput, unreadable }
+enum EngineFailureKind { notFound, wrongKey, notForYou, corrupted, capacityExceeded, unsupported, invalidInput, unreadable, tooLong }
 
 /// Typed failure the UI can react to.
 class EngineFailure implements Exception {
@@ -129,8 +194,9 @@ abstract interface class EngineGateway {
   Future<PvImage> sealImage(PvImage cover, String message, LockChoice lock, {SealSender? sender});
   Future<Inspection> inspectImage(PvImage image);
 
-  /// [password] opens "Clave"; [identity] (this phone's secret) opens "Solo para".
-  Future<RevealData> revealImage(PvImage image, {String? password, Uint8List? identity});
+  /// [Unlock.password] opens "Clave", [Unlock.identity] (this phone's secret)
+  /// "Solo para" and [Unlock.time] (the finished puzzle) "Tiempo".
+  Future<RevealData> revealImage(PvImage image, Unlock unlock);
 
   /// A fresh identity secret for this phone, kept by the keystore.
   Uint8List identityNew();
@@ -164,4 +230,35 @@ abstract interface class EngineGateway {
 
   /// Decrypts a vault blob; another key fails with [EngineFailureKind.wrongKey].
   Future<Uint8List> vaultOpen(Uint8List key, Uint8List blob);
+
+  /// Image, audio or video, told by the file's content; null if unreadable.
+  MediaFormat? mediaKind(Uint8List file);
+
+  /// Decodes a picked audio file (mp3, m4a, ogg, opus, flac, wav; at most 3 minutes).
+  Future<AudioClip> audioInfo(Uint8List file);
+  int audioMessageCapacity(AudioClip clip, LockType lock, {int hintBytes = 0, int? senderNameBytes});
+
+  /// Hides [message] in an audio file; returns the sealed clip as WAV.
+  Future<Uint8List> sealAudio(Uint8List file, String message, LockChoice lock, {SealSender? sender});
+  Future<Inspection> inspectAudio(Uint8List file);
+  Future<RevealData> revealAudio(Uint8List file, Unlock unlock);
+
+  /// Whether the message survives each app's voice notes.
+  Future<List<ChannelSurvival>> audioSurvival(Uint8List sealed);
+
+  /// Reads a picked video (MP4 with H.264; at most 1 minute).
+  Future<VideoClip> videoInfo(Uint8List file);
+  int videoMessageCapacity(VideoClip clip, LockType lock, {int hintBytes = 0, int? senderNameBytes});
+
+  /// Hides [message] in a video; returns the sealed MP4.
+  Future<Uint8List> sealVideo(Uint8List file, String message, LockChoice lock, {SealSender? sender});
+  Future<Inspection> inspectVideo(Uint8List file);
+  Future<RevealData> revealVideo(Uint8List file, Unlock unlock);
+  Future<List<ChannelSurvival>> videoSurvival(Uint8List sealed);
+
+  /// Squarings that take about [seconds] on this phone (measured now).
+  Future<int> timeLockSquarings(int seconds);
+
+  /// Advances a "Tiempo" puzzle by [steps] squarings from [x] (the start when null).
+  Future<Uint8List> timeLockStep(Uint8List modulus, Uint8List? x, int steps);
 }

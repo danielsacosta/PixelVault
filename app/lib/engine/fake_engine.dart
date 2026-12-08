@@ -8,21 +8,36 @@ import 'engine_gateway.dart';
 /// It is content-based, like the real one: sealing writes the secret into the
 /// first pixel bytes, and "files" are a tiny header plus raw pixels. So a
 /// sealed image survives encode → store → decode exactly as in the app.
+/// Audio and video "files" are a header plus room the secret is written in.
+/// "Tiempo" counts: the puzzle is solved when the count reaches its squarings.
 class FakeEngine implements EngineGateway {
   FakeEngine({
     this.capacity = 369,
     this.delay = Duration.zero,
+    this.squaringsPerSecond = 1000,
     this.survivalReport = const [
       ChannelSurvival(ShareChannel.whatsApp, ShareVerdict.survives),
       ChannelSurvival(ShareChannel.telegram, ShareVerdict.survives),
       ChannelSurvival(ShareChannel.instagram, ShareVerdict.resized),
       ChannelSurvival(ShareChannel.direct, ShareVerdict.survives),
     ],
+    this.clipSurvival = const [
+      ChannelSurvival(ShareChannel.whatsApp, ShareVerdict.survives),
+      ChannelSurvival(ShareChannel.telegram, ShareVerdict.compressed),
+      ChannelSurvival(ShareChannel.direct, ShareVerdict.survives),
+    ],
   });
 
   final int capacity;
   final Duration delay;
+  final int squaringsPerSecond;
   final List<ChannelSurvival> survivalReport;
+
+  /// What [audioSurvival] and [videoSurvival] report.
+  final List<ChannelSurvival> clipSurvival;
+
+  /// Steps [timeLockStep] was asked for, in order.
+  final timeSteps = <int>[];
   int sealCalls = 0;
   int _keys = 0;
   int _identities = 0;
@@ -31,7 +46,30 @@ class FakeEngine implements EngineGateway {
   SealSender? lastSender;
 
   static const _fileMagic = [0x46, 0x49, 0x4D, 0x47]; // FIMG
+  static const _audioMagic = [0x46, 0x41, 0x55, 0x44]; // FAUD
+  static const _videoMagic = [0x46, 0x56, 0x49, 0x44]; // FVID
   static const _secretMagic = [0x46, 0x4B, 0x50, 0x56]; // FKPV
+  static const _clipHeader = 20;
+  static const _clipRoom = 4096;
+  static final _modulus = Uint8List.fromList([7, 7, 7]);
+
+  /// Overhead of the "Tiempo" lock, like the real one.
+  static const timeOverhead = 282;
+
+  /// A fake audio file, [seconds] long at [rate]. Over 180 s it reads as too long.
+  static Uint8List audio({int seconds = 20, int rate = 44100}) => _clip(_audioMagic, [rate, seconds * rate, seconds * 1000, 0]);
+
+  /// A fake video file of [width]×[height], [frames] frames at 30 fps. Over 60 s it reads as too long.
+  static Uint8List video({int width = 640, int height = 352, int frames = 90}) => _clip(_videoMagic, [width, height, frames, frames * 1000 ~/ 30]);
+
+  static Uint8List _clip(List<int> magic, List<int> fields) {
+    final b = BytesBuilder()..add(magic);
+    for (final f in fields) {
+      b.add(_u32(f));
+    }
+    b.add(Uint8List(_clipRoom));
+    return b.toBytes();
+  }
 
   /// A fake image file, as a picker would return it.
   static Uint8List file(PvImage image) {
@@ -58,24 +96,34 @@ class FakeEngine implements EngineGateway {
   }
 
   /// Open-lock capacity minus what the hint and the card take; "Solo para"
-  /// costs 96 bytes like the real lock. Locks that cannot seal hold nothing.
+  /// costs 96 bytes and "Tiempo" 282, like the real locks. "Partes" holds nothing yet.
   @override
-  int messageCapacity(int width, int height, LockType lock, {int hintBytes = 0, int? senderNameBytes}) => switch (lock) {
-    LockType.timeLock || LockType.shares => 0,
-    _ => capacity - hintBytes - (senderNameBytes == null ? 0 : 33 + senderNameBytes) - (lock == LockType.recipient ? 96 : 0),
-  };
+  int messageCapacity(int width, int height, LockType lock, {int hintBytes = 0, int? senderNameBytes}) => _room(capacity, lock, hintBytes, senderNameBytes);
 
   @override
   Future<PvImage> sealImage(PvImage cover, String message, LockChoice lock, {SealSender? sender}) async {
     await _wait();
+    final room = messageCapacity(cover.width, cover.height, _type(lock), hintBytes: _hintBytes(lock), senderNameBytes: _nameBytes(sender));
+    final head = _secret(message, lock, sender, room);
+    if (head.length > cover.rgba.length) throw const EngineFailure(EngineFailureKind.capacityExceeded);
+    sealCalls++;
+    final out = Uint8List.fromList(cover.rgba)..setRange(0, head.length, head);
+    return PvImage(width: cover.width, height: cover.height, rgba: out);
+  }
+
+  static LockType _type(LockChoice lock) => switch (lock) {
+    OpenLock() => LockType.open,
+    PasswordLock() => LockType.password,
+    RecipientLock() => LockType.recipient,
+    TimeLock() => LockType.timeLock,
+  };
+
+  static int _hintBytes(LockChoice lock) => lock is PasswordLock ? utf8.encode(lock.hint).length : 0;
+  static int? _nameBytes(SealSender? s) => s == null ? null : utf8.encode(s.name).length;
+
+  /// The secret as the fake writes it: magic, length and a JSON payload.
+  List<int> _secret(String message, LockChoice lock, SealSender? sender, int room) {
     if (message.isEmpty) throw const EngineFailure(EngineFailureKind.invalidInput, 'empty message');
-    final hint = lock is PasswordLock ? utf8.encode(lock.hint).length : 0;
-    final type = switch (lock) {
-      OpenLock() => LockType.open,
-      PasswordLock() => LockType.password,
-      RecipientLock() => LockType.recipient,
-    };
-    final room = messageCapacity(cover.width, cover.height, type, hintBytes: hint, senderNameBytes: sender == null ? null : utf8.encode(sender.name).length);
     if (utf8.encode(message).length > room) throw const EngineFailure(EngineFailureKind.capacityExceeded);
     if (lock is RecipientLock && sender == null) throw const EngineFailure(EngineFailureKind.invalidInput, 'recipient lock needs a sender');
     lastSender = sender;
@@ -84,40 +132,54 @@ class FakeEngine implements EngineGateway {
         'm': message,
         if (sender != null) 'c': {'k': _hex(identityPublic(sender.secret)), 'n': sender.name},
         ...switch (lock) {
-          OpenLock() => const <String, String>{},
+          OpenLock() => const <String, Object>{},
           PasswordLock(:final password, :final hint) => {'p': password, 'h': hint},
           RecipientLock(:final public) => {'r': _hex(public)},
+          TimeLock(:final squarings) => {'t': squarings},
         },
       }),
     );
-    final head = [..._secretMagic, ..._u32(payload.length), ...payload];
-    if (head.length > cover.rgba.length) throw const EngineFailure(EngineFailureKind.capacityExceeded);
-    sealCalls++;
-    final out = Uint8List.fromList(cover.rgba)..setRange(0, head.length, head);
-    return PvImage(width: cover.width, height: cover.height, rgba: out);
+    return [..._secretMagic, ..._u32(payload.length), ...payload];
   }
 
-  Map<String, dynamic> _find(PvImage image) {
-    final px = image.rgba;
-    if (!_starts(px, _secretMagic)) throw const EngineFailure(EngineFailureKind.notFound);
-    final len = _readU32(px, 4);
-    return jsonDecode(utf8.decode(px.sublist(8, 8 + len))) as Map<String, dynamic>;
+  Map<String, dynamic> _find(PvImage image) => _findAt(image.rgba, 0);
+
+  static Map<String, dynamic> _findAt(Uint8List bytes, int at) {
+    if (bytes.length < at + 8 || !_starts(bytes.sublist(at), _secretMagic)) throw const EngineFailure(EngineFailureKind.notFound);
+    final len = _readU32(bytes, at + 4);
+    return jsonDecode(utf8.decode(bytes.sublist(at + 8, at + 8 + len))) as Map<String, dynamic>;
+  }
+
+  static Inspection _inspect(Map<String, dynamic> s) {
+    final t = s['t'] as int?;
+    return switch (s) {
+      _ when s.containsKey('r') => const Inspection(lock: LockType.recipient, hint: ''),
+      _ when t != null => Inspection(
+        lock: LockType.timeLock,
+        hint: '',
+        time: TimePuzzle(modulus: _modulus, squarings: t),
+      ),
+      _ when s.containsKey('p') => Inspection(lock: LockType.password, hint: s['h'] as String),
+      _ => const Inspection(lock: LockType.open, hint: ''),
+    };
   }
 
   @override
-  Future<Inspection> inspectImage(PvImage image) async {
-    final s = _find(image);
-    if (s.containsKey('r')) return const Inspection(lock: LockType.recipient, hint: '');
-    return s.containsKey('p') ? Inspection(lock: LockType.password, hint: s['h'] as String) : const Inspection(lock: LockType.open, hint: '');
-  }
+  Future<Inspection> inspectImage(PvImage image) async => _inspect(_find(image));
 
   @override
-  Future<RevealData> revealImage(PvImage image, {String? password, Uint8List? identity}) async {
+  Future<RevealData> revealImage(PvImage image, Unlock unlock) async {
     await _wait();
-    final s = _find(image);
+    return _open(_find(image), unlock);
+  }
+
+  RevealData _open(Map<String, dynamic> s, Unlock unlock) {
     final locked = s.containsKey('p');
     final recipient = s['r'] as String?;
-    if (locked && s['p'] != password) throw const EngineFailure(EngineFailureKind.wrongKey);
+    final time = s['t'] as int?;
+    if (locked && s['p'] != unlock.password) throw const EngineFailure(EngineFailureKind.wrongKey);
+    if (time != null && _count(unlock.time) != time) throw const EngineFailure(EngineFailureKind.wrongKey);
+    final identity = unlock.identity;
     if (recipient != null && (identity == null || _hex(identityPublic(identity)) != recipient)) {
       throw const EngineFailure(EngineFailureKind.notForYou);
     }
@@ -125,16 +187,14 @@ class FakeEngine implements EngineGateway {
     return RevealData(
       message: s['m'] as String,
       hint: locked ? s['h'] as String : '',
-      lock: recipient != null
-          ? LockType.recipient
-          : locked
-          ? LockType.password
-          : LockType.open,
+      lock: _inspect(s).lock,
       bitsRead: 4800,
       bytesCorrected: 2,
       sender: card == null ? null : SenderCard(public: _unhex(card['k'] as String), name: card['n'] as String, verified: recipient != null),
     );
   }
+
+  static int _count(Uint8List? x) => x == null ? -1 : x.fold(0, (a, b) => a * 256 + b);
 
   static String _hex(Uint8List b) => [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
   static Uint8List _unhex(String h) => Uint8List.fromList([for (var i = 0; i < h.length; i += 2) int.parse(h.substring(i, i + 2), radix: 16)]);
@@ -207,6 +267,146 @@ class FakeEngine implements EngineGateway {
   Future<List<ChannelSurvival>> survival(PvImage sealed) async {
     _find(sealed);
     return survivalReport;
+  }
+
+  // ------------------------------------------------------------ audio, video
+
+  @override
+  MediaFormat? mediaKind(Uint8List file) => _starts(file, _fileMagic)
+      ? MediaFormat.image
+      : _starts(file, _audioMagic)
+      ? MediaFormat.audio
+      : _starts(file, _videoMagic)
+      ? MediaFormat.video
+      : null;
+
+  List<int> _fields(Uint8List file, List<int> magic) {
+    if (!_starts(file, magic) || file.length < _clipHeader) throw const EngineFailure(EngineFailureKind.unreadable);
+    return [for (var i = 0; i < 4; i++) _readU32(file, 4 + 4 * i)];
+  }
+
+  @override
+  Future<AudioClip> audioInfo(Uint8List file) async {
+    await _wait();
+    final [rate, frames, ms, _] = _fields(file, _audioMagic);
+    if (ms > 180000) throw const EngineFailure(EngineFailureKind.tooLong, '180');
+    const columns = 8, rows = 4;
+    return AudioClip(
+      rate: rate,
+      channels: 1,
+      frames: frames,
+      durationMs: ms,
+      spectrum: Uint8List.fromList([for (var i = 0; i < columns * rows; i++) (i * 37) % 256]),
+      columns: columns,
+      rows: rows,
+    );
+  }
+
+  /// A second of audio holds 4 bytes of frame, about what the real dense layout does.
+  @override
+  int audioMessageCapacity(AudioClip clip, LockType lock, {int hintBytes = 0, int? senderNameBytes}) =>
+      _room(clip.durationMs ~/ 250, lock, hintBytes, senderNameBytes);
+
+  int _room(int container, LockType lock, int hintBytes, int? senderNameBytes) => switch (lock) {
+    LockType.shares => 0,
+    _ =>
+      container -
+          hintBytes -
+          (senderNameBytes == null ? 0 : 33 + senderNameBytes) -
+          switch (lock) {
+            LockType.recipient => 96,
+            LockType.timeLock => timeOverhead,
+            _ => 0,
+          },
+  };
+
+  Future<Uint8List> _sealClip(Uint8List file, int room, String message, LockChoice lock, SealSender? sender) async {
+    final head = _secret(message, lock, sender, room);
+    if (head.length > _clipRoom) throw const EngineFailure(EngineFailureKind.capacityExceeded);
+    sealCalls++;
+    return Uint8List.fromList(file)..setRange(_clipHeader, _clipHeader + head.length, head);
+  }
+
+  @override
+  Future<Uint8List> sealAudio(Uint8List file, String message, LockChoice lock, {SealSender? sender}) async {
+    final clip = await audioInfo(file);
+    final room = audioMessageCapacity(clip, _type(lock), hintBytes: _hintBytes(lock), senderNameBytes: _nameBytes(sender));
+    return _sealClip(file, room, message, lock, sender);
+  }
+
+  Map<String, dynamic> _findClip(Uint8List file, List<int> magic) {
+    _fields(file, magic);
+    return _findAt(file, _clipHeader);
+  }
+
+  @override
+  Future<Inspection> inspectAudio(Uint8List file) async => _inspect(_findClip(file, _audioMagic));
+
+  @override
+  Future<RevealData> revealAudio(Uint8List file, Unlock unlock) async {
+    await _wait();
+    return _open(_findClip(file, _audioMagic), unlock);
+  }
+
+  @override
+  Future<List<ChannelSurvival>> audioSurvival(Uint8List sealed) async {
+    _findClip(sealed, _audioMagic);
+    return clipSurvival;
+  }
+
+  @override
+  Future<VideoClip> videoInfo(Uint8List file) async {
+    await _wait();
+    final [w, h, frames, ms] = _fields(file, _videoMagic);
+    if (ms > 60000) throw const EngineFailure(EngineFailureKind.tooLong, '60');
+    return VideoClip(
+      width: w,
+      height: h,
+      frames: frames,
+      durationMs: ms,
+      hasAudio: true,
+      poster: PvImage(width: 4, height: 4, rgba: Uint8List(64)),
+    );
+  }
+
+  /// One frame in three holds a bit per 8×8 block, about a quarter of it message.
+  @override
+  int videoMessageCapacity(VideoClip clip, LockType lock, {int hintBytes = 0, int? senderNameBytes}) =>
+      _room(((clip.frames + 2) ~/ 3) * (clip.width ~/ 8) * (clip.height ~/ 8) ~/ 32, lock, hintBytes, senderNameBytes);
+
+  @override
+  Future<Uint8List> sealVideo(Uint8List file, String message, LockChoice lock, {SealSender? sender}) async {
+    final clip = await videoInfo(file);
+    final room = videoMessageCapacity(clip, _type(lock), hintBytes: _hintBytes(lock), senderNameBytes: _nameBytes(sender));
+    return _sealClip(file, room, message, lock, sender);
+  }
+
+  @override
+  Future<Inspection> inspectVideo(Uint8List file) async => _inspect(_findClip(file, _videoMagic));
+
+  @override
+  Future<RevealData> revealVideo(Uint8List file, Unlock unlock) async {
+    await _wait();
+    return _open(_findClip(file, _videoMagic), unlock);
+  }
+
+  @override
+  Future<List<ChannelSurvival>> videoSurvival(Uint8List sealed) async {
+    _findClip(sealed, _videoMagic);
+    return clipSurvival;
+  }
+
+  // ------------------------------------------------------------ time lock
+
+  @override
+  Future<int> timeLockSquarings(int seconds) async => seconds * squaringsPerSecond;
+
+  @override
+  Future<Uint8List> timeLockStep(Uint8List modulus, Uint8List? x, int steps) async {
+    await _wait();
+    if (modulus.isEmpty) throw const EngineFailure(EngineFailureKind.invalidInput, 'modulus');
+    timeSteps.add(steps);
+    return Uint8List.fromList(_u32((x == null ? 0 : _count(x)) + steps));
   }
 
   @override

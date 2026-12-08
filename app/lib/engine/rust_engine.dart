@@ -18,35 +18,19 @@ class RustEngine implements EngineGateway {
       height: cover.height,
       rgba: cover.rgba,
       message: message,
-      lock: switch (lock) {
-        OpenLock() => const rust.SealLock.open(),
-        PasswordLock(:final password, :final hint) => rust.SealLock.password(password: password, hint: hint),
-        RecipientLock(:final public) => rust.SealLock.recipient(public: public),
-      },
-      sender: sender == null ? null : rust.SealSender(secret: sender.secret, name: sender.name),
+      lock: sealLock(lock),
+      sender: _sender(sender),
     );
     return PvImage(width: cover.width, height: cover.height, rgba: Uint8List.fromList(out));
   });
 
   @override
-  Future<Inspection> inspectImage(PvImage image) => _guard(() async {
-    final i = await rust.inspectImage(width: image.width, height: image.height, rgba: image.rgba);
-    return Inspection(lock: mapLock(i.lock), hint: i.hint);
-  });
+  Future<Inspection> inspectImage(PvImage image) =>
+      _guard(() async => mapInspection(await rust.inspectImage(width: image.width, height: image.height, rgba: image.rgba)));
 
   @override
-  Future<RevealData> revealImage(PvImage image, {String? password, Uint8List? identity}) => _guard(() async {
-    final r = await rust.revealImage(width: image.width, height: image.height, rgba: image.rgba, password: password, identity: identity);
-    final s = r.sender;
-    return RevealData(
-      message: r.message,
-      hint: r.hint,
-      lock: mapLock(r.lock),
-      bitsRead: r.bitsRead,
-      bytesCorrected: r.bytesCorrected,
-      sender: s == null ? null : SenderCard(public: Uint8List.fromList(s.public), name: s.name, verified: s.verified),
-    );
-  });
+  Future<RevealData> revealImage(PvImage image, Unlock unlock) =>
+      _guard(() async => mapReveal(await rust.revealImage(width: image.width, height: image.height, rgba: image.rgba, unlock: unlockWith(unlock))));
 
   @override
   Uint8List identityNew() => Uint8List.fromList(rust.identityNew());
@@ -84,8 +68,7 @@ class RustEngine implements EngineGateway {
 
   @override
   Future<List<ChannelSurvival>> survival(PvImage sealed) => _guard(() async {
-    final report = await rust.survival(width: sealed.width, height: sealed.height, rgba: sealed.rgba);
-    return [for (final r in report) ChannelSurvival(mapChannel(r.channel), mapVerdict(r.verdict))];
+    return mapSurvival(await rust.survival(width: sealed.width, height: sealed.height, rgba: sealed.rgba));
   });
 
   @override
@@ -96,6 +79,123 @@ class RustEngine implements EngineGateway {
 
   @override
   Future<Uint8List> vaultOpen(Uint8List key, Uint8List blob) => _guard(() async => Uint8List.fromList(await rust.vaultOpen(key: key, blob: blob)));
+
+  @override
+  MediaFormat? mediaKind(Uint8List file) => switch (rust.mediaKind(file: file)) {
+    rust.FileKind.image => MediaFormat.image,
+    rust.FileKind.audio => MediaFormat.audio,
+    rust.FileKind.video => MediaFormat.video,
+    null => null,
+  };
+
+  @override
+  Future<AudioClip> audioInfo(Uint8List file) => _guard(() async => mapAudio(await rust.audioInfo(file: file)));
+
+  @override
+  int audioMessageCapacity(AudioClip clip, LockType lock, {int hintBytes = 0, int? senderNameBytes}) => rust.audioMessageCapacity(
+    frames: BigInt.from(clip.frames),
+    rate: clip.rate,
+    lock: foundLock(lock),
+    hintBytes: hintBytes,
+    senderNameBytes: senderNameBytes,
+  );
+
+  @override
+  Future<Uint8List> sealAudio(Uint8List file, String message, LockChoice lock, {SealSender? sender}) =>
+      _guard(() => rust.sealAudio(file: file, message: message, lock: sealLock(lock), sender: _sender(sender)));
+
+  @override
+  Future<Inspection> inspectAudio(Uint8List file) => _guard(() async => mapInspection(await rust.inspectAudio(file: file)));
+
+  @override
+  Future<RevealData> revealAudio(Uint8List file, Unlock unlock) =>
+      _guard(() async => mapReveal(await rust.revealAudio(file: file, unlock: unlockWith(unlock))));
+
+  @override
+  Future<List<ChannelSurvival>> audioSurvival(Uint8List sealed) => _guard(() async => mapSurvival(await rust.audioSurvival(file: sealed)));
+
+  @override
+  Future<VideoClip> videoInfo(Uint8List file) => _guard(() async => mapVideo(await rust.videoInfo(file: file)));
+
+  @override
+  int videoMessageCapacity(VideoClip clip, LockType lock, {int hintBytes = 0, int? senderNameBytes}) => rust.videoMessageCapacity(
+    frames: clip.frames,
+    width: clip.width,
+    height: clip.height,
+    lock: foundLock(lock),
+    hintBytes: hintBytes,
+    senderNameBytes: senderNameBytes,
+  );
+
+  @override
+  Future<Uint8List> sealVideo(Uint8List file, String message, LockChoice lock, {SealSender? sender}) =>
+      _guard(() => rust.sealVideo(file: file, message: message, lock: sealLock(lock), sender: _sender(sender)));
+
+  @override
+  Future<Inspection> inspectVideo(Uint8List file) => _guard(() async => mapInspection(await rust.inspectVideo(file: file)));
+
+  @override
+  Future<RevealData> revealVideo(Uint8List file, Unlock unlock) =>
+      _guard(() async => mapReveal(await rust.revealVideo(file: file, unlock: unlockWith(unlock))));
+
+  @override
+  Future<List<ChannelSurvival>> videoSurvival(Uint8List sealed) => _guard(() async => mapSurvival(await rust.videoSurvival(file: sealed)));
+
+  @override
+  Future<int> timeLockSquarings(int seconds) async => (await rust.timeLockSquarings(seconds: seconds)).toInt();
+
+  @override
+  Future<Uint8List> timeLockStep(Uint8List modulus, Uint8List? x, int steps) =>
+      _guard(() => rust.timeLockStep(modulus: modulus, x: x, steps: BigInt.from(steps)));
+
+  static rust.SealSender? _sender(SealSender? s) => s == null ? null : rust.SealSender(secret: s.secret, name: s.name);
+
+  static rust.SealLock sealLock(LockChoice lock) => switch (lock) {
+    OpenLock() => const rust.SealLock.open(),
+    PasswordLock(:final password, :final hint) => rust.SealLock.password(password: password, hint: hint),
+    RecipientLock(:final public) => rust.SealLock.recipient(public: public),
+    TimeLock(:final squarings) => rust.SealLock.time(squarings: BigInt.from(squarings)),
+  };
+
+  static rust.UnlockWith unlockWith(Unlock u) => rust.UnlockWith(password: u.password, identity: u.identity, time: u.time);
+
+  static Inspection mapInspection(rust.InspectResult i) {
+    final t = i.time;
+    return Inspection(
+      lock: mapLock(i.lock),
+      hint: i.hint,
+      time: t == null ? null : TimePuzzle(modulus: Uint8List.fromList(t.modulus), squarings: t.squarings.toInt()),
+    );
+  }
+
+  static RevealData mapReveal(rust.RevealResult r) {
+    final s = r.sender;
+    return RevealData(
+      message: r.message,
+      hint: r.hint,
+      lock: mapLock(r.lock),
+      bitsRead: r.bitsRead,
+      bytesCorrected: r.bytesCorrected,
+      sender: s == null ? null : SenderCard(public: Uint8List.fromList(s.public), name: s.name, verified: s.verified),
+    );
+  }
+
+  static List<ChannelSurvival> mapSurvival(List<rust.ChannelSurvival> report) => [
+    for (final r in report) ChannelSurvival(mapChannel(r.channel), mapVerdict(r.verdict)),
+  ];
+
+  static AudioClip mapAudio(rust.AudioClip a) => AudioClip(
+    rate: a.rate,
+    channels: a.channels,
+    frames: a.frames.toInt(),
+    durationMs: a.durationMs.toInt(),
+    spectrum: Uint8List.fromList(a.spectrum),
+    columns: a.columns,
+    rows: a.rows,
+  );
+
+  static VideoClip mapVideo(rust.VideoClip v) =>
+      VideoClip(width: v.width, height: v.height, frames: v.frames, durationMs: v.durationMs.toInt(), hasAudio: v.hasAudio, poster: _image(v.poster));
 
   static PvImage _image(rust.ImageData d) => PvImage(width: d.width, height: d.height, rgba: Uint8List.fromList(d.rgba));
 
@@ -138,6 +238,7 @@ class RustEngine implements EngineGateway {
     rust.EngineError_Unsupported(:final feature) => EngineFailure(EngineFailureKind.unsupported, feature),
     rust.EngineError_InvalidInput(:final reason) => EngineFailure(EngineFailureKind.invalidInput, reason),
     rust.EngineError_UnreadableMedia() => const EngineFailure(EngineFailureKind.unreadable),
+    rust.EngineError_TooLong(:final maxSeconds) => EngineFailure(EngineFailureKind.tooLong, '$maxSeconds'),
   };
 
   static T _sync<T>(T Function() body) {
