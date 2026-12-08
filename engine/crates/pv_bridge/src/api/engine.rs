@@ -1,5 +1,6 @@
 //! Dart-facing engine API. Mirrors `pv_core::api` with FFI-friendly types.
 
+use pv_core::api::{Inspection, RevealOutput, Unlock};
 use pv_core::survival::{Channel, Verdict};
 use pv_core::{LockKind, LockSpec, RgbaImage};
 
@@ -14,6 +15,27 @@ pub enum SealLock {
     Recipient {
         public: Vec<u8>,
     },
+    /// "Tiempo": opening takes this many sequential squarings
+    /// (see [`time_lock_squarings`]).
+    Time {
+        squarings: u64,
+    },
+}
+
+/// What the opener brings: the answer ("Clave"), this phone's identity
+/// ("Solo para") or the finished squaring ("Tiempo").
+#[derive(Default)]
+pub struct UnlockWith {
+    pub password: Option<String>,
+    pub identity: Option<Vec<u8>>,
+    pub time: Option<Vec<u8>>,
+}
+
+/// What a "Tiempo" lock asks for: square from the start this many times modulo `modulus`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimePuzzle {
+    pub modulus: Vec<u8>,
+    pub squarings: u64,
 }
 
 /// Your identity when sealing: secret key (from the keystore) and name.
@@ -63,6 +85,7 @@ pub enum EngineError {
     Unsupported { feature: String },
     InvalidInput { reason: String },
     UnreadableMedia,
+    TooLong { max_seconds: u32 },
 }
 
 /// Decoded pixels of a file: RGBA8, row-major.
@@ -70,6 +93,28 @@ pub struct ImageData {
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
+}
+
+/// A picked audio clip, described for the hide screen.
+pub struct AudioClip {
+    pub rate: u32,
+    pub channels: u16,
+    pub frames: u64,
+    pub duration_ms: u64,
+    /// `columns` × `rows` levels (0–255), column by column, low band first.
+    pub spectrum: Vec<u8>,
+    pub columns: u32,
+    pub rows: u32,
+}
+
+/// A picked video, described for the hide screen. Size is the sealed one.
+pub struct VideoClip {
+    pub width: u32,
+    pub height: u32,
+    pub frames: u32,
+    pub duration_ms: u64,
+    pub has_audio: bool,
+    pub poster: ImageData,
 }
 
 /// A way people send photos.
@@ -106,10 +151,41 @@ pub struct RevealResult {
     pub bytes_corrected: u32,
 }
 
-/// Lock and hint, read without opening.
+/// Lock and hint, read without opening; a "Tiempo" lock adds its puzzle.
 pub struct InspectResult {
     pub lock: FoundLock,
     pub hint: String,
+    pub time: Option<TimePuzzle>,
+}
+
+impl From<Inspection> for InspectResult {
+    fn from(i: Inspection) -> Self {
+        Self {
+            lock: i.lock.into(),
+            hint: i.hint,
+            time: i.time.map(|p| TimePuzzle { modulus: p.modulus, squarings: p.squarings }),
+        }
+    }
+}
+
+impl From<RevealOutput> for RevealResult {
+    fn from(out: RevealOutput) -> Self {
+        Self {
+            message: out.message,
+            hint: out.hint,
+            lock: out.report.lock.into(),
+            sender: out.sender.map(|s| RevealSender { public: s.public.to_vec(), name: s.name, verified: s.verified }),
+            blocks_read: out.report.blocks_read as u32,
+            bits_read: out.report.bits_read as u32,
+            bytes_corrected: out.report.bytes_corrected as u32,
+        }
+    }
+}
+
+impl UnlockWith {
+    fn as_unlock(&self) -> Unlock<'_> {
+        Unlock { password: self.password.as_deref(), identity: self.identity.as_deref(), time: self.time.as_deref() }
+    }
 }
 
 impl From<LockKind> for FoundLock {
@@ -182,8 +258,27 @@ impl From<pv_core::Error> for EngineError {
             E::Unsupported(f) => Self::Unsupported { feature: f.to_string() },
             E::InvalidInput(r) => Self::InvalidInput { reason: r.to_string() },
             E::UnreadableMedia => Self::UnreadableMedia,
+            E::TooLong { max_seconds } => Self::TooLong { max_seconds },
         }
     }
+}
+
+fn sealing(lock: SealLock, sender: Option<SealSender>) -> Result<(LockSpec, Option<pv_core::Sender>), EngineError> {
+    let spec = match lock {
+        SealLock::Open => LockSpec::Open,
+        SealLock::Password { password, hint } => LockSpec::Password { password, hint },
+        SealLock::Recipient { public } => LockSpec::Recipient { public: key32(&public)? },
+        SealLock::Time { squarings } => LockSpec::TimeLock { squarings },
+    };
+    let sender = match sender {
+        Some(s) => Some(pv_core::Sender { secret: key32(&s.secret)?, name: s.name }),
+        None => None,
+    };
+    Ok((spec, sender))
+}
+
+fn verdicts(report: Vec<(Channel, Verdict)>) -> Vec<ChannelSurvival> {
+    report.into_iter().map(|(c, v)| ChannelSurvival { channel: c.into(), verdict: v.into() }).collect()
 }
 
 fn image(width: u32, height: u32, rgba: Vec<u8>) -> Result<RgbaImage, EngineError> {
@@ -219,42 +314,18 @@ pub fn seal_image(
     lock: SealLock,
     sender: Option<SealSender>,
 ) -> Result<Vec<u8>, EngineError> {
-    let spec = match lock {
-        SealLock::Open => LockSpec::Open,
-        SealLock::Password { password, hint } => LockSpec::Password { password, hint },
-        SealLock::Recipient { public } => LockSpec::Recipient { public: key32(&public)? },
-    };
-    let sender = match sender {
-        Some(s) => Some(pv_core::Sender { secret: key32(&s.secret)?, name: s.name }),
-        None => None,
-    };
+    let (spec, sender) = sealing(lock, sender)?;
     Ok(pv_core::seal_image(&image(width, height, rgba)?, &message, &spec, sender.as_ref())?.pixels)
 }
 
 /// Reads lock kind and hint without opening the message.
 pub fn inspect_image(width: u32, height: u32, rgba: Vec<u8>) -> Result<InspectResult, EngineError> {
-    let i = pv_core::api::inspect_image(&image(width, height, rgba)?)?;
-    Ok(InspectResult { lock: i.lock.into(), hint: i.hint })
+    Ok(pv_core::api::inspect_image(&image(width, height, rgba)?)?.into())
 }
 
 /// Finds and opens the hidden message.
-pub fn reveal_image(
-    width: u32,
-    height: u32,
-    rgba: Vec<u8>,
-    password: Option<String>,
-    identity: Option<Vec<u8>>,
-) -> Result<RevealResult, EngineError> {
-    let out = pv_core::reveal_image(&image(width, height, rgba)?, password.as_deref(), identity.as_deref())?;
-    Ok(RevealResult {
-        message: out.message,
-        hint: out.hint,
-        lock: out.report.lock.into(),
-        sender: out.sender.map(|s| RevealSender { public: s.public.to_vec(), name: s.name, verified: s.verified }),
-        blocks_read: out.report.blocks_read as u32,
-        bits_read: out.report.bits_read as u32,
-        bytes_corrected: out.report.bytes_corrected as u32,
-    })
+pub fn reveal_image(width: u32, height: u32, rgba: Vec<u8>, unlock: UnlockWith) -> Result<RevealResult, EngineError> {
+    Ok(pv_core::reveal_image(&image(width, height, rgba)?, &unlock.as_unlock())?.into())
 }
 
 #[flutter_rust_bridge::frb(init)]
@@ -279,8 +350,140 @@ pub fn encode_png(width: u32, height: u32, rgba: Vec<u8>) -> Result<Vec<u8>, Eng
 
 /// Measures whether the hidden message survives each sharing channel.
 pub fn survival(width: u32, height: u32, rgba: Vec<u8>) -> Result<Vec<ChannelSurvival>, EngineError> {
-    let report = pv_core::survival(&image(width, height, rgba)?)?;
-    Ok(report.into_iter().map(|(c, v)| ChannelSurvival { channel: c.into(), verdict: v.into() }).collect())
+    Ok(verdicts(pv_core::survival(&image(width, height, rgba)?)?))
+}
+
+// ---------------------------------------------------------------- audio
+
+/// Decodes a picked audio file and describes it (length, spectrogram).
+pub fn audio_info(file: Vec<u8>) -> Result<AudioClip, EngineError> {
+    let i = pv_core::api::audio_info(&file)?;
+    Ok(AudioClip {
+        rate: i.rate,
+        channels: i.channels,
+        frames: i.frames as u64,
+        duration_ms: i.duration_ms,
+        spectrum: i.spectrum,
+        columns: i.columns as u32,
+        rows: pv_core::api::SPECTRUM_ROWS as u32,
+    })
+}
+
+/// Maximum message bytes (UTF-8) for a clip of `frames` samples at `rate`.
+#[flutter_rust_bridge::frb(sync)]
+pub fn audio_message_capacity(
+    frames: u64,
+    rate: u32,
+    lock: FoundLock,
+    hint_bytes: u32,
+    sender_name_bytes: Option<u32>,
+) -> u32 {
+    pv_core::api::audio_message_capacity(
+        frames as usize,
+        rate,
+        lock.into(),
+        hint_bytes as usize,
+        sender_name_bytes.map(|n| n as usize),
+    ) as u32
+}
+
+/// Hides `message` in an audio file; returns the sealed clip as WAV.
+pub fn seal_audio(
+    file: Vec<u8>,
+    message: String,
+    lock: SealLock,
+    sender: Option<SealSender>,
+) -> Result<Vec<u8>, EngineError> {
+    let (spec, sender) = sealing(lock, sender)?;
+    Ok(pv_core::api::seal_audio(&file, &message, &spec, sender.as_ref())?)
+}
+
+/// Lock and hint of the secret in an audio file.
+pub fn inspect_audio(file: Vec<u8>) -> Result<InspectResult, EngineError> {
+    Ok(pv_core::api::inspect_audio(&file)?.into())
+}
+
+/// Finds and opens the message in an audio file.
+pub fn reveal_audio(file: Vec<u8>, unlock: UnlockWith) -> Result<RevealResult, EngineError> {
+    Ok(pv_core::api::reveal_audio(&file, &unlock.as_unlock())?.into())
+}
+
+/// Whether the message in a sealed audio file survives each app's voice notes.
+pub fn audio_survival(file: Vec<u8>) -> Result<Vec<ChannelSurvival>, EngineError> {
+    Ok(verdicts(pv_core::api::audio_survival(&file)?))
+}
+
+// ---------------------------------------------------------------- video
+
+/// Reads a picked video: sealed size, length, sound and a poster frame.
+pub fn video_info(file: Vec<u8>) -> Result<VideoClip, EngineError> {
+    let i = pv_video::video_info(&file)?;
+    Ok(VideoClip {
+        width: i.width as u32,
+        height: i.height as u32,
+        frames: i.frames as u32,
+        duration_ms: i.duration_ms,
+        has_audio: i.has_audio,
+        poster: i.poster.into(),
+    })
+}
+
+/// Maximum message bytes (UTF-8) for a sealed video of `frames` frames of `width`×`height`.
+#[flutter_rust_bridge::frb(sync)]
+pub fn video_message_capacity(
+    frames: u32,
+    width: u32,
+    height: u32,
+    lock: FoundLock,
+    hint_bytes: u32,
+    sender_name_bytes: Option<u32>,
+) -> u32 {
+    pv_video::video_message_capacity(
+        frames as usize,
+        width as usize,
+        height as usize,
+        lock.into(),
+        hint_bytes as usize,
+        sender_name_bytes.map(|n| n as usize),
+    ) as u32
+}
+
+/// Hides `message` in a video; returns the sealed MP4.
+pub fn seal_video(
+    file: Vec<u8>,
+    message: String,
+    lock: SealLock,
+    sender: Option<SealSender>,
+) -> Result<Vec<u8>, EngineError> {
+    let (spec, sender) = sealing(lock, sender)?;
+    Ok(pv_video::seal_video(&file, &message, &spec, sender.as_ref())?)
+}
+
+/// Lock and hint of the secret in a video.
+pub fn inspect_video(file: Vec<u8>) -> Result<InspectResult, EngineError> {
+    Ok(pv_video::inspect_video(&file)?.into())
+}
+
+/// Finds and opens the message in a video.
+pub fn reveal_video(file: Vec<u8>, unlock: UnlockWith) -> Result<RevealResult, EngineError> {
+    Ok(pv_video::reveal_video(&file, &unlock.as_unlock())?.into())
+}
+
+/// Whether the message in a sealed video survives each app.
+pub fn video_survival(file: Vec<u8>) -> Result<Vec<ChannelSurvival>, EngineError> {
+    Ok(verdicts(pv_video::video_survival(&file)?))
+}
+
+// ---------------------------------------------------------------- time lock
+
+/// Squarings that take about `seconds` on this phone (measured now).
+pub fn time_lock_squarings(seconds: u32) -> u64 {
+    pv_core::api::time_lock_squarings(seconds)
+}
+
+/// Advances a "Tiempo" puzzle by `steps` squarings; `x` is `None` at the start.
+pub fn time_lock_step(modulus: Vec<u8>, x: Option<Vec<u8>>, steps: u64) -> Result<Vec<u8>, EngineError> {
+    Ok(pv_core::api::time_lock_step(&modulus, x.as_deref(), steps)?)
 }
 
 /// A fresh random 32-byte vault key, to be kept in the platform keystore.
@@ -360,16 +563,16 @@ mod tests {
         let info = inspect_image(w, h, sealed.clone()).unwrap();
         assert_eq!(info.lock, FoundLock::Password);
         assert_eq!(info.hint, "pista");
-        assert!(matches!(reveal_image(w, h, sealed.clone(), None, None), Err(EngineError::WrongKey)));
-        let out = reveal_image(w, h, sealed, Some("k".into()), None).unwrap();
+        assert!(matches!(reveal_image(w, h, sealed.clone(), UnlockWith::default()), Err(EngineError::WrongKey)));
+        let out = reveal_image(w, h, sealed, UnlockWith { password: Some("k".into()), ..Default::default() }).unwrap();
         assert_eq!(out.message, "hola");
         assert!(out.bits_read > 0);
     }
 
     #[test]
     fn errors_translate() {
-        assert!(matches!(reveal_image(16, 16, cover(16, 16), None, None), Err(EngineError::NotFound)));
-        assert!(matches!(reveal_image(2, 2, vec![0; 3], None, None), Err(EngineError::InvalidInput { .. })));
+        assert!(matches!(reveal_image(16, 16, cover(16, 16), UnlockWith::default()), Err(EngineError::NotFound)));
+        assert!(matches!(reveal_image(2, 2, vec![0; 3], UnlockWith::default()), Err(EngineError::InvalidInput { .. })));
         assert!(matches!(
             seal_image(64, 64, cover(64, 64), "x".repeat(50), SealLock::Open, None),
             Err(EngineError::CapacityExceeded { .. })
@@ -430,11 +633,15 @@ mod tests {
         let lock = SealLock::Recipient { public: bea_pub.clone() };
         let sender = SealSender { secret: ana.clone(), name: "Ana".into() };
         let sealed = seal_image(w, h, cover(w, h), "hola".into(), lock, Some(sender)).unwrap();
-        let out = reveal_image(w, h, sealed.clone(), None, Some(bea.clone())).unwrap();
+        let out = reveal_image(w, h, sealed.clone(), UnlockWith { identity: Some(bea.clone()), ..Default::default() })
+            .unwrap();
         let from = out.sender.unwrap();
         assert_eq!((out.message.as_str(), from.name.as_str(), from.verified), ("hola", "Ana", true));
         assert_eq!(from.public, ana_pub);
-        assert!(matches!(reveal_image(w, h, sealed, None, Some(ana.clone())), Err(EngineError::NotForYou)));
+        assert!(matches!(
+            reveal_image(w, h, sealed, UnlockWith { identity: Some(ana.clone()), ..Default::default() }),
+            Err(EngineError::NotForYou)
+        ));
         let bad = SealLock::Recipient { public: vec![1] };
         assert!(matches!(seal_image(w, h, cover(w, h), "x".into(), bad, None), Err(EngineError::InvalidInput { .. })));
         let bad_sender = SealSender { secret: vec![1], name: "Ana".into() };
@@ -461,5 +668,76 @@ mod tests {
             let _ = LockKind::from(k);
         }
         assert_eq!(EngineError::from(pv_core::Error::NotForYou), EngineError::NotForYou);
+    }
+
+    /// A 40 s stereo clip with a few moving tones, as a WAV file.
+    fn song() -> Vec<u8> {
+        let rate = 44_100;
+        let samples: Vec<f32> = (0..rate as usize * 40)
+            .flat_map(|i| {
+                let t = i as f32 / rate as f32;
+                let f = [220.0, 330.0, 440.0, 550.0][(t * 2.0) as usize % 4];
+                let v = 0.2 * (std::f32::consts::TAU * f * t).sin()
+                    + 0.1 * (std::f32::consts::TAU * f * 2.5 * t).sin()
+                    + 0.05 * (std::f32::consts::TAU * 1_900.0 * t).sin();
+                [v, v * 0.8]
+            })
+            .collect();
+        pv_core::media::sound::encode_wav(&pv_core::media::audio::Pcm::new(rate, 2, samples).unwrap())
+    }
+
+    #[test]
+    fn audio_seal_inspect_reveal() {
+        let file = song();
+        let clip = audio_info(file.clone()).unwrap();
+        assert_eq!((clip.rate, clip.channels, clip.duration_ms), (44_100, 2, 40_000));
+        assert_eq!(clip.spectrum.len() as u32, clip.columns * clip.rows);
+        let cap = audio_message_capacity(clip.frames, clip.rate, FoundLock::Password, 5, None);
+        assert!(cap > 4, "{cap}");
+        let lock = SealLock::Password { password: "k".into(), hint: "pista".into() };
+        let sealed = seal_audio(file.clone(), "hola".into(), lock, None).unwrap();
+        let info = inspect_audio(sealed.clone()).unwrap();
+        assert_eq!((info.lock, info.hint.as_str(), info.time), (FoundLock::Password, "pista", None));
+        let out =
+            reveal_audio(sealed.clone(), UnlockWith { password: Some("k".into()), ..Default::default() }).unwrap();
+        assert_eq!(out.message, "hola");
+        assert!(out.blocks_read > 0);
+        assert_eq!(audio_survival(sealed).unwrap().len(), 3);
+        assert!(matches!(reveal_audio(file, UnlockWith::default()), Err(EngineError::NotFound)));
+        assert!(matches!(audio_info(vec![1, 2, 3]), Err(EngineError::UnreadableMedia)));
+    }
+
+    #[test]
+    fn video_seal_inspect_reveal() {
+        let file = include_bytes!("../../../pv_video/tests/fixtures/high_bframes_rotated.mp4").to_vec();
+        let clip = video_info(file.clone()).unwrap();
+        assert_eq!((clip.width, clip.height, clip.frames, clip.has_audio), (176, 320, 30, true));
+        assert_eq!((clip.poster.width, clip.poster.height), (176, 320));
+        let cap = video_message_capacity(clip.frames, clip.width, clip.height, FoundLock::Open, 0, None);
+        assert!(cap > 100, "{cap}");
+        let sealed = seal_video(file.clone(), "hola".into(), SealLock::Open, None).unwrap();
+        assert_eq!(inspect_video(sealed.clone()).unwrap().lock, FoundLock::Open);
+        assert_eq!(reveal_video(sealed.clone(), UnlockWith::default()).unwrap().message, "hola");
+        assert_eq!(video_survival(sealed).unwrap().len(), 3);
+        assert!(matches!(reveal_video(file, UnlockWith::default()), Err(EngineError::NotFound)));
+        assert!(matches!(video_info(vec![1, 2, 3]), Err(EngineError::UnreadableMedia)));
+    }
+
+    #[test]
+    fn time_lock_through_the_bridge() {
+        let (w, h) = (640, 480);
+        let sealed = seal_image(w, h, cover(w, h), "hola".into(), SealLock::Time { squarings: 50 }, None).unwrap();
+        let puzzle = inspect_image(w, h, sealed.clone()).unwrap().time.unwrap();
+        assert_eq!(puzzle.squarings, 50);
+        let half = time_lock_step(puzzle.modulus.clone(), None, 20).unwrap();
+        let done = time_lock_step(puzzle.modulus, Some(half), 30).unwrap();
+        let out = reveal_image(w, h, sealed, UnlockWith { time: Some(done), ..Default::default() }).unwrap();
+        assert_eq!((out.message.as_str(), out.lock), ("hola", FoundLock::TimeLock));
+        assert!(time_lock_squarings(1) > 0);
+        assert!(time_lock_step(vec![], None, 1).is_err());
+        assert_eq!(
+            EngineError::from(pv_core::Error::TooLong { max_seconds: 60 }),
+            EngineError::TooLong { max_seconds: 60 }
+        );
     }
 }

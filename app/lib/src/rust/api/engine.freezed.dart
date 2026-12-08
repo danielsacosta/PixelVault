@@ -56,7 +56,7 @@ extension EngineErrorPatterns on EngineError {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult Function( EngineError_NotFound value)?  notFound,TResult Function( EngineError_Corrupted value)?  corrupted,TResult Function( EngineError_WrongKey value)?  wrongKey,TResult Function( EngineError_NotForYou value)?  notForYou,TResult Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult Function( EngineError_Unsupported value)?  unsupported,TResult Function( EngineError_InvalidInput value)?  invalidInput,TResult Function( EngineError_UnreadableMedia value)?  unreadableMedia,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult Function( EngineError_NotFound value)?  notFound,TResult Function( EngineError_Corrupted value)?  corrupted,TResult Function( EngineError_WrongKey value)?  wrongKey,TResult Function( EngineError_NotForYou value)?  notForYou,TResult Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult Function( EngineError_Unsupported value)?  unsupported,TResult Function( EngineError_InvalidInput value)?  invalidInput,TResult Function( EngineError_UnreadableMedia value)?  unreadableMedia,TResult Function( EngineError_TooLong value)?  tooLong,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded() when capacityExceeded != null:
@@ -68,7 +68,8 @@ return notForYou(_that);case EngineError_UnsupportedVersion() when unsupportedVe
 return unsupportedVersion(_that);case EngineError_Unsupported() when unsupported != null:
 return unsupported(_that);case EngineError_InvalidInput() when invalidInput != null:
 return invalidInput(_that);case EngineError_UnreadableMedia() when unreadableMedia != null:
-return unreadableMedia(_that);case _:
+return unreadableMedia(_that);case EngineError_TooLong() when tooLong != null:
+return tooLong(_that);case _:
   return orElse();
 
 }
@@ -86,7 +87,7 @@ return unreadableMedia(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EngineError_CapacityExceeded value)  capacityExceeded,required TResult Function( EngineError_NotFound value)  notFound,required TResult Function( EngineError_Corrupted value)  corrupted,required TResult Function( EngineError_WrongKey value)  wrongKey,required TResult Function( EngineError_NotForYou value)  notForYou,required TResult Function( EngineError_UnsupportedVersion value)  unsupportedVersion,required TResult Function( EngineError_Unsupported value)  unsupported,required TResult Function( EngineError_InvalidInput value)  invalidInput,required TResult Function( EngineError_UnreadableMedia value)  unreadableMedia,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EngineError_CapacityExceeded value)  capacityExceeded,required TResult Function( EngineError_NotFound value)  notFound,required TResult Function( EngineError_Corrupted value)  corrupted,required TResult Function( EngineError_WrongKey value)  wrongKey,required TResult Function( EngineError_NotForYou value)  notForYou,required TResult Function( EngineError_UnsupportedVersion value)  unsupportedVersion,required TResult Function( EngineError_Unsupported value)  unsupported,required TResult Function( EngineError_InvalidInput value)  invalidInput,required TResult Function( EngineError_UnreadableMedia value)  unreadableMedia,required TResult Function( EngineError_TooLong value)  tooLong,}){
 final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded():
@@ -98,7 +99,8 @@ return notForYou(_that);case EngineError_UnsupportedVersion():
 return unsupportedVersion(_that);case EngineError_Unsupported():
 return unsupported(_that);case EngineError_InvalidInput():
 return invalidInput(_that);case EngineError_UnreadableMedia():
-return unreadableMedia(_that);}
+return unreadableMedia(_that);case EngineError_TooLong():
+return tooLong(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -112,7 +114,7 @@ return unreadableMedia(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult? Function( EngineError_NotFound value)?  notFound,TResult? Function( EngineError_Corrupted value)?  corrupted,TResult? Function( EngineError_WrongKey value)?  wrongKey,TResult? Function( EngineError_NotForYou value)?  notForYou,TResult? Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult? Function( EngineError_Unsupported value)?  unsupported,TResult? Function( EngineError_InvalidInput value)?  invalidInput,TResult? Function( EngineError_UnreadableMedia value)?  unreadableMedia,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EngineError_CapacityExceeded value)?  capacityExceeded,TResult? Function( EngineError_NotFound value)?  notFound,TResult? Function( EngineError_Corrupted value)?  corrupted,TResult? Function( EngineError_WrongKey value)?  wrongKey,TResult? Function( EngineError_NotForYou value)?  notForYou,TResult? Function( EngineError_UnsupportedVersion value)?  unsupportedVersion,TResult? Function( EngineError_Unsupported value)?  unsupported,TResult? Function( EngineError_InvalidInput value)?  invalidInput,TResult? Function( EngineError_UnreadableMedia value)?  unreadableMedia,TResult? Function( EngineError_TooLong value)?  tooLong,}){
 final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded() when capacityExceeded != null:
@@ -124,7 +126,8 @@ return notForYou(_that);case EngineError_UnsupportedVersion() when unsupportedVe
 return unsupportedVersion(_that);case EngineError_Unsupported() when unsupported != null:
 return unsupported(_that);case EngineError_InvalidInput() when invalidInput != null:
 return invalidInput(_that);case EngineError_UnreadableMedia() when unreadableMedia != null:
-return unreadableMedia(_that);case _:
+return unreadableMedia(_that);case EngineError_TooLong() when tooLong != null:
+return tooLong(_that);case _:
   return null;
 
 }
@@ -141,7 +144,7 @@ return unreadableMedia(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int needed,  int available)?  capacityExceeded,TResult Function()?  notFound,TResult Function()?  corrupted,TResult Function()?  wrongKey,TResult Function()?  notForYou,TResult Function( int version)?  unsupportedVersion,TResult Function( String feature)?  unsupported,TResult Function( String reason)?  invalidInput,TResult Function()?  unreadableMedia,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int needed,  int available)?  capacityExceeded,TResult Function()?  notFound,TResult Function()?  corrupted,TResult Function()?  wrongKey,TResult Function()?  notForYou,TResult Function( int version)?  unsupportedVersion,TResult Function( String feature)?  unsupported,TResult Function( String reason)?  invalidInput,TResult Function()?  unreadableMedia,TResult Function( int maxSeconds)?  tooLong,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded() when capacityExceeded != null:
 return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound() when notFound != null:
@@ -152,7 +155,8 @@ return notForYou();case EngineError_UnsupportedVersion() when unsupportedVersion
 return unsupportedVersion(_that.version);case EngineError_Unsupported() when unsupported != null:
 return unsupported(_that.feature);case EngineError_InvalidInput() when invalidInput != null:
 return invalidInput(_that.reason);case EngineError_UnreadableMedia() when unreadableMedia != null:
-return unreadableMedia();case _:
+return unreadableMedia();case EngineError_TooLong() when tooLong != null:
+return tooLong(_that.maxSeconds);case _:
   return orElse();
 
 }
@@ -170,7 +174,7 @@ return unreadableMedia();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int needed,  int available)  capacityExceeded,required TResult Function()  notFound,required TResult Function()  corrupted,required TResult Function()  wrongKey,required TResult Function()  notForYou,required TResult Function( int version)  unsupportedVersion,required TResult Function( String feature)  unsupported,required TResult Function( String reason)  invalidInput,required TResult Function()  unreadableMedia,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int needed,  int available)  capacityExceeded,required TResult Function()  notFound,required TResult Function()  corrupted,required TResult Function()  wrongKey,required TResult Function()  notForYou,required TResult Function( int version)  unsupportedVersion,required TResult Function( String feature)  unsupported,required TResult Function( String reason)  invalidInput,required TResult Function()  unreadableMedia,required TResult Function( int maxSeconds)  tooLong,}) {final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded():
 return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound():
@@ -181,7 +185,8 @@ return notForYou();case EngineError_UnsupportedVersion():
 return unsupportedVersion(_that.version);case EngineError_Unsupported():
 return unsupported(_that.feature);case EngineError_InvalidInput():
 return invalidInput(_that.reason);case EngineError_UnreadableMedia():
-return unreadableMedia();}
+return unreadableMedia();case EngineError_TooLong():
+return tooLong(_that.maxSeconds);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -195,7 +200,7 @@ return unreadableMedia();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int needed,  int available)?  capacityExceeded,TResult? Function()?  notFound,TResult? Function()?  corrupted,TResult? Function()?  wrongKey,TResult? Function()?  notForYou,TResult? Function( int version)?  unsupportedVersion,TResult? Function( String feature)?  unsupported,TResult? Function( String reason)?  invalidInput,TResult? Function()?  unreadableMedia,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int needed,  int available)?  capacityExceeded,TResult? Function()?  notFound,TResult? Function()?  corrupted,TResult? Function()?  wrongKey,TResult? Function()?  notForYou,TResult? Function( int version)?  unsupportedVersion,TResult? Function( String feature)?  unsupported,TResult? Function( String reason)?  invalidInput,TResult? Function()?  unreadableMedia,TResult? Function( int maxSeconds)?  tooLong,}) {final _that = this;
 switch (_that) {
 case EngineError_CapacityExceeded() when capacityExceeded != null:
 return capacityExceeded(_that.needed,_that.available);case EngineError_NotFound() when notFound != null:
@@ -206,7 +211,8 @@ return notForYou();case EngineError_UnsupportedVersion() when unsupportedVersion
 return unsupportedVersion(_that.version);case EngineError_Unsupported() when unsupported != null:
 return unsupported(_that.feature);case EngineError_InvalidInput() when invalidInput != null:
 return invalidInput(_that.reason);case EngineError_UnreadableMedia() when unreadableMedia != null:
-return unreadableMedia();case _:
+return unreadableMedia();case EngineError_TooLong() when tooLong != null:
+return tooLong(_that.maxSeconds);case _:
   return null;
 
 }
@@ -649,6 +655,74 @@ String toString() {
 
 
 /// @nodoc
+
+
+class EngineError_TooLong extends EngineError {
+  const EngineError_TooLong({required this.maxSeconds}): super._();
+  
+
+ final  int maxSeconds;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$EngineError_TooLongCopyWith<EngineError_TooLong> get copyWith => _$EngineError_TooLongCopyWithImpl<EngineError_TooLong>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EngineError_TooLong&&(identical(other.maxSeconds, maxSeconds) || other.maxSeconds == maxSeconds));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,maxSeconds);
+}
+
+@override
+String toString() {
+    return 'EngineError.tooLong(maxSeconds: $maxSeconds)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $EngineError_TooLongCopyWith<$Res> implements $EngineErrorCopyWith<$Res> {
+  factory $EngineError_TooLongCopyWith(EngineError_TooLong value, $Res Function(EngineError_TooLong) _then) = _$EngineError_TooLongCopyWithImpl;
+@useResult
+$Res call({
+ int maxSeconds
+});
+
+
+
+
+}
+/// @nodoc
+class _$EngineError_TooLongCopyWithImpl<$Res>
+    implements $EngineError_TooLongCopyWith<$Res> {
+  _$EngineError_TooLongCopyWithImpl(this._self, this._then);
+
+  final EngineError_TooLong _self;
+  final $Res Function(EngineError_TooLong) _then;
+
+/// Create a copy of EngineError
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? maxSeconds = null,}) {
+  return _then(EngineError_TooLong(
+maxSeconds: null == maxSeconds ? _self.maxSeconds : maxSeconds // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$SealLock {
 
 
@@ -692,13 +766,14 @@ extension SealLockPatterns on SealLock {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SealLock_Open value)?  open,TResult Function( SealLock_Password value)?  password,TResult Function( SealLock_Recipient value)?  recipient,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SealLock_Open value)?  open,TResult Function( SealLock_Password value)?  password,TResult Function( SealLock_Recipient value)?  recipient,TResult Function( SealLock_Time value)?  time,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case SealLock_Open() when open != null:
 return open(_that);case SealLock_Password() when password != null:
 return password(_that);case SealLock_Recipient() when recipient != null:
-return recipient(_that);case _:
+return recipient(_that);case SealLock_Time() when time != null:
+return time(_that);case _:
   return orElse();
 
 }
@@ -716,13 +791,14 @@ return recipient(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SealLock_Open value)  open,required TResult Function( SealLock_Password value)  password,required TResult Function( SealLock_Recipient value)  recipient,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SealLock_Open value)  open,required TResult Function( SealLock_Password value)  password,required TResult Function( SealLock_Recipient value)  recipient,required TResult Function( SealLock_Time value)  time,}){
 final _that = this;
 switch (_that) {
 case SealLock_Open():
 return open(_that);case SealLock_Password():
 return password(_that);case SealLock_Recipient():
-return recipient(_that);}
+return recipient(_that);case SealLock_Time():
+return time(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -736,13 +812,14 @@ return recipient(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SealLock_Open value)?  open,TResult? Function( SealLock_Password value)?  password,TResult? Function( SealLock_Recipient value)?  recipient,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SealLock_Open value)?  open,TResult? Function( SealLock_Password value)?  password,TResult? Function( SealLock_Recipient value)?  recipient,TResult? Function( SealLock_Time value)?  time,}){
 final _that = this;
 switch (_that) {
 case SealLock_Open() when open != null:
 return open(_that);case SealLock_Password() when password != null:
 return password(_that);case SealLock_Recipient() when recipient != null:
-return recipient(_that);case _:
+return recipient(_that);case SealLock_Time() when time != null:
+return time(_that);case _:
   return null;
 
 }
@@ -759,12 +836,13 @@ return recipient(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  open,TResult Function( String password,  String hint)?  password,TResult Function( Uint8List public)?  recipient,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  open,TResult Function( String password,  String hint)?  password,TResult Function( Uint8List public)?  recipient,TResult Function( BigInt squarings)?  time,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SealLock_Open() when open != null:
 return open();case SealLock_Password() when password != null:
 return password(_that.password,_that.hint);case SealLock_Recipient() when recipient != null:
-return recipient(_that.public);case _:
+return recipient(_that.public);case SealLock_Time() when time != null:
+return time(_that.squarings);case _:
   return orElse();
 
 }
@@ -782,12 +860,13 @@ return recipient(_that.public);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  open,required TResult Function( String password,  String hint)  password,required TResult Function( Uint8List public)  recipient,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  open,required TResult Function( String password,  String hint)  password,required TResult Function( Uint8List public)  recipient,required TResult Function( BigInt squarings)  time,}) {final _that = this;
 switch (_that) {
 case SealLock_Open():
 return open();case SealLock_Password():
 return password(_that.password,_that.hint);case SealLock_Recipient():
-return recipient(_that.public);}
+return recipient(_that.public);case SealLock_Time():
+return time(_that.squarings);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -801,12 +880,13 @@ return recipient(_that.public);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  open,TResult? Function( String password,  String hint)?  password,TResult? Function( Uint8List public)?  recipient,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  open,TResult? Function( String password,  String hint)?  password,TResult? Function( Uint8List public)?  recipient,TResult? Function( BigInt squarings)?  time,}) {final _that = this;
 switch (_that) {
 case SealLock_Open() when open != null:
 return open();case SealLock_Password() when password != null:
 return password(_that.password,_that.hint);case SealLock_Recipient() when recipient != null:
-return recipient(_that.public);case _:
+return recipient(_that.public);case SealLock_Time() when time != null:
+return time(_that.squarings);case _:
   return null;
 
 }
@@ -978,6 +1058,74 @@ class _$SealLock_RecipientCopyWithImpl<$Res>
   return _then(SealLock_Recipient(
 public: null == public ? _self.public : public // ignore: cast_nullable_to_non_nullable
 as Uint8List,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class SealLock_Time extends SealLock {
+  const SealLock_Time({required this.squarings}): super._();
+  
+
+ final  BigInt squarings;
+
+/// Create a copy of SealLock
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SealLock_TimeCopyWith<SealLock_Time> get copyWith => _$SealLock_TimeCopyWithImpl<SealLock_Time>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SealLock_Time&&(identical(other.squarings, squarings) || other.squarings == squarings));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,squarings);
+}
+
+@override
+String toString() {
+    return 'SealLock.time(squarings: $squarings)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SealLock_TimeCopyWith<$Res> implements $SealLockCopyWith<$Res> {
+  factory $SealLock_TimeCopyWith(SealLock_Time value, $Res Function(SealLock_Time) _then) = _$SealLock_TimeCopyWithImpl;
+@useResult
+$Res call({
+ BigInt squarings
+});
+
+
+
+
+}
+/// @nodoc
+class _$SealLock_TimeCopyWithImpl<$Res>
+    implements $SealLock_TimeCopyWith<$Res> {
+  _$SealLock_TimeCopyWithImpl(this._self, this._then);
+
+  final SealLock_Time _self;
+  final $Res Function(SealLock_Time) _then;
+
+/// Create a copy of SealLock
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? squarings = null,}) {
+  return _then(SealLock_Time(
+squarings: null == squarings ? _self.squarings : squarings // ignore: cast_nullable_to_non_nullable
+as BigInt,
   ));
 }
 

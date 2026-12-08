@@ -16,10 +16,18 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
-  RustLibApiImplPlatform({required super.handler, required super.wire, required super.generalizedFrbRustBinding, required super.portManager});
+  RustLibApiImplPlatform({
+    required super.handler,
+    required super.wire,
+    required super.generalizedFrbRustBinding,
+    required super.portManager,
+  });
 
   @protected
   String dco_decode_String(dynamic raw);
+
+  @protected
+  AudioClip dco_decode_audio_clip(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -34,7 +42,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SealSender dco_decode_box_autoadd_seal_sender(dynamic raw);
 
   @protected
+  TimePuzzle dco_decode_box_autoadd_time_puzzle(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  UnlockWith dco_decode_box_autoadd_unlock_with(dynamic raw);
 
   @protected
   ChannelSurvival dco_decode_channel_survival(dynamic raw);
@@ -76,6 +90,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SealSender? dco_decode_opt_box_autoadd_seal_sender(dynamic raw);
 
   @protected
+  TimePuzzle? dco_decode_opt_box_autoadd_time_puzzle(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -103,7 +120,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ShareVerdict dco_decode_share_verdict(dynamic raw);
 
   @protected
+  TimePuzzle dco_decode_time_puzzle(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
+
+  @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -112,13 +138,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UnlockWith dco_decode_unlock_with(dynamic raw);
+
+  @protected
+  VideoClip dco_decode_video_clip(dynamic raw);
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  AudioClip sse_decode_audio_clip(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
-  RevealSender sse_decode_box_autoadd_reveal_sender(SseDeserializer deserializer);
+  RevealSender sse_decode_box_autoadd_reveal_sender(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SealLock sse_decode_box_autoadd_seal_lock(SseDeserializer deserializer);
@@ -127,7 +164,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SealSender sse_decode_box_autoadd_seal_sender(SseDeserializer deserializer);
 
   @protected
+  TimePuzzle sse_decode_box_autoadd_time_puzzle(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  UnlockWith sse_decode_box_autoadd_unlock_with(SseDeserializer deserializer);
 
   @protected
   ChannelSurvival sse_decode_channel_survival(SseDeserializer deserializer);
@@ -151,7 +194,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InspectResult sse_decode_inspect_result(SseDeserializer deserializer);
 
   @protected
-  List<ChannelSurvival> sse_decode_list_channel_survival(SseDeserializer deserializer);
+  List<ChannelSurvival> sse_decode_list_channel_survival(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -163,10 +208,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
-  RevealSender? sse_decode_opt_box_autoadd_reveal_sender(SseDeserializer deserializer);
+  RevealSender? sse_decode_opt_box_autoadd_reveal_sender(
+    SseDeserializer deserializer,
+  );
 
   @protected
-  SealSender? sse_decode_opt_box_autoadd_seal_sender(SseDeserializer deserializer);
+  SealSender? sse_decode_opt_box_autoadd_seal_sender(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TimePuzzle? sse_decode_opt_box_autoadd_time_puzzle(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -196,7 +250,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ShareVerdict sse_decode_share_verdict(SseDeserializer deserializer);
 
   @protected
+  TimePuzzle sse_decode_time_puzzle(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -205,28 +268,64 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  UnlockWith sse_decode_unlock_with(SseDeserializer deserializer);
+
+  @protected
+  VideoClip sse_decode_video_clip(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_clip(AudioClip self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_reveal_sender(RevealSender self, SseSerializer serializer);
+  void sse_encode_box_autoadd_reveal_sender(
+    RevealSender self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_seal_lock(SealLock self, SseSerializer serializer);
+  void sse_encode_box_autoadd_seal_lock(
+    SealLock self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_box_autoadd_seal_sender(SealSender self, SseSerializer serializer);
+  void sse_encode_box_autoadd_seal_sender(
+    SealSender self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_time_puzzle(
+    TimePuzzle self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
-  void sse_encode_channel_survival(ChannelSurvival self, SseSerializer serializer);
+  void sse_encode_box_autoadd_unlock_with(
+    UnlockWith self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_connection_card(ConnectionCard self, SseSerializer serializer);
+  void sse_encode_channel_survival(
+    ChannelSurvival self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_connection_card(
+    ConnectionCard self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_engine_error(EngineError self, SseSerializer serializer);
@@ -244,28 +343,49 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_inspect_result(InspectResult self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_channel_survival(List<ChannelSurvival> self, SseSerializer serializer);
+  void sse_encode_list_channel_survival(
+    List<ChannelSurvival> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
+  void sse_encode_list_prim_u_8_strict(
+    Uint8List self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_reveal_sender(RevealSender? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_reveal_sender(
+    RevealSender? self,
+    SseSerializer serializer,
+  );
 
   @protected
-  void sse_encode_opt_box_autoadd_seal_sender(SealSender? self, SseSerializer serializer);
+  void sse_encode_opt_box_autoadd_seal_sender(
+    SealSender? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_time_puzzle(
+    TimePuzzle? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_qr_matrix(QrMatrix self, SseSerializer serializer);
@@ -289,13 +409,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_share_verdict(ShareVerdict self, SseSerializer serializer);
 
   @protected
+  void sse_encode_time_puzzle(TimePuzzle self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unlock_with(UnlockWith self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_video_clip(VideoClip self, SseSerializer serializer);
 }
 
 // Section: wire_class
