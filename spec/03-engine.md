@@ -1,10 +1,11 @@
 # 03 · Motor (Rust)
 
-El motor vive en `engine/` y es un workspace con dos crates:
+El motor vive en `engine/` y es un workspace con tres crates:
 
 | Crate | Rol | Reglas |
 |---|---|---|
-| `pv_core` | Toda la lógica: contenedor, cifrado, ECC, portadores, Shamir | Sin I/O, sin red, sin FFI, sin `unsafe`. Determinista salvo sal y nonce. |
+| `pv_core` | Toda la lógica: contenedor, cifrado, ECC, portadores, Tiempo, Shamir | Sin I/O, sin red, sin FFI, sin `unsafe`. Determinista salvo sal, nonce y el primo de Tiempo. |
+| `pv_video` | Archivos de video: MP4/H.264 de entrada y salida (OpenH264, `mp4`) | Solo decodifica y codifica. El portador de video es puro y vive en `pv_core::media::video`. |
 | `pv_bridge` | Frontera con Dart (flutter_rust_bridge 2.13) | Solo traduce tipos y errores. Cero lógica. |
 
 ## Pipeline
@@ -16,8 +17,11 @@ flowchart LR
   L -->|Libre| C[contenedor v2]
   L -->|Clave| X[AES-256-GCM<br/>clave = Argon2id] --> C
   L -->|Solo para| S[X25519 + HKDF<br/>AES-256-GCM] --> C
-  C --> E[Reed-Solomon<br/>RS 255,191] --> F[trama<br/>longitud ×7 + datos] --> P[portador<br/>DCT-QIM 8×8]
-  P --> O[imagen sellada]
+  L -->|Tiempo| T[rompecabezas RSW<br/>AES-256-GCM] --> C
+  C --> E[Reed-Solomon] --> F[trama<br/>largo con votos + datos] --> P{portador}
+  P -->|foto| PI[DCT-QIM 8×8] --> O1[PNG sellado]
+  P -->|audio| PA[código conv. 1/2<br/>QIM en energía de bandas] --> O2[WAV sellado]
+  P -->|video| PV[DCT-QIM en Y<br/>1 de cada 3 cuadros] --> O3[MP4 sellado]
 ```
 
 Revelar recorre el mismo camino al revés. Cada fase alimenta un contador real de la animación ([06-screens § Revelar](06-screens.md#3-revelar)):
@@ -83,14 +87,18 @@ enc_s = AES-GCM(k1, S)   // la llave pública del remitente, cifrada
 - **Código de seguridad:** 12 dígitos de SHA-256(`"PixelVault safety v1"` ‖ llaves ordenadas), en tres grupos ("1234 5678 9012"). Es el mismo en los dos celulares y sirve para comprobar en persona que nadie cambió una llave.
 
 ## Corrección de errores ✅
-- Reed-Solomon RS(255, 191): 64 bytes de paridad por bloque, corrige hasta 32 bytes por bloque.
-- La trama antepone el largo del contenedor (u32) con cada bit repetido 7 veces y voto por mayoría.
+`frame.rs`. La trama antepone el largo del contenedor, con cada bit repetido y voto por mayoría (hay que leerlo antes del RS). Dos perfiles:
+
+| Perfil | Largo | Votos | Paridad RS por bloque de 255 | Portadores |
+|---|---|---|---|---|
+| `PLAIN` | u32 | 7 | 64 (corrige 32 bytes) | foto, video |
+| `CODED` | u16 | 3 | 32 (corrige 16 bytes) | audio: los bits ya pasan por un código convolucional 1/2 (`conv.rs`, K = 7, Viterbi de decisión blanda) |
 
 ## Portador imagen ✅
 - **DCT-QIM:** 1 bit por bloque de 8×8 de luminancia. El bit modula por cuantización (paso 28) los coeficientes de frecuencia media (2,1) y (1,2). El delta se suma por igual a R, G y B, así que el tono no cambia.
 - Capacidad en bits: `(ancho/8) × (alto/8)`. Una foto de 640×480 lleva 4 800 bits (unos 600 bytes de trama).
 - **Robustez verificada por tests:** sobrevive recompresión JPEG de calidad 90 (Libre) y 75 (Clave). Ver `pv_core/tests/compression.rs`.
-- No sobrevive a recortes ni a redimensionado (⏳ sincronización, M4).
+- No sobrevive a recortes ni a redimensionado (sin sincronización; ver [08 § Deuda](08-roadmap.md#deuda-conocida)).
 
 ## Archivos de imagen ✅
 `media/codec.rs`: bytes de archivo ↔ píxeles. Es puro: no toca el sistema de archivos.
@@ -118,10 +126,58 @@ enc_s = AES-GCM(k1, S)   // la llave pública del remitente, cifrada
 - AES-256-GCM con nonce aleatorio de 12 bytes y una etiqueta fija como datos asociados (`"PixelVault vault v1"`). Formato: `versión(1) ‖ nonce(12) ‖ cifrado+etiqueta`.
 - Otra clave o un archivo alterado dan `WrongKey`. Un archivo truncado o de versión desconocida da `Corrupted`. Una clave de largo inválido da `InvalidInput`.
 
-## Portadores audio y video ⏳
-`media/audio.rs` y `media/video.rs` devuelven `Unsupported`. Plan:
-- Audio: QIM sobre magnitudes de la STFT en bandas medias (la animación muestra el espectrograma).
-- Video: 1 de cada 3 cuadros lleva parte del secreto; los cuadros se combinan antes del RS.
+## Qué es cada archivo ✅
+`media::kind(bytes)` mira los primeros bytes: PNG, JPEG y WebP son foto; WAV, MP3, FLAC, Ogg y AAC son audio; un MP4/M4A es video si tiene una pista `vide`, si no, audio. Lo demás es `None`. Recibir usa esto para saber con qué portador buscar.
+
+## Portador audio ✅
+`media/audio.rs` (portador) y `media/sound.rs` (archivos).
+- **QIM sobre energía de bandas.** El tiempo se corta en bloques; en cada bloque, la energía (dB) de cada banda media se mueve a uno de dos retículos entrelazados de paso `step_db`. Se lee **relativa a bloques piloto** sin tocar (1 de cada 4), así que lo que un códec le hace a todo el espectro se cancela.
+- **Dos disposiciones.** Sellar prueba `ROBUST` primero y `DENSE` si el mensaje no cabe. Revelar prueba las dos.
+
+| Disposición | Bloque | Bandas | Paso | Sobrevive |
+|---|---|---|---|---|
+| `ROBUST` | 120 ms | 3 (300–2 800 Hz) | 7 dB | Notas de voz Opus (WhatsApp 16 kHz/16 kbps, Telegram 48 kHz/32 kbps) |
+| `DENSE` | 80 ms | 8 (300–3 500 Hz) | 3 dB | Solo como archivo. Cabe unas 4 veces más |
+
+- **Suave.** Las ganancias se aplican con una STFT Hann de 40 ms y 75 % de solape, en lazo cerrado (4 pasadas) hasta que cada banda cae en su punto. No hay clics. Una banda en silencio recibe un piso de ruido inaudible (−70 dBFS).
+- **Independiente de la frecuencia de muestreo.** Bloques en ms y energías normalizadas por muestra: sobrevive el remuestreo de 44,1 kHz a 16 kHz.
+- **Repartido.** Los bits se entrelazan en grupos de 16 bloques: un tramo callado daña pocos bits de muchos bytes, no bytes enteros.
+- **Verificado al sellar.** Después de escribir, se vuelve a leer. Si ninguna disposición que cabe se puede leer (p. ej. un tono puro sin energía en las bandas), da `Unsupported("this clip cannot carry the message")`.
+- **Archivos.** Lee WAV, MP3, AAC/M4A, FLAC, Ogg Vorbis (symphonia) y Ogg Opus (ropus, port exacto de libopus). Escribe siempre WAV PCM de 16 bits, sin pérdida. Más de **180 s** da `TooLong { max_seconds: 180 }` antes de llenar la memoria.
+- **Espectrograma.** `audio_info` devuelve 64 × 16 niveles (0–255) para que la app lo dibuje.
+- Verificado por tests: `pv_core/tests/voice_notes.rs` pasa voz y música sintéticas por el Opus real de cada app y revela lo que sale. Los tonos fijos en el borde de una banda y el clip que no puede llevar el mensaje se prueban en `media/audio.rs` y `api.rs`.
+
+## Portador video ✅
+`media/video.rs` (portador, puro) y el crate `pv_video` (MP4/H.264).
+- **DCT-QIM sobre la luminancia (Y)** de **1 de cada 3 cuadros**, el mismo portador de la foto. La trama se reparte entre esos cuadros en orden y se junta antes del RS.
+- **Sellar recodifica:** lado largo máx. **1280 px**, macrobloques enteros, derecho (se aplica la rotación con que graban los celulares), cada cuadro portador es **intra** y se codifica a **QP 16** (con QP ≥ 18 los fondos planos pierden bits en la zona muerta del cuantizador). La pista de audio AAC se copia sin tocar. Antes de devolver el archivo, se vuelve a leer.
+- **Decodificar:** OpenH264 sin vaciado automático (`Flush::NoFlush`), así que lee H.264 High con cuadros B. Los cuadros pasan de a uno (decodificar → escribir bits → codificar): un minuto de video nunca está entero en memoria.
+- Más de **60 s** da `TooLong { max_seconds: 60 }`. Lo ilegible da `UnreadableMedia`.
+- **Póster:** `video_info` devuelve el primer cuadro (lado largo ≤ 640 px) para la vista previa.
+- Verificado por tests: `pv_video/tests/real_files.rs` usa un MP4 de x264 High con cuadros B, rotación 90° y AAC (lo lee derecho, con su audio, y sella y revela). La rotación y la decodificación se compararon a mano contra ffmpeg (PSNR ≈ 31 dB).
+
+## Qué sobrevive en audio y video ✅
+Igual que con la foto, se mide de verdad:
+
+| Canal | Audio (nota de voz) | Video |
+|---|---|---|
+| WhatsApp | Opus mono 16 kHz, 16 kbps | lado máx. 848 px, 1,2 Mbps |
+| Telegram | Opus mono 48 kHz, 32 kbps | lado máx. 1280 px, 2,5 Mbps |
+| Correo, AirDrop o archivo | intacto | intacto |
+
+- Audio: el clip pasa por el códec Opus real y se vuelve a buscar la trama (`VOICE_PROFILES`). Con `ROBUST` sobrevive; con `DENSE`, no.
+- Video: los cuadros portadores se recodifican como lo haría la app (control de tasa) y se vuelve a leer. Si la app lo achica, es `Resized`. Hoy el video sobrevive solo como archivo (`VIDEO_PROFILES`).
+
+## Candado Tiempo ✅
+`timelock.rs`: rompecabezas de Rivest–Shamir–Wagner (1996). Abrir exige `t` cuadrados modulares **seguidos**, `b = 2^(2^t) mod N`. Cada uno necesita el anterior: más núcleos no ayudan y sin los factores de `N` no hay atajo. Quien sella sí los conoce y calcula `b` al instante con `2^t mod φ(N)`. Sin servidor y sin reloj: el tiempo es el trabajo del celular que lo abre.
+```text
+cuerpo = t(8) ‖ largo(N)(2) ‖ N(256) ‖ AES-GCM(k, carga útil)
+k = HKDF-SHA256(sal = N, ikm = b (256 bytes), "PixelVault time v1")
+```
+- `N` de **2048 bits**, nuevo por secreto (por eso el nonce es cero). Sobrecarga: `OVERHEAD` = 282 bytes.
+- **Calibrado en el celular que sella:** `time_lock_squarings(segundos)` mide cuántos cuadrados hace en 250 ms y multiplica. El celular que abre puede ser más rápido o más lento.
+- **Reanudable:** `time_lock_step(N, x, pasos)` avanza desde `x` (o desde 2). La app guarda `x` y lo hecho y sigue donde quedó.
+- `inspect_*` devuelve el rompecabezas (`N`, `t`) sin abrir nada. Una solución errada da `WrongKey`.
 
 ## Candados
 | Candado | Estado | Diseño |
@@ -129,28 +185,36 @@ enc_s = AES-GCM(k1, S)   // la llave pública del remitente, cifrada
 | Libre | ✅ | Cuerpo en claro dentro del contenedor |
 | Clave | ✅ | Pista en claro + Argon2id/AES-GCM |
 | Solo para | ✅ | X25519 (efímera + remitente) → HKDF → AES-GCM; autentica al remitente ([§ Identidad](#identidad-y-candado-solo-para-)) |
-| Tiempo | ⏳ M5 | Rompecabezas de tiempo secuencial (cuadrados repetidos); sin servidor |
+| Tiempo | ✅ | Rompecabezas RSW (cuadrados seguidos mód. N de 2048 bits) → HKDF → AES-GCM; sin servidor ([§ Tiempo](#candado-tiempo-)) |
 | Partes | 🟡 | `shamir.rs` ✅ (GF(256), k de n). Falta el flujo de juntar partes |
 
 ## API pública (`pv_core::api`)
+Todo portador sigue el mismo camino: `seal_bits` convierte el mensaje en la trama, el portador la escribe; `read_bits` la encuentra y `open` la abre.
 ```rust
+// Foto
 message_capacity(w, h, LockKind, hint_bytes, sender_name_bytes) -> usize // bytes UTF-8 de mensaje
-capacity_image(w, h) -> usize                          // Libre, sin tarjeta
 seal_image(&RgbaImage, message, &LockSpec, Option<&Sender>) -> Result<RgbaImage>
-inspect_image(&RgbaImage) -> Result<Inspection>        // candado + pista, sin abrir
-reveal_image(&RgbaImage, password, identity) -> Result<RevealOutput> // .sender: Option<SenderInfo>
-identity_new() -> [u8; 32] · identity_public(&secret) -> Result<[u8; 32]>
-connection_code · parse_connection_code · safety_code · qr_matrix
-prepare_cover(&[u8]) -> Result<RgbaImage>              // foto elegida → portada (≤ 1280 px)
-decode_image(&[u8]) -> Result<RgbaImage>               // archivo recibido → píxeles exactos
-encode_png(&RgbaImage) -> Result<Vec<u8>>
-survival(&RgbaImage) -> Result<Vec<(Channel, Verdict)>>
-vault::{new_key, seal, open}                           // cifrado de la bóveda
+inspect_image(&RgbaImage) -> Result<Inspection>        // candado + pista (+ rompecabezas), sin abrir
+reveal_image(&RgbaImage, &Unlock) -> Result<RevealOutput> // Unlock { password, identity, time }
+prepare_cover · decode_image · encode_png · survival
+// Audio (archivo → archivo WAV)
+audio_info(&[u8]) -> Result<AudioInfo>                 // frecuencia, canales, duración, espectrograma
+audio_message_capacity(&AudioInfo, LockKind, hint_bytes, sender_name_bytes) -> usize
+seal_audio · inspect_audio · reveal_audio · audio_survival
+// Video (pv_video: archivo → archivo MP4)
+video_info · video_message_capacity · seal_video · inspect_video · reveal_video · video_survival
+// Tiempo
+time_lock_squarings(seconds) -> u64
+time_lock_step(modulus, Option<x>, steps) -> Result<Vec<u8>>
+// Otros
+media::kind(&[u8]) -> Option<Kind>                     // foto, audio o video
+identity_new · identity_public · connection_code · parse_connection_code · safety_code · qr_matrix
+vault::{new_key, seal, open}
 ```
-Errores: `CapacityExceeded`, `NotFound`, `Corrupted`, `WrongKey`, `NotForYou`, `UnsupportedVersion`, `Unsupported`, `InvalidInput`, `UnreadableMedia`.
+Errores: `CapacityExceeded`, `NotFound`, `Corrupted`, `WrongKey`, `NotForYou`, `UnsupportedVersion`, `Unsupported`, `InvalidInput`, `UnreadableMedia`, `TooLong { max_seconds }`.
 
 ## Puente (`pv_bridge::api::engine`)
-Tipos planos (`Vec<u8>` RGBA, `u32`, `ImageData`, `ChannelSurvival`, `SealLock::Recipient`, `SealSender`, `RevealSender`, `ConnectionCard`, `QrMatrix`) y un `EngineError` con variantes con nombre. `message_capacity`, `vault_new_key`, `identity_new`, `identity_public`, `connection_code`, `parse_connection_code`, `safety_code` y `qr_matrix` son síncronas. El resto corre en el pool de hilos del puente y no bloquea la UI.
+Tipos planos (`Vec<u8>`, `u32`, `u64` → `BigInt` en Dart, `ImageData`, `AudioClip`, `VideoClip`, `TimePuzzle`, `ChannelSurvival`, `SealLock` con `Time { squarings }`, `UnlockWith`, `SealSender`, `RevealSender`, `ConnectionCard`, `QrMatrix`, `FileKind`) y un `EngineError` con variantes con nombre. `message_capacity`, `audio_message_capacity`, `video_message_capacity`, `media_kind`, `vault_new_key`, `identity_new`, `identity_public`, `connection_code`, `parse_connection_code`, `safety_code` y `qr_matrix` son síncronas. El resto corre en el pool de hilos del puente y no bloquea la UI.
 
 ## Calidad
 - `cargo fmt`, `cargo clippy -D warnings`, `cargo test` en verde.

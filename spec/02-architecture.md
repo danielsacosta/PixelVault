@@ -13,7 +13,9 @@ flowchart TB
   end
   GW -->|RustEngine| BR["engine/crates/pv_bridge<br/>flutter_rust_bridge"]
   GW -.->|FakeEngine en tests| FK[(memoria)]
-  BR --> CORE_RS["engine/crates/pv_core<br/>cifrado · ECC · portadores"]
+  BR --> CORE_RS["engine/crates/pv_core<br/>cifrado · ECC · portadores · Tiempo"]
+  BR --> VID["engine/crates/pv_video<br/>MP4 · H.264"]
+  VID --> CORE_RS
 ```
 
 **Regla de oro:** toda la lógica de negocio sensible (formato, cifrado, corrección de errores, portadores) vive en **Rust**. Flutter solo dibuja, orquesta y guarda estado de UI.
@@ -25,6 +27,7 @@ flowchart TB
 ├── engine/                     Rust workspace
 │   └── crates/
 │       ├── pv_core/            Motor puro: sin I/O, sin FFI, 100 % testeable
+│       ├── pv_video/           Archivos de video: MP4/H.264 (OpenH264, mp4)
 │       └── pv_bridge/          Capa FFI: tipos planos + flutter_rust_bridge
 ├── app/                        Flutter (Android, iOS; Linux para E2E)
 │   ├── lib/
@@ -61,8 +64,9 @@ flowchart TB
 | `data` | engine (tipos) | features |
 | `engine/rust_engine.dart` | `src/rust` | — es el **único** archivo que toca el puente |
 | `core` | Flutter, material_ui | features, data, engine |
-| `pv_bridge` | pv_core | — |
-| `pv_core` | crates puros (aes-gcm, argon2, reed-solomon…) | FFI, I/O, red |
+| `pv_bridge` | pv_core, pv_video | — |
+| `pv_video` | pv_core, openh264, mp4 | lógica de portador, cifrado (los toma de pv_core) |
+| `pv_core` | crates puros (aes-gcm, argon2, reed-solomon, rustfft, symphonia, ropus, num-bigint-dig…) | FFI, I/O, red |
 
 ¹ Si dos features necesitan lo mismo, se sube a `core/` (UI) o `data/` (estado).
 
@@ -78,7 +82,7 @@ flowchart TB
 |---|---|
 | Una pantalla nueva | `features/<f>/{domain,application,presentation}` + ruta en `routes.dart`/`router.dart` + keys en `PvKeys` + sección en [06-screens](06-screens.md) |
 | Una operación nueva del motor | Función en `pv_core::api` con tests → envoltura en `pv_bridge::api` → `flutter_rust_bridge_codegen generate` → método en `EngineGateway`, `RustEngine` y `FakeEngine` |
-| Un portador nuevo (audio, video) | Módulo en `pv_core/src/media/` que implemente `capacity/embed/extract` sobre bits; el resto del pipeline no cambia |
+| Un portador nuevo | Módulo en `pv_core/src/media/` que escriba y lea bits (como `image`, `audio`, `video`); `seal_bits`/`read_bits`/`open` hacen el resto. Si el formato de archivo necesita C, va en un crate aparte (como `pv_video`). En Dart: una rama en `data/carriers.dart` y en `mediaKind` |
 | Un candado nuevo | Variante en `LockKind`/`LockSpec`, lógica en `pv_core`, opción en `lockOptions` con `available: true` |
 | Persistencia | Otra implementación de `VaultStorage` en `data/` ([04-app § Persistencia](04-app.md#persistencia)) |
 | Acceso a archivos del teléfono | Método nuevo en `MediaPort`, en `DeviceMediaPort` y en `MemoryMediaPort` |
