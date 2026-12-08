@@ -18,13 +18,13 @@ import UIKit
   }
 }
 
-/// Hands images other apps send to PixelVault ("Open in", share sheet for
+/// Hands photos, audios and videos other apps send to PixelVault ("Open in", share sheet for
 /// files) to Dart over `pixelvault/incoming`: `takeInitial` returns the file
 /// that launched the app, `file` pushes files that arrive while it runs.
 final class IncomingFilesPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   private let channel: FlutterMethodChannel
   private var pending: Data?
-  private static let maxBytes = 64 * 1024 * 1024
+  private static let maxBytes = 256 * 1024 * 1024
 
   init(channel: FlutterMethodChannel) {
     self.channel = channel

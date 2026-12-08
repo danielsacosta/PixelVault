@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
 /**
- * Hands images other apps share with PixelVault (share sheet, "Open with")
+ * Hands photos, audios and videos other apps share with PixelVault (share sheet, "Open with")
  * to Dart over `pixelvault/incoming`: `takeInitial` returns the file that
  * launched the app, and `file` pushes files that arrive while it runs.
  */
@@ -38,7 +38,7 @@ class MainActivity : FlutterActivity() {
         consume(intent)?.let { channel?.invokeMethod("file", it) }
     }
 
-    /** Reads the shared image once; the intent is then marked as handled. */
+    /** Reads the shared file once; the intent is then marked as handled. */
     private fun consume(intent: Intent?): ByteArray? {
         if (intent == null) return null
         val uri = when (intent.action) {
@@ -79,6 +79,6 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val CHANNEL = "pixelvault/incoming"
-        private const val MAX_BYTES = 64 * 1024 * 1024
+        private const val MAX_BYTES = 256 * 1024 * 1024
     }
 }
