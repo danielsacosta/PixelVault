@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pixelvault/data/device_media_port.dart';
 import 'package:pixelvault/data/media_port.dart';
+import 'package:pixelvault/engine/engine_gateway.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 final class _File extends PlatformFile {
@@ -91,9 +92,10 @@ void main() {
         ],
       );
       m.willPick(null);
-      expect(await m.pickImage(), [1]);
-      expect(await m.pickImage(), isNull);
-      expect(await m.pickImage(), isNull);
+      expect(await m.pick(MediaFormat.audio), [1]);
+      expect(await m.pick(), isNull);
+      expect(await m.pick(MediaFormat.video), isNull);
+      expect(m.asked, [MediaFormat.audio, null, MediaFormat.video]);
     });
 
     test('records shares and saves; save can be cancelled', () async {
@@ -130,12 +132,22 @@ void main() {
 
     tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-    test('picks images only, and reads the bytes', () async {
+    test('picks by format, and reads the bytes', () async {
       final port = DeviceMediaPort(channel: channel);
-      expect(await port.pickImage(), isNull);
-      picker.pick = Uint8List.fromList([9, 9]);
-      expect(await port.pickImage(), [9, 9]);
+      expect(await port.pick(MediaFormat.image), isNull);
       expect(picker.askedType, FileType.image);
+      picker.pick = Uint8List.fromList([9, 9]);
+      expect(await port.pick(MediaFormat.audio), [9, 9]);
+      expect(picker.askedType, FileType.audio);
+      await port.pick(MediaFormat.video);
+      expect(picker.askedType, FileType.video);
+      await port.pick();
+      expect(picker.askedType, FileType.any);
+    });
+
+    test('file names give the extension and the mime type', () {
+      expect(MediaFormat.values.map(extensionOf), ['png', 'wav', 'mp4']);
+      expect([mimeOf('a.png'), mimeOf('a.wav'), mimeOf('a.mp4'), mimeOf('a')], ['image/png', 'audio/wav', 'video/mp4', 'image/png']);
     });
 
     test('shares and saves the PNG under its name', () async {

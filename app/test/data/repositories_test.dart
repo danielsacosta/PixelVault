@@ -77,6 +77,21 @@ void main() {
     expect((minimal.fingerprint, minimal.opened), (0, false));
   });
 
+  test('Tiempo progress is persisted and survives JSON; file names follow the format', () async {
+    final v = c.read(vaultProvider.notifier);
+    final a = await v.add(format: MediaFormat.audio, lock: LockType.timeLock, mine: false, file: bytes([1]));
+    expect((a.timeDone, a.timeX, a.fileName), (0, null, 'pixelvault-${a.id}.wav'));
+    await v.setTimeProgress(a.id, 12, bytes([4, 5]));
+    await v.flush();
+    final saved = (await storage.readIndex()).single;
+    expect(saved.timeDone, 12);
+    expect(saved.timeX, [4, 5]);
+    final back = VaultItem.fromJson(saved.toJson());
+    expect((back.format, back.timeDone), (MediaFormat.audio, 12));
+    expect(back.timeX, [4, 5]);
+    expect(back.copyWith(opened: true).timeDone, 12);
+  });
+
   test('fingerprint tells files apart', () {
     expect(fingerprintOf(bytes([1, 2, 3])), fingerprintOf(bytes([1, 2, 3])));
     expect(fingerprintOf(bytes([1, 2, 3])), isNot(fingerprintOf(bytes([3, 2, 1]))));

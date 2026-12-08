@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/engine_gateway.dart';
+import 'media_port.dart';
 import 'storage.dart';
 
 /// A connection request carried by a received secret (its sender card).
@@ -26,6 +27,8 @@ class VaultItem {
     this.verified = false,
     this.toName,
     this.request = RequestState.none,
+    this.timeDone = 0,
+    this.timeX,
   });
 
   final String id;
@@ -51,20 +54,28 @@ class VaultItem {
   final String? toName;
   final RequestState request;
 
-  VaultItem copyWith({bool? opened, String? senderName, Uint8List? senderKey, bool? verified, RequestState? request}) => VaultItem(
-    id: id,
-    format: format,
-    lock: lock,
-    mine: mine,
-    createdAt: createdAt,
-    fingerprint: fingerprint,
-    opened: opened ?? this.opened,
-    senderName: senderName ?? this.senderName,
-    senderKey: senderKey ?? this.senderKey,
-    verified: verified ?? this.verified,
-    toName: toName,
-    request: request ?? this.request,
-  );
+  /// "Tiempo": squarings already done on this phone, and where they got to.
+  /// Opening resumes from here.
+  final int timeDone;
+  final Uint8List? timeX;
+
+  VaultItem copyWith({bool? opened, String? senderName, Uint8List? senderKey, bool? verified, RequestState? request, int? timeDone, Uint8List? timeX}) =>
+      VaultItem(
+        id: id,
+        format: format,
+        lock: lock,
+        mine: mine,
+        createdAt: createdAt,
+        fingerprint: fingerprint,
+        opened: opened ?? this.opened,
+        senderName: senderName ?? this.senderName,
+        senderKey: senderKey ?? this.senderKey,
+        verified: verified ?? this.verified,
+        toName: toName,
+        request: request ?? this.request,
+        timeDone: timeDone ?? this.timeDone,
+        timeX: timeX ?? this.timeX,
+      );
 
   Map<String, Object> toJson() => {
     'id': id,
@@ -79,6 +90,8 @@ class VaultItem {
     'verified': verified,
     'to': ?toName,
     'request': request.name,
+    if (timeDone > 0) 'timeDone': timeDone,
+    if (timeX != null) 'timeX': base64Encode(timeX!),
   };
 
   static VaultItem fromJson(Map<String, dynamic> j) => VaultItem(
@@ -94,7 +107,12 @@ class VaultItem {
     verified: j['verified'] as bool? ?? false,
     toName: j['to'] as String?,
     request: RequestState.values.asNameMap()[j['request']] ?? RequestState.none,
+    timeDone: j['timeDone'] as int? ?? 0,
+    timeX: j['timeX'] == null ? null : base64Decode(j['timeX'] as String),
   );
+
+  /// The name this item's file is shared and saved with.
+  String get fileName => 'pixelvault-$id.${extensionOf(format)}';
 }
 
 /// FNV-1a over the file bytes: identifies a file, not a security measure.
@@ -172,6 +190,9 @@ class VaultNotifier extends Notifier<List<VaultItem>> {
         : item.request;
     return _update(id, (i) => i.copyWith(senderName: card.name, senderKey: card.public, verified: card.verified, request: request));
   }
+
+  /// Records how far opening a "Tiempo" secret got, so it resumes there.
+  Future<void> setTimeProgress(String id, int done, Uint8List x) => _update(id, (i) => i.copyWith(timeDone: done, timeX: x));
 
   Future<void> setRequest(String id, RequestState request) => _update(id, (i) => i.copyWith(request: request));
 

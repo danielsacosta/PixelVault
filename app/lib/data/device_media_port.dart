@@ -4,11 +4,12 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../engine/engine_gateway.dart';
 import 'media_port.dart';
 
 /// [MediaPort] on a real phone: system pickers, share sheet and the
 /// `pixelvault/incoming` channel fed by MainActivity (Android) and
-/// AppDelegate (iOS) when another app sends PixelVault an image.
+/// AppDelegate (iOS) when another app sends PixelVault a file.
 class DeviceMediaPort implements MediaPort {
   DeviceMediaPort({this.channel = const MethodChannel('pixelvault/incoming')});
 
@@ -16,11 +17,16 @@ class DeviceMediaPort implements MediaPort {
   final MethodChannel channel;
   StreamController<Uint8List>? _incoming;
 
-  static const _png = 'image/png';
-
   @override
-  Future<Uint8List?> pickImage() async {
-    final picked = await FilePicker.pickFile(type: FileType.image);
+  Future<Uint8List?> pick([MediaFormat? format]) async {
+    // "Revelar" takes any of the three, voice notes included: any file.
+    final type = switch (format) {
+      MediaFormat.image => FileType.image,
+      MediaFormat.audio => FileType.audio,
+      MediaFormat.video => FileType.video,
+      null => FileType.any,
+    };
+    final picked = await FilePicker.pickFile(type: type);
     return picked?.readAsBytes();
   }
 
@@ -28,7 +34,7 @@ class DeviceMediaPort implements MediaPort {
   Future<void> share(Uint8List file, {required String name}) async {
     await SharePlus.instance.share(
       ShareParams(
-        files: [XFile.fromData(file, mimeType: _png, name: name)],
+        files: [XFile.fromData(file, mimeType: mimeOf(name), name: name)],
         fileNameOverrides: [name],
       ),
     );
@@ -36,7 +42,7 @@ class DeviceMediaPort implements MediaPort {
 
   @override
   Future<bool> save(Uint8List file, {required String name}) async {
-    final uri = await FilePicker.saveFile(fileName: name, bytes: file, mimeType: _png);
+    final uri = await FilePicker.saveFile(fileName: name, bytes: file, mimeType: mimeOf(name));
     return uri != null;
   }
 
