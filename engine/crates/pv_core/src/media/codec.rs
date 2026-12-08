@@ -54,7 +54,7 @@ pub fn fit(img: RgbaImage, max_side: u32) -> Result<RgbaImage> {
         img
     };
     let mut out = crop_to_blocks(scaled);
-    for px in out.pixels.chunks_exact_mut(4) {
+    for px in out.pixels.as_chunks_mut::<4>().0 {
         px[3] = 255;
     }
     Ok(out)
@@ -91,7 +91,7 @@ pub fn encode_png(img: &RgbaImage) -> Result<Vec<u8>> {
 
 /// Lossy JPEG at `quality` (1–100), as chat apps re-compress photos.
 pub fn encode_jpeg(img: &RgbaImage, quality: u8) -> Result<Vec<u8>> {
-    let rgb: Vec<u8> = img.pixels.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
+    let rgb: Vec<u8> = img.pixels.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
     let mut out = Vec::new();
     JpegEncoder::new_with_quality(&mut out, quality)
         .encode(&rgb, img.width, img.height, ExtendedColorType::Rgb8)

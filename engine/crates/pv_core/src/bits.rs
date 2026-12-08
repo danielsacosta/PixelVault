@@ -7,7 +7,7 @@ pub fn to_bits(bytes: &[u8]) -> Vec<u8> {
 
 /// Packs bits (MSB first) into bytes. Trailing bits that do not fill a byte are dropped.
 pub fn from_bits(bits: &[u8]) -> Vec<u8> {
-    bits.chunks_exact(8).map(|c| c.iter().fold(0u8, |acc, b| (acc << 1) | (b & 1))).collect()
+    bits.as_chunks::<8>().0.iter().map(|c| c.iter().fold(0u8, |acc, b| (acc << 1) | (b & 1))).collect()
 }
 
 #[cfg(test)]
