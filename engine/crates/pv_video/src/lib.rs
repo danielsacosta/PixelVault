@@ -1,0 +1,348 @@
+//! # pv_video
+//!
+//! Video files for PixelVault: MP4 with H.264 in, MP4 with H.264 out. The
+//! carrier itself (bits on the luminance of 1 of every 3 frames) is pure and
+//! lives in `pv_core::media::video`; this crate only decodes and encodes.
+//!
+//! Frames stream through one at a time (decode → write bits → encode), so a
+//! minute of video never sits whole in memory. Sealing re-encodes the clip:
+//! long side at most 1280 px, whole macroblocks, upright (the rotation phones
+//! record is applied), every carrier frame a key frame, the audio track
+//! copied untouched. Before returning, the sealed file is read back.
+
+pub mod container;
+pub mod h264;
+pub mod yuv;
+
+use pv_core::api::{self, Found, Inspection, RevealOutput, Sender, Unlock};
+use pv_core::frame::PLAIN;
+use pv_core::lock::{LockKind, LockSpec};
+use pv_core::media::image as qim;
+use pv_core::media::video::{self, EVERY};
+use pv_core::survival::{Channel, Verdict};
+use pv_core::{Error, Result, RgbaImage};
+
+use container::{Source, Written};
+use h264::{FrameDecoder, FrameEncoder, Quality};
+use yuv::Yuv;
+
+/// Long side of the poster the app shows.
+pub const POSTER_SIDE: usize = 640;
+
+/// What the app shows of a video before sealing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VideoInfo {
+    /// Size of the sealed video (upright, fitted).
+    pub width: usize,
+    pub height: usize,
+    pub frames: usize,
+    pub duration_ms: u64,
+    pub has_audio: bool,
+    pub poster: RgbaImage,
+}
+
+/// Decoded frames in display order, upright, optionally fitted to the cover size.
+struct Frames<'a> {
+    src: &'a Source,
+    decoder: FrameDecoder,
+    next: usize,
+    ready: std::collections::VecDeque<Yuv>,
+    fit: bool,
+}
+
+impl<'a> Frames<'a> {
+    fn new(src: &'a Source, fit: bool) -> Result<Self> {
+        Ok(Self { src, decoder: FrameDecoder::new()?, next: 0, ready: Default::default(), fit })
+    }
+
+    fn next_frame(&mut self) -> Result<Option<Yuv>> {
+        while self.ready.is_empty() {
+            if self.next < self.src.units.len() {
+                let unit = &self.src.units[self.next].data;
+                self.next += 1;
+                if let Some(f) = self.decoder.push(unit)? {
+                    self.ready.push_back(f);
+                }
+            } else if self.next == self.src.units.len() {
+                self.next += 1;
+                self.ready.extend(self.decoder.finish()?);
+            } else {
+                return Ok(None);
+            }
+        }
+        let Some(f) = self.ready.pop_front() else { return Ok(None) };
+        let f = f.rotate(self.src.quarter_turns);
+        Ok(Some(if self.fit { f.fit()? } else { f }))
+    }
+}
+
+fn upright(src: &Source) -> (usize, usize) {
+    if src.quarter_turns % 2 == 1 {
+        (src.height, src.width)
+    } else {
+        (src.width, src.height)
+    }
+}
+
+/// Reads a video the user picked: size it will have once sealed, length and a poster.
+pub fn video_info(file: &[u8]) -> Result<VideoInfo> {
+    let src = container::read(file)?;
+    let (w, h) = upright(&src);
+    let (width, height) = yuv::fitted(w, h).ok_or(Error::UnreadableMedia)?;
+    let first = Frames::new(&src, true)?.next_frame()?.ok_or(Error::UnreadableMedia)?;
+    Ok(VideoInfo {
+        width,
+        height,
+        frames: src.units.len(),
+        duration_ms: src.duration_ms(),
+        has_audio: src.audio.is_some(),
+        poster: first.poster(POSTER_SIDE)?,
+    })
+}
+
+/// Maximum message size in UTF-8 bytes for a sealed video of `frames` frames of `w`×`h`.
+pub fn video_message_capacity(
+    frames: usize,
+    w: usize,
+    h: usize,
+    lock: LockKind,
+    hint_bytes: usize,
+    sender_name_bytes: Option<usize>,
+) -> usize {
+    api::message_capacity_in(
+        PLAIN.container_capacity(video::capacity_bits(frames, w, h)),
+        lock,
+        hint_bytes,
+        sender_name_bytes,
+    )
+}
+
+/// Re-encodes `src` with `q`, writing `bits` on the carrier frames. Only the
+/// first `limit` frames are kept (survival tests need just the start).
+fn encode(src: &Source, fit: bool, bits: &[u8], q: Quality, limit: usize) -> Result<Vec<u8>> {
+    let times = src.display_times();
+    let start = times.first().map_or(0, |t| t.0);
+    let mut frames = Frames::new(src, fit)?;
+    let mut encoder = FrameEncoder::new(src.fps(), q)?;
+    let (mut sps, mut pps) = (None, None);
+    let mut written = Vec::new();
+    let mut rest = bits;
+    let mut size = (0, 0);
+    while let Some(mut f) = frames.next_frame()? {
+        let i = written.len();
+        if i >= limit || i >= times.len() {
+            break;
+        }
+        if i == 0 {
+            size = (f.width, f.height);
+        } else if (f.width, f.height) != size {
+            return Err(Error::UnreadableMedia);
+        }
+        if i % EVERY == 0 && !rest.is_empty() {
+            let mut plane = f.plane();
+            let n = qim::capacity_of(&plane).min(rest.len());
+            qim::embed(&mut plane, &rest[..n]);
+            rest = &rest[n..];
+            f.y = plane.y;
+        }
+        let packet = h264::packetize(&encoder.push(&f, false)?);
+        sps = sps.or(packet.sps);
+        pps = pps.or(packet.pps);
+        if packet.sample.is_empty() {
+            continue;
+        }
+        written.push(Written { sample: packet.sample, key: packet.key, pts: times[i].0 - start, duration: times[i].1 });
+    }
+    if !rest.is_empty() {
+        return Err(Error::CapacityExceeded {
+            needed: bits.len().div_ceil(8),
+            available: (bits.len() - rest.len()) / 8,
+        });
+    }
+    let (sps, pps) = (sps.ok_or(Error::UnreadableMedia)?, pps.ok_or(Error::UnreadableMedia)?);
+    container::write(size.0, size.1, src.timescale, &sps, &pps, &written, src.audio.as_ref())
+}
+
+/// Hides `message` in a video file. Returns the sealed MP4.
+pub fn seal_video(file: &[u8], message: &str, lock: &LockSpec, sender: Option<&Sender>) -> Result<Vec<u8>> {
+    let src = container::read(file)?;
+    let bits = api::seal_bits(message, lock, sender, PLAIN)?;
+    let (w, h) = upright(&src);
+    let (fw, fh) = yuv::fitted(w, h).ok_or(Error::UnreadableMedia)?;
+    let available = video::capacity_bits(src.units.len(), fw, fh);
+    if bits.len() > available {
+        return Err(Error::CapacityExceeded { needed: bits.len().div_ceil(8), available: available / 8 });
+    }
+    let sealed = encode(&src, true, &bits, h264::SEAL, usize::MAX)?;
+    read_video(&container::read(&sealed)?)?;
+    Ok(sealed)
+}
+
+/// Finds the frame in a demuxed video, decoding only the frames it needs.
+fn read_video(src: &Source) -> Result<Found> {
+    let mut frames = Frames::new(src, false)?;
+    let first = frames.next_frame()?.ok_or(Error::UnreadableMedia)?;
+    let (w, h) = (first.width, first.height);
+    let available = video::capacity_bits(src.units.len(), w, h);
+    let mut bits: Vec<u8> = qim::extract(&first.plane(), 0, qim::capacity_of(&first.plane()));
+    let mut index = 1;
+    let mut failure = None;
+    let found = api::read_bits(PLAIN, available, |n| {
+        while bits.len() < n && failure.is_none() {
+            match frames.next_frame() {
+                Ok(Some(f)) => {
+                    if index % EVERY == 0 && (f.width, f.height) == (w, h) {
+                        let plane = f.plane();
+                        bits.extend(qim::extract(&plane, 0, qim::capacity_of(&plane)));
+                    }
+                    index += 1;
+                }
+                Ok(None) => break,
+                Err(e) => failure = Some(e),
+            }
+        }
+        bits[..n.min(bits.len())].to_vec()
+    });
+    if let Some(e) = failure {
+        return Err(e);
+    }
+    found.map(|mut f| {
+        f.report.blocks_read = f.report.bits_read;
+        f
+    })
+}
+
+/// Reads lock kind and hint of the secret in a video file.
+pub fn inspect_video(file: &[u8]) -> Result<Inspection> {
+    api::inspect(&read_video(&container::read(file)?)?)
+}
+
+/// Finds and opens the message hidden in a video file.
+pub fn reveal_video(file: &[u8], unlock: &Unlock) -> Result<RevealOutput> {
+    api::open(read_video(&container::read(file)?)?, unlock)
+}
+
+/// How a chat app treats videos. Public estimates (2026), the only assumption.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VideoProfile {
+    pub channel: Channel,
+    /// Long side it shrinks videos to; bigger videos are resized (grid broken).
+    pub max_side: Option<usize>,
+    /// How it re-encodes; `None` means the bytes arrive untouched.
+    pub quality: Option<Quality>,
+}
+
+pub const VIDEO_PROFILES: [VideoProfile; 3] = [
+    VideoProfile {
+        channel: Channel::WhatsApp,
+        max_side: Some(848),
+        quality: Some(Quality { qp: None, intra_period: 0, bitrate: 1_200_000 }),
+    },
+    VideoProfile {
+        channel: Channel::Telegram,
+        max_side: Some(1280),
+        quality: Some(Quality { qp: None, intra_period: 0, bitrate: 2_500_000 }),
+    },
+    VideoProfile { channel: Channel::Direct, max_side: None, quality: None },
+];
+
+/// Whether the message in a sealed video survives each app, measured by
+/// re-encoding the frames that carry it the way the app would and reading back.
+pub fn video_survival(file: &[u8]) -> Result<Vec<(Channel, Verdict)>> {
+    let src = container::read(file)?;
+    let found = read_video(&src)?;
+    let (w, h) = upright(&src);
+    let carried = video::frames_touched(found.report.bits_read, w, h);
+    let limit = (carried - 1) * EVERY + 1;
+    VIDEO_PROFILES
+        .iter()
+        .map(|p| {
+            if p.max_side.is_some_and(|m| w.max(h) > m) {
+                return Ok((p.channel, Verdict::Resized));
+            }
+            let Some(q) = p.quality else { return Ok((p.channel, Verdict::Survives)) };
+            let sent = encode(&src, false, &[], q, limit)?;
+            let ok = read_video(&container::read(&sent)?).is_ok();
+            Ok((p.channel, if ok { Verdict::Survives } else { Verdict::Compressed }))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use pv_core::survival::Channel;
+
+    /// A textured, moving test clip as an MP4 of `n` frames of `w`×`h` at 30 fps.
+    pub fn sample_mp4(n: usize, w: usize, h: usize) -> Vec<u8> {
+        let mut encoder =
+            FrameEncoder::new(30.0, Quality { qp: Some(30), intra_period: 30, bitrate: 4_000_000 }).unwrap();
+        let (mut sps, mut pps) = (None, None);
+        let mut written = Vec::new();
+        for f in 0..n {
+            let y = (0..w * h)
+                .map(|i| {
+                    let (x, y) = (i % w, i / w);
+                    (60.0
+                        + 80.0 * ((x + 3 * f) as f32 / w as f32)
+                        + 40.0 * (y as f32 / 9.0).sin()
+                        + ((x * 7 + y * 13) % 17) as f32) as u8
+                })
+                .collect();
+            let c = (w / 2) * (h / 2);
+            let frame = Yuv::new(w, h, y, vec![110; c], vec![140; c]).unwrap();
+            let p = h264::packetize(&encoder.push(&frame, false).unwrap());
+            sps = sps.or(p.sps);
+            pps = pps.or(p.pps);
+            written.push(Written { sample: p.sample, key: p.key, pts: f as u64 * 512, duration: 512 });
+        }
+        container::write(w, h, 15_360, &sps.unwrap(), &pps.unwrap(), &written, None).unwrap()
+    }
+
+    #[test]
+    fn info_reports_size_length_and_poster() {
+        let file = sample_mp4(12, 320, 240);
+        let info = video_info(&file).unwrap();
+        assert_eq!((info.width, info.height, info.frames), (320, 240, 12));
+        assert_eq!(info.duration_ms, 400);
+        assert!(!info.has_audio);
+        assert_eq!((info.poster.width, info.poster.height), (320, 240));
+        assert!(video_info(b"not a video").is_err());
+    }
+
+    #[test]
+    fn sealed_video_reveals_its_message() {
+        let file = sample_mp4(30, 320, 240);
+        let sealed = seal_video(&file, "Nos vemos en la estación", &LockSpec::Open, None).unwrap();
+        let out = reveal_video(&sealed, &Unlock::NONE).unwrap();
+        assert_eq!(out.message, "Nos vemos en la estación");
+        assert_eq!(inspect_video(&sealed).unwrap().lock, LockKind::Open);
+        let info = video_info(&sealed).unwrap();
+        assert_eq!((info.width, info.height, info.frames), (320, 240, 30));
+        assert!(reveal_video(&file, &Unlock::NONE).is_err(), "a clean video holds nothing");
+    }
+
+    #[test]
+    fn password_lock_and_capacity() {
+        let file = sample_mp4(9, 320, 240);
+        let lock = LockSpec::Password { password: "luna".into(), hint: String::new() };
+        let sealed = seal_video(&file, "hola", &lock, None).unwrap();
+        assert!(reveal_video(&sealed, &Unlock::password("sol")).is_err());
+        assert_eq!(reveal_video(&sealed, &Unlock::password("luna")).unwrap().message, "hola");
+        let cap = video_message_capacity(9, 320, 240, LockKind::Open, 0, None);
+        assert!(cap > 0);
+        let too_long = "x".repeat(cap + 1);
+        assert!(matches!(seal_video(&file, &too_long, &LockSpec::Open, None), Err(Error::CapacityExceeded { .. })));
+        assert!(seal_video(&file, &"x".repeat(cap), &LockSpec::Open, None).is_ok());
+    }
+
+    #[test]
+    fn survival_reencodes_like_each_app() {
+        let file = sample_mp4(30, 640, 352);
+        let sealed = seal_video(&file, "Sábado 7 p.m.", &LockSpec::Open, None).unwrap();
+        let verdicts = video_survival(&sealed).unwrap();
+        assert_eq!(verdicts.len(), 3);
+        assert!(verdicts.contains(&(Channel::Direct, Verdict::Survives)));
+        eprintln!("{verdicts:?}");
+    }
+}
