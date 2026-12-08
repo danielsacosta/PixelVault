@@ -12,7 +12,7 @@
 //! - **Rate independent.** Blocks are measured in milliseconds and energies
 //!   are normalised per sample, so the bits survive resampling (44.1 kHz →
 //!   16 kHz voice notes).
-//! - **Gentle.** Gains are applied through a 50 % overlapped STFT (frames of
+//! - **Gentle.** Gains are applied through a 75 % overlapped Hann STFT (frames of
 //!   [`FRAME_MS`]), so they cross-fade instead of clicking, and a closed loop
 //!   corrects them until each band lands on its lattice point.
 //! - **Spread.** Bits are interleaved inside chunks of [`CHUNK_BLOCKS`]
