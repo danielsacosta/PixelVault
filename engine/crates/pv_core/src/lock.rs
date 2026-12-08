@@ -10,7 +10,7 @@ pub enum LockKind {
     Password = 1,
     /// "Solo para": X25519 to one connection; proves the sender (see `identity`).
     Recipient = 2,
-    /// "Tiempo": time-lock puzzle. Planned.
+    /// "Tiempo": a time-lock puzzle; opening takes sequential work (see `timelock`).
     TimeLock = 3,
     /// "Partes": the key is split with Shamir Secret Sharing. Planned at API level.
     Shares = 4,
@@ -42,6 +42,10 @@ pub enum LockSpec {
     Recipient {
         public: [u8; 32],
     },
+    /// Opens after this many sequential squarings on the phone that opens it.
+    TimeLock {
+        squarings: u64,
+    },
 }
 
 impl LockSpec {
@@ -50,6 +54,7 @@ impl LockSpec {
             Self::Open => LockKind::Open,
             Self::Password { .. } => LockKind::Password,
             Self::Recipient { .. } => LockKind::Recipient,
+            Self::TimeLock { .. } => LockKind::TimeLock,
         }
     }
 }
@@ -72,5 +77,6 @@ mod tests {
         let p = LockSpec::Password { password: "x".into(), hint: String::new() };
         assert_eq!(p.kind(), LockKind::Password);
         assert_eq!(LockSpec::Recipient { public: [0; 32] }.kind(), LockKind::Recipient);
+        assert_eq!(LockSpec::TimeLock { squarings: 9 }.kind(), LockKind::TimeLock);
     }
 }

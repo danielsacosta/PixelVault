@@ -1,12 +1,15 @@
 //! "What survives": honest, measured answers to "can I send this through X?".
 //!
 //! Nothing here is a guess about our own code: for every channel the sealed
-//! image goes through the same transformation the channel applies (shrink
-//! and/or JPEG re-compression) and the frame is read back. The channel
-//! profiles are public estimates of each app's photo pipeline; they are the
-//! only assumption and live in one table ([`PROFILES`]).
+//! file goes through the same transformation the channel applies (shrink
+//! and/or JPEG re-compression for photos, the Opus voice-note codec for
+//! audio) and the frame is read back. The channel profiles are public
+//! estimates of each app's pipeline; they are the only assumption and live
+//! in two tables ([`PROFILES`], [`VOICE_PROFILES`]).
 
 use crate::error::Result;
+use crate::media::audio::Pcm;
+use crate::media::sound::{self, VoiceCodec};
 use crate::media::{codec, RgbaImage};
 
 /// Ways people send a photo.
@@ -49,6 +52,20 @@ pub const PROFILES: [Profile; 4] = [
     Profile { channel: Channel::Direct, max_side: None, jpeg_quality: None },
 ];
 
+/// How each app sends audio as a voice note: Opus, mono. Public estimates (2026).
+/// `None` means the bytes arrive untouched.
+pub const VOICE_PROFILES: [(Channel, Option<VoiceCodec>); 3] = [
+    (Channel::WhatsApp, Some(VoiceCodec { rate: 16_000, bitrate: 16_000 })),
+    (Channel::Telegram, Some(VoiceCodec { rate: 48_000, bitrate: 32_000 })),
+    (Channel::Direct, None),
+];
+
+/// Runs `sealed` through a voice-note codec and asks `readable` whether the frame is still there.
+pub fn simulate_voice(sealed: &Pcm, codec: Option<VoiceCodec>, readable: impl Fn(&Pcm) -> bool) -> Result<Verdict> {
+    let Some(codec) = codec else { return Ok(Verdict::Survives) };
+    Ok(if readable(&sound::voice_note(sealed, codec)?) { Verdict::Survives } else { Verdict::Compressed })
+}
+
 /// Simulates `profile` on `sealed` and asks `readable` whether the frame is still there.
 pub fn simulate(sealed: &RgbaImage, profile: &Profile, readable: impl Fn(&RgbaImage) -> bool) -> Result<Verdict> {
     if profile.max_side.is_some_and(|m| sealed.width.max(sealed.height) > m) {
@@ -84,6 +101,16 @@ mod tests {
         let direct = PROFILES[3];
         assert_eq!(direct.channel, Channel::Direct);
         assert_eq!(simulate(&sample(4000, 3000), &direct, |_| false).unwrap(), Verdict::Survives);
+    }
+
+    #[test]
+    fn voice_notes_are_decoded_before_reading() {
+        let clip = crate::media::audio::tests::music(16_000, 1.0, 2);
+        assert_eq!(simulate_voice(&clip, None, |_| false).unwrap(), Verdict::Survives);
+        let codec = VOICE_PROFILES[0].1;
+        let v = simulate_voice(&clip, codec, |got| got.channels == 1 && got.rate == 16_000).unwrap();
+        assert_eq!(v, Verdict::Survives);
+        assert_eq!(simulate_voice(&clip, codec, |_| false).unwrap(), Verdict::Compressed);
     }
 
     #[test]

@@ -16,6 +16,7 @@ pub mod api;
 pub mod bits;
 pub mod connect;
 pub mod container;
+pub mod conv;
 pub mod crypto;
 pub mod ecc;
 pub mod error;
@@ -26,11 +27,12 @@ pub mod media;
 pub mod payload;
 pub mod shamir;
 pub mod survival;
+pub mod timelock;
 pub mod vault;
 
 pub use api::{
     capacity_image, decode_image, encode_png, message_capacity, prepare_cover, reveal_image, seal_image, survival,
-    RevealOutput, RevealReport, Sender, SenderInfo,
+    RevealOutput, RevealReport, Sender, SenderInfo, Unlock,
 };
 pub use error::{Error, Result};
 pub use lock::{LockKind, LockSpec};

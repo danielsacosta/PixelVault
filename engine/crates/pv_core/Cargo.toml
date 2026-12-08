@@ -19,4 +19,9 @@ hkdf.workspace = true
 sha2.workspace = true
 base64.workspace = true
 qrcode.workspace = true
+rustfft.workspace = true
+num-bigint-dig.workspace = true
+num-traits.workspace = true
+ropus.workspace = true
+symphonia.workspace = true
 

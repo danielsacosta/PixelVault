@@ -1,13 +1,14 @@
 //! Carriers: the media a frame is written into.
 //!
 //! Each carrier exposes the same tiny contract: how many bits it holds,
-//! write bits, read bits. Image is implemented; audio and video are specified
-//! in `spec/02-engine.md` and return [`Error::Unsupported`](crate::Error) for now.
+//! write bits, read bits: images ([`image`]), audio ([`audio`]) and video
+//! frames ([`video`]). File formats live next to them ([`codec`], [`sound`]).
 
 pub mod audio;
 pub mod codec;
 pub mod dct;
 pub mod image;
+pub mod sound;
 pub mod video;
 
 /// Raw RGBA8 image, row-major, 4 bytes per pixel.

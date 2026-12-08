@@ -2,7 +2,7 @@
 
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageBuffer, Rgba};
-use pv_core::{reveal_image, seal_image, LockSpec, RgbaImage};
+use pv_core::{reveal_image, seal_image, LockSpec, RgbaImage, Unlock};
 
 fn photo(w: u32, h: u32) -> RgbaImage {
     let mut px = Vec::with_capacity((w * h * 4) as usize);
@@ -38,7 +38,7 @@ const MSG: &str = "Sábado 7 p.m. en la casa de Juan. Traigan algo de comer.";
 #[test]
 fn survives_jpeg_quality_90() {
     let sealed = seal_image(&photo(640, 480), MSG, &LockSpec::Open, None).unwrap();
-    let out = reveal_image(&recompress(&sealed, 90), None, None).unwrap();
+    let out = reveal_image(&recompress(&sealed, 90), &Unlock::NONE).unwrap();
     assert_eq!(out.message, MSG);
 }
 
@@ -46,6 +46,6 @@ fn survives_jpeg_quality_90() {
 fn survives_jpeg_quality_75_with_password() {
     let lock = LockSpec::Password { password: "parche".into(), hint: String::new() };
     let sealed = seal_image(&photo(640, 480), MSG, &lock, None).unwrap();
-    let out = reveal_image(&recompress(&sealed, 75), Some("parche"), None).unwrap();
+    let out = reveal_image(&recompress(&sealed, 75), &Unlock::password("parche")).unwrap();
     assert_eq!(out.message, MSG);
 }

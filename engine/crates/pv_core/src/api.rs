@@ -1,20 +1,28 @@
-//! Public engine API. The Flutter bridge (`pv_bridge`) only calls these functions.
+//! Public engine API. The Flutter bridge (`pv_bridge`) and the video crate
+//! (`pv_video`) only call these functions.
+//!
+//! Every carrier follows the same path: [`seal_bits`] turns a message into a
+//! framed bit stream, the carrier writes it; [`read_bits`] finds it again and
+//! [`open`] unlocks it. Image and audio files are handled here end to end.
 
 use crate::connect;
 use crate::container::{self, Container};
 use crate::crypto::{self, KdfParams};
 use crate::error::{Error, Result};
-use crate::frame;
+use crate::frame::{self, Spec};
 use crate::identity::{self, KEY_LEN};
 use crate::lock::{LockKind, LockSpec};
-use crate::media::{codec, image, RgbaImage};
+use crate::media::audio::{self, Layout, Pcm};
+use crate::media::{codec, image, sound, RgbaImage};
 use crate::payload::{self, Card};
 use crate::survival::{self, Channel, Verdict};
+use crate::timelock::{self, Puzzle};
 
 /// What happened while revealing; drives the reveal animation with real data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RevealReport {
     pub lock: LockKind,
+    /// Carrier units read: 8×8 blocks (image, video) or time blocks (audio).
     pub blocks_read: usize,
     pub bits_read: usize,
     pub bytes_corrected: usize,
@@ -37,11 +45,13 @@ pub struct RevealOutput {
     pub report: RevealReport,
 }
 
-/// Lock and hint of a hidden message, without opening it.
+/// Lock and hint of a hidden message, without opening it. A time lock also
+/// says what has to be computed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Inspection {
     pub lock: LockKind,
     pub hint: String,
+    pub time: Option<Puzzle>,
 }
 
 /// The sealer's identity: its secret key and the name it signs with.
@@ -51,33 +61,68 @@ pub struct Sender {
     pub name: String,
 }
 
-/// Container bytes a `w`×`h` image carries after framing and error correction.
-fn container_capacity(w: u32, h: u32) -> usize {
-    let bits = image::capacity_bits(w, h);
-    if bits <= frame::LEN_BITS {
-        return 0;
-    }
-    let coded = (bits - frame::LEN_BITS) / 8;
-    coded / crate::ecc::BLOCK * crate::ecc::DATA + (coded % crate::ecc::BLOCK).saturating_sub(crate::ecc::PARITY)
+/// What the opener brings: the answer ("Clave"), this phone's identity
+/// ("Solo para") or the finished squaring ("Tiempo").
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Unlock<'a> {
+    pub password: Option<&'a str>,
+    pub identity: Option<&'a [u8]>,
+    pub time: Option<&'a [u8]>,
 }
 
-/// Bytes a lock adds around the payload.
+impl<'a> Unlock<'a> {
+    /// Nothing: opens "Libre" only.
+    pub const NONE: Unlock<'static> = Unlock { password: None, identity: None, time: None };
+
+    pub fn password(password: &'a str) -> Self {
+        Self { password: Some(password), ..Default::default() }
+    }
+
+    pub fn identity(identity: &'a [u8]) -> Self {
+        Self { identity: Some(identity), ..Default::default() }
+    }
+
+    pub fn time(solution: &'a [u8]) -> Self {
+        Self { time: Some(solution), ..Default::default() }
+    }
+}
+
+/// A container found in a carrier, before it is opened.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    pub container: Container,
+    pub report: RevealReport,
+}
+
+/// Bytes a lock adds around the payload. Locks that cannot seal yet have none.
 fn lock_overhead(lock: LockKind) -> Option<usize> {
     match lock {
         LockKind::Open => Some(0),
         LockKind::Password => Some(crypto::OVERHEAD),
         LockKind::Recipient => Some(identity::RECIPIENT_OVERHEAD),
-        LockKind::TimeLock | LockKind::Shares => None,
+        LockKind::TimeLock => Some(timelock::OVERHEAD),
+        LockKind::Shares => None,
     }
+}
+
+/// Message bytes (UTF-8) that fit in a container of `container_bytes` with
+/// this lock, a hint of `hint_bytes` and, if signing, a sender name.
+pub fn message_capacity_in(
+    container_bytes: usize,
+    lock: LockKind,
+    hint_bytes: usize,
+    sender_name_bytes: Option<usize>,
+) -> usize {
+    let Some(lock_bytes) = lock_overhead(lock) else { return 0 };
+    let used = container::OVERHEAD + hint_bytes + payload::overhead(sender_name_bytes) + lock_bytes;
+    container_bytes.saturating_sub(used)
 }
 
 /// Maximum message size in UTF-8 bytes for a `w`×`h` image with this lock,
 /// a hint of `hint_bytes` and, if signing, a sender name of `sender_name_bytes`.
-/// Locks that cannot seal yet have no capacity.
 pub fn message_capacity(w: u32, h: u32, lock: LockKind, hint_bytes: usize, sender_name_bytes: Option<usize>) -> usize {
-    let Some(lock_bytes) = lock_overhead(lock) else { return 0 };
-    let used = container::OVERHEAD + hint_bytes + payload::overhead(sender_name_bytes) + lock_bytes;
-    container_capacity(w, h).saturating_sub(used)
+    let bits = image::capacity_bits(w, h);
+    message_capacity_in(frame::PLAIN.container_capacity(bits), lock, hint_bytes, sender_name_bytes)
 }
 
 /// Maximum message size in bytes for an open lock without a sender card.
@@ -89,9 +134,9 @@ fn kdf() -> KdfParams {
     KdfParams::PRODUCTION
 }
 
-/// Hides `message` in a copy of `cover`. With `sender`, the secret carries
-/// your card (public key and name); the "Solo para" lock requires it.
-pub fn seal_image(cover: &RgbaImage, message: &str, lock: &LockSpec, sender: Option<&Sender>) -> Result<RgbaImage> {
+/// The framed bit stream that hides `message` with `lock`. With `sender`, the
+/// secret carries your card (public key and name); "Solo para" requires it.
+pub fn seal_bits(message: &str, lock: &LockSpec, sender: Option<&Sender>, spec: Spec) -> Result<Vec<u8>> {
     if message.is_empty() {
         return Err(Error::InvalidInput("empty message"));
     }
@@ -107,29 +152,31 @@ pub fn seal_image(cover: &RgbaImage, message: &str, lock: &LockSpec, sender: Opt
             let s = sender.ok_or(Error::InvalidInput("recipient lock needs a sender"))?;
             (identity::seal_to(public, &s.secret, &payload)?, String::new())
         }
+        LockSpec::TimeLock { squarings } => (timelock::seal(&payload, *squarings)?, String::new()),
     };
     let container = Container { version: container::VERSION, lock: lock.kind(), hint, body }.encode()?;
-    let bits = frame::build(&container);
-    let available = image::capacity_bits(cover.width, cover.height);
+    if container.len() > spec.max_container() {
+        return Err(Error::CapacityExceeded { needed: container.len(), available: spec.max_container() });
+    }
+    Ok(spec.build(&container))
+}
+
+fn check_room(bits: &[u8], available: usize) -> Result<()> {
     if bits.len() > available {
         return Err(Error::CapacityExceeded { needed: bits.len().div_ceil(8), available: available / 8 });
     }
-    let mut out = cover.clone();
-    image::embed(&mut out, &bits);
-    Ok(out)
+    Ok(())
 }
 
-fn read(img: &RgbaImage) -> Result<(Container, RevealReport)> {
-    let available = image::capacity_bits(img.width, img.height);
-    let head = image::extract(img, 0, frame::LEN_BITS.min(available));
-    let len = frame::read_len(&head)?;
-    let need = frame::frame_bits(len);
+/// Finds the container in a carrier of `available` bits. `read(n)` returns the
+/// first `n` bits; it is called twice (the length, then the whole frame).
+pub fn read_bits(spec: Spec, available: usize, mut read: impl FnMut(usize) -> Vec<u8>) -> Result<Found> {
+    let len = spec.read_len(&read(spec.len_bits().min(available)))?;
+    let need = spec.frame_bits(len);
     if need > available {
         return Err(Error::NotFound);
     }
-    let mut bits = head;
-    bits.extend(image::extract(img, frame::LEN_BITS, need - frame::LEN_BITS));
-    let parsed = frame::parse(&bits)?;
+    let parsed = spec.parse(&read(need))?;
     let container = Container::decode(&parsed.container)?;
     let report = RevealReport {
         lock: container.lock,
@@ -137,7 +184,56 @@ fn read(img: &RgbaImage) -> Result<(Container, RevealReport)> {
         bits_read: need,
         bytes_corrected: parsed.bytes_corrected,
     };
-    Ok((container, report))
+    Ok(Found { container, report })
+}
+
+/// Lock, hint and (for "Tiempo") the puzzle of a found container.
+pub fn inspect(found: &Found) -> Result<Inspection> {
+    let c = &found.container;
+    let time = if c.lock == LockKind::TimeLock { Some(timelock::puzzle(&c.body)?) } else { None };
+    Ok(Inspection { lock: c.lock, hint: c.hint.clone(), time })
+}
+
+/// Opens a found container.
+pub fn open(found: Found, unlock: &Unlock) -> Result<RevealOutput> {
+    let Found { container: c, report } = found;
+    let (bytes, proven) = match c.lock {
+        LockKind::Open => (c.body, None),
+        LockKind::Password => (crypto::open(&c.body, unlock.password.ok_or(Error::WrongKey)?, kdf())?, None),
+        LockKind::Recipient => {
+            let (from, plain) = identity::open_from(unlock.identity.ok_or(Error::NotForYou)?, &c.body)?;
+            (plain, Some(from))
+        }
+        LockKind::TimeLock => (timelock::open(&c.body, unlock.time.ok_or(Error::WrongKey)?)?, None),
+        LockKind::Shares => return Err(Error::Unsupported("shares lock")),
+    };
+    let (card, message) = if c.version == container::V1 {
+        (None, String::from_utf8(bytes).map_err(|_| Error::Corrupted)?)
+    } else {
+        payload::decode(&bytes)?
+    };
+    let sender = match (card, proven) {
+        (Some(card), Some(from)) if card.public != from => return Err(Error::Corrupted),
+        (None, Some(_)) => return Err(Error::Corrupted),
+        (Some(card), proven) => Some(SenderInfo { public: card.public, name: card.name, verified: proven.is_some() }),
+        (None, None) => None,
+    };
+    Ok(RevealOutput { message, hint: c.hint, sender, report })
+}
+
+// ---------------------------------------------------------------- image
+
+/// Hides `message` in a copy of `cover`.
+pub fn seal_image(cover: &RgbaImage, message: &str, lock: &LockSpec, sender: Option<&Sender>) -> Result<RgbaImage> {
+    let bits = seal_bits(message, lock, sender, frame::PLAIN)?;
+    check_room(&bits, image::capacity_bits(cover.width, cover.height))?;
+    let mut out = cover.clone();
+    image::embed(&mut out, &bits);
+    Ok(out)
+}
+
+fn read_image(img: &RgbaImage) -> Result<Found> {
+    read_bits(frame::PLAIN, image::capacity_bits(img.width, img.height), |n| image::extract(img, 0, n))
 }
 
 /// Decodes a photo the user picked and prepares it as a cover: EXIF
@@ -160,46 +256,207 @@ pub fn encode_png(img: &RgbaImage) -> Result<Vec<u8>> {
 /// Whether the message in `sealed` survives each channel, measured by
 /// simulating the channel and reading the frame back (no key needed).
 pub fn survival(sealed: &RgbaImage) -> Result<Vec<(Channel, Verdict)>> {
-    read(sealed)?;
+    read_image(sealed)?;
     survival::PROFILES
         .iter()
-        .map(|p| Ok((p.channel, survival::simulate(sealed, p, |img| read(img).is_ok())?)))
+        .map(|p| Ok((p.channel, survival::simulate(sealed, p, |img| read_image(img).is_ok())?)))
         .collect()
 }
 
 /// Reads lock kind and hint so the UI can ask for the right key.
 pub fn inspect_image(img: &RgbaImage) -> Result<Inspection> {
-    let (c, _) = read(img)?;
-    Ok(Inspection { lock: c.lock, hint: c.hint })
+    inspect(&read_image(img)?)
 }
 
-/// Finds and opens the message hidden in `img`. `password` opens "Clave";
-/// `identity` (this phone's secret key) opens "Solo para".
-pub fn reveal_image(img: &RgbaImage, password: Option<&str>, identity: Option<&[u8]>) -> Result<RevealOutput> {
-    let (c, report) = read(img)?;
-    let (bytes, proven) = match c.lock {
-        LockKind::Open => (c.body, None),
-        LockKind::Password => (crypto::open(&c.body, password.ok_or(Error::WrongKey)?, kdf())?, None),
-        LockKind::Recipient => {
-            let (from, plain) = identity::open_from(identity.ok_or(Error::NotForYou)?, &c.body)?;
-            (plain, Some(from))
-        }
-        LockKind::TimeLock => return Err(Error::Unsupported("time lock")),
-        LockKind::Shares => return Err(Error::Unsupported("shares lock")),
-    };
-    let (card, message) = if c.version == container::V1 {
-        (None, String::from_utf8(bytes).map_err(|_| Error::Corrupted)?)
-    } else {
-        payload::decode(&bytes)?
-    };
-    let sender = match (card, proven) {
-        (Some(card), Some(from)) if card.public != from => return Err(Error::Corrupted),
-        (None, Some(_)) => return Err(Error::Corrupted),
-        (Some(card), proven) => Some(SenderInfo { public: card.public, name: card.name, verified: proven.is_some() }),
-        (None, None) => None,
-    };
-    Ok(RevealOutput { message, hint: c.hint, sender, report })
+/// Finds and opens the message hidden in `img`.
+pub fn reveal_image(img: &RgbaImage, unlock: &Unlock) -> Result<RevealOutput> {
+    open(read_image(img)?, unlock)
 }
+
+// ---------------------------------------------------------------- audio
+
+/// Rows of the spectrogram the app draws.
+pub const SPECTRUM_ROWS: usize = 16;
+/// Most columns of the spectrogram the app draws.
+pub const SPECTRUM_COLUMNS: usize = 64;
+const PREVIEW: Layout = Layout {
+    block_ms: 40,
+    bands: &[
+        (60.0, 120.0),
+        (120.0, 200.0),
+        (200.0, 300.0),
+        (300.0, 450.0),
+        (450.0, 650.0),
+        (650.0, 900.0),
+        (900.0, 1_200.0),
+        (1_200.0, 1_600.0),
+        (1_600.0, 2_100.0),
+        (2_100.0, 2_700.0),
+        (2_700.0, 3_400.0),
+        (3_400.0, 4_200.0),
+        (4_200.0, 5_200.0),
+        (5_200.0, 6_400.0),
+        (6_400.0, 7_800.0),
+        (7_800.0, 9_600.0),
+    ],
+    step_db: 1.0,
+    pilot_every: 4,
+};
+
+/// What the app shows of an audio clip before sealing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioInfo {
+    pub rate: u32,
+    pub channels: u16,
+    pub frames: usize,
+    pub duration_ms: u64,
+    /// `columns` × [`SPECTRUM_ROWS`] levels (0–255), column by column, low band first.
+    pub spectrum: Vec<u8>,
+    pub columns: usize,
+}
+
+fn spectrum(pcm: &Pcm) -> (Vec<u8>, usize) {
+    let rows = PREVIEW.spectrogram(pcm);
+    if rows.is_empty() {
+        return (Vec::new(), 0);
+    }
+    let columns = rows.len().min(SPECTRUM_COLUMNS);
+    let per = rows.len() as f32 / columns as f32;
+    let cols: Vec<Vec<f32>> = (0..columns)
+        .map(|c| {
+            let group =
+                &rows[(c as f32 * per) as usize..(((c + 1) as f32 * per) as usize).max((c as f32 * per) as usize + 1)];
+            (0..SPECTRUM_ROWS).map(|r| group.iter().map(|b| b[r]).sum::<f32>() / group.len() as f32).collect()
+        })
+        .collect();
+    let top = cols.iter().flatten().copied().fold(f32::MIN, f32::max);
+    let levels =
+        cols.iter().flatten().map(|&v| (((v - top + 60.0) / 60.0).clamp(0.0, 1.0) * 255.0).round() as u8).collect();
+    (levels, columns)
+}
+
+/// Decodes an audio file the user picked and describes it.
+pub fn audio_info(file: &[u8]) -> Result<AudioInfo> {
+    let pcm = sound::decode(file)?;
+    let (spectrum, columns) = spectrum(&pcm);
+    Ok(AudioInfo {
+        rate: pcm.rate,
+        channels: pcm.channels,
+        frames: pcm.frames(),
+        duration_ms: pcm.duration_ms(),
+        spectrum,
+        columns,
+    })
+}
+
+/// Maximum message size in UTF-8 bytes for a clip of `frames` samples at
+/// `rate`, using the layout with the most room.
+pub fn audio_message_capacity(
+    frames: usize,
+    rate: u32,
+    lock: LockKind,
+    hint_bytes: usize,
+    sender_name_bytes: Option<usize>,
+) -> usize {
+    audio::LAYOUTS
+        .iter()
+        .map(|l| {
+            message_capacity_in(
+                frame::CODED.container_capacity(l.capacity_bits(frames, rate)),
+                lock,
+                hint_bytes,
+                sender_name_bytes,
+            )
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// Hides `message` in an audio file. Returns the sealed clip as a WAV file.
+/// Uses the voice-note-proof layout when the message fits, else the dense one.
+pub fn seal_audio(file: &[u8], message: &str, lock: &LockSpec, sender: Option<&Sender>) -> Result<Vec<u8>> {
+    let pcm = sound::decode(file)?;
+    let bits = seal_bits(message, lock, sender, frame::CODED)?;
+    Ok(sound::encode_wav(&seal_pcm(&pcm, &bits, &audio::LAYOUTS)?))
+}
+
+/// Writes `bits` with the first of `layouts` they fit in and that reads back;
+/// a clip none of them can carry the message in is refused.
+fn seal_pcm(pcm: &Pcm, bits: &[u8], layouts: &[Layout]) -> Result<Pcm> {
+    let room = |l: &Layout| l.capacity_bits(pcm.frames(), pcm.rate);
+    let fitted: Vec<&Layout> = layouts.iter().filter(|l| bits.len() <= room(l)).collect();
+    if fitted.is_empty() {
+        let most = layouts.iter().map(room).max().unwrap_or(0);
+        return Err(Error::CapacityExceeded { needed: bits.len().div_ceil(8), available: most / 8 });
+    }
+    for layout in fitted {
+        let mut sealed = pcm.clone();
+        layout.embed(&mut sealed, bits);
+        sound::quantize(&mut sealed);
+        if read_audio_with(&sealed, std::slice::from_ref(layout)).is_ok() {
+            return Ok(sealed);
+        }
+    }
+    Err(Error::Unsupported("this clip cannot carry the message"))
+}
+
+/// Finds the frame in `pcm`, trying each layout in turn.
+fn read_audio(pcm: &Pcm) -> Result<Found> {
+    read_audio_with(pcm, &audio::LAYOUTS)
+}
+
+fn read_audio_with(pcm: &Pcm, layouts: &[Layout]) -> Result<Found> {
+    let mut last = Error::NotFound;
+    for layout in layouts {
+        let available = layout.capacity_bits(pcm.frames(), pcm.rate);
+        match read_bits(frame::CODED, available, |n| layout.extract(pcm, n)) {
+            Ok(mut found) => {
+                found.report.blocks_read = pcm.frames() / layout.block_len(pcm.rate);
+                return Ok(found);
+            }
+            Err(Error::NotFound) => {}
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
+}
+
+/// Reads lock kind and hint of the secret in an audio file.
+pub fn inspect_audio(file: &[u8]) -> Result<Inspection> {
+    inspect(&read_audio(&sound::decode(file)?)?)
+}
+
+/// Finds and opens the message hidden in an audio file.
+pub fn reveal_audio(file: &[u8], unlock: &Unlock) -> Result<RevealOutput> {
+    open(read_audio(&sound::decode(file)?)?, unlock)
+}
+
+/// Whether the message in a sealed audio file survives each app's voice notes.
+pub fn audio_survival(file: &[u8]) -> Result<Vec<(Channel, Verdict)>> {
+    let pcm = sound::decode(file)?;
+    read_audio(&pcm)?;
+    survival::VOICE_PROFILES
+        .iter()
+        .map(|&(channel, codec)| Ok((channel, survival::simulate_voice(&pcm, codec, |got| read_audio(got).is_ok())?)))
+        .collect()
+}
+
+// ---------------------------------------------------------------- time lock
+
+/// Squarings that take about `seconds` on this phone (its speed measured
+/// for a quarter second). The opener's phone may be faster or slower.
+pub fn time_lock_squarings(seconds: u32) -> u64 {
+    let rate = timelock::rate(std::time::Duration::from_millis(250));
+    ((rate * seconds as f64).round() as u64).max(1)
+}
+
+/// Advances a time-lock squaring: `x` (the start when `None`) squared
+/// `steps` times modulo `modulus`.
+pub fn time_lock_step(modulus: &[u8], x: Option<&[u8]>, steps: u64) -> Result<Vec<u8>> {
+    timelock::step(modulus, x.unwrap_or(&[timelock::START]), steps)
+}
+
+// ---------------------------------------------------------------- identity
 
 /// A fresh identity secret for this phone.
 pub fn identity_new() -> [u8; KEY_LEN] {
@@ -224,7 +481,7 @@ mod tests {
     fn open_roundtrip() {
         let cover = sample(400, 240);
         let sealed = seal_image(&cover, MSG, &LockSpec::Open, None).unwrap();
-        let out = reveal_image(&sealed, None, None).unwrap();
+        let out = reveal_image(&sealed, &Unlock::NONE).unwrap();
         assert_eq!(out.message, MSG);
         assert_eq!(out.report.lock, LockKind::Open);
         assert!(out.report.bits_read > 0);
@@ -238,14 +495,14 @@ mod tests {
         let info = inspect_image(&sealed).unwrap();
         assert_eq!(info.lock, LockKind::Password);
         assert_eq!(info.hint, "¿Dónde nos conocimos?");
-        assert_eq!(reveal_image(&sealed, Some("otra"), None).unwrap_err(), Error::WrongKey);
-        assert_eq!(reveal_image(&sealed, None, None).unwrap_err(), Error::WrongKey);
-        assert_eq!(reveal_image(&sealed, Some("concierto"), None).unwrap().message, MSG);
+        assert_eq!(reveal_image(&sealed, &Unlock::password("otra")).unwrap_err(), Error::WrongKey);
+        assert_eq!(reveal_image(&sealed, &Unlock::NONE).unwrap_err(), Error::WrongKey);
+        assert_eq!(reveal_image(&sealed, &Unlock::password("concierto")).unwrap().message, MSG);
     }
 
     #[test]
     fn clean_image_has_nothing() {
-        assert_eq!(reveal_image(&sample(320, 240), None, None).unwrap_err(), Error::NotFound);
+        assert_eq!(reveal_image(&sample(320, 240), &Unlock::NONE).unwrap_err(), Error::NotFound);
     }
 
     #[test]
@@ -280,7 +537,7 @@ mod tests {
         assert_eq!((cover.width, cover.height), (1280, 960));
         let sealed = seal_image(&cover, MSG, &LockSpec::Open, None).unwrap();
         let png = encode_png(&sealed).unwrap();
-        assert_eq!(reveal_image(&decode_image(&png).unwrap(), None, None).unwrap().message, MSG);
+        assert_eq!(reveal_image(&decode_image(&png).unwrap(), &Unlock::NONE).unwrap().message, MSG);
     }
 
     #[test]
@@ -322,13 +579,13 @@ mod tests {
         let lock = LockSpec::Recipient { public: identity_public(&bea).unwrap() };
         let sealed = seal_image(&sample(640, 480), MSG, &lock, Some(&ana)).unwrap();
         assert_eq!(inspect_image(&sealed).unwrap().lock, LockKind::Recipient);
-        let out = reveal_image(&sealed, None, Some(&bea)).unwrap();
+        let out = reveal_image(&sealed, &Unlock::identity(&bea)).unwrap();
         assert_eq!(out.message, MSG);
         let from = out.sender.unwrap();
         assert_eq!((from.name.as_str(), from.verified), ("Ana", true));
         assert_eq!(from.public, identity_public(&ana.secret).unwrap());
-        assert_eq!(reveal_image(&sealed, None, Some(&identity_new())).unwrap_err(), Error::NotForYou);
-        assert_eq!(reveal_image(&sealed, None, None).unwrap_err(), Error::NotForYou);
+        assert_eq!(reveal_image(&sealed, &Unlock::identity(&identity_new())).unwrap_err(), Error::NotForYou);
+        assert_eq!(reveal_image(&sealed, &Unlock::NONE).unwrap_err(), Error::NotForYou);
     }
 
     #[test]
@@ -341,19 +598,19 @@ mod tests {
     fn open_and_password_carry_an_unverified_card() {
         let ana = sender("Ana");
         let sealed = seal_image(&sample(640, 480), MSG, &LockSpec::Open, Some(&ana)).unwrap();
-        let from = reveal_image(&sealed, None, None).unwrap().sender.unwrap();
+        let from = reveal_image(&sealed, &Unlock::NONE).unwrap().sender.unwrap();
         assert_eq!((from.name.as_str(), from.verified), ("Ana", false));
         let lock = LockSpec::Password { password: "k".into(), hint: String::new() };
         let sealed = seal_image(&sample(640, 480), MSG, &lock, Some(&ana)).unwrap();
-        assert!(!reveal_image(&sealed, Some("k"), None).unwrap().sender.unwrap().verified);
+        assert!(!reveal_image(&sealed, &Unlock::password("k")).unwrap().sender.unwrap().verified);
         let plain = seal_image(&sample(640, 480), MSG, &LockSpec::Open, None).unwrap();
-        assert_eq!(reveal_image(&plain, None, None).unwrap().sender, None);
+        assert_eq!(reveal_image(&plain, &Unlock::NONE).unwrap().sender, None);
     }
 
     /// Seals a hand-made container, to test what other apps could write.
     fn with_container(c: Container) -> RgbaImage {
         let mut img = sample(640, 480);
-        image::embed(&mut img, &frame::build(&c.encode().unwrap()));
+        image::embed(&mut img, &frame::PLAIN.build(&c.encode().unwrap()));
         img
     }
 
@@ -365,10 +622,10 @@ mod tests {
             hint: String::new(),
             body: MSG.as_bytes().to_vec(),
         };
-        let out = reveal_image(&with_container(c), None, None).unwrap();
+        let out = reveal_image(&with_container(c), &Unlock::NONE).unwrap();
         assert_eq!((out.message.as_str(), out.sender), (MSG, None));
         let bad = Container { version: container::V1, lock: LockKind::Open, hint: String::new(), body: vec![0xff] };
-        assert_eq!(reveal_image(&with_container(bad), None, None).unwrap_err(), Error::Corrupted);
+        assert_eq!(reveal_image(&with_container(bad), &Unlock::NONE).unwrap_err(), Error::Corrupted);
     }
 
     #[test]
@@ -378,20 +635,41 @@ mod tests {
         let liar = Card { public: identity_public(&identity_new()).unwrap(), name: "Ana".into() };
         let forged = identity::seal_to(&bea_pub, &ana.secret, &payload::encode(Some(&liar), MSG).unwrap()).unwrap();
         let c = Container { version: container::VERSION, lock: LockKind::Recipient, hint: String::new(), body: forged };
-        assert_eq!(reveal_image(&with_container(c), None, Some(&bea)).unwrap_err(), Error::Corrupted);
+        assert_eq!(reveal_image(&with_container(c), &Unlock::identity(&bea)).unwrap_err(), Error::Corrupted);
         let anonymous = identity::seal_to(&bea_pub, &ana.secret, &payload::encode(None, MSG).unwrap()).unwrap();
         let c =
             Container { version: container::VERSION, lock: LockKind::Recipient, hint: String::new(), body: anonymous };
-        assert_eq!(reveal_image(&with_container(c), None, Some(&bea)).unwrap_err(), Error::Corrupted);
+        assert_eq!(reveal_image(&with_container(c), &Unlock::identity(&bea)).unwrap_err(), Error::Corrupted);
     }
 
     #[test]
-    fn future_locks_cannot_open_or_hold() {
-        for lock in [LockKind::TimeLock, LockKind::Shares] {
-            let c = Container { version: container::VERSION, lock, hint: String::new(), body: vec![0] };
-            assert!(matches!(reveal_image(&with_container(c), None, None), Err(Error::Unsupported(_))));
-            assert_eq!(message_capacity(640, 480, lock, 0, None), 0);
-        }
+    fn shares_cannot_open_or_hold_yet() {
+        let c = Container { version: container::VERSION, lock: LockKind::Shares, hint: String::new(), body: vec![0] };
+        assert!(matches!(reveal_image(&with_container(c), &Unlock::NONE), Err(Error::Unsupported(_))));
+        assert_eq!(message_capacity(640, 480, LockKind::Shares, 0, None), 0);
+    }
+
+    #[test]
+    fn time_lock_opens_with_the_finished_squaring() {
+        let lock = LockSpec::TimeLock { squarings: 200 };
+        let sealed = seal_image(&sample(640, 480), MSG, &lock, Some(&sender("Ana"))).unwrap();
+        let info = inspect_image(&sealed).unwrap();
+        assert_eq!(info.lock, LockKind::TimeLock);
+        let puzzle = info.time.unwrap();
+        assert_eq!(puzzle.squarings, 200);
+        assert_eq!(reveal_image(&sealed, &Unlock::NONE).unwrap_err(), Error::WrongKey);
+        let early = time_lock_step(&puzzle.modulus, None, 199).unwrap();
+        assert_eq!(reveal_image(&sealed, &Unlock::time(&early)).unwrap_err(), Error::WrongKey);
+        let done = time_lock_step(&puzzle.modulus, Some(&early), 1).unwrap();
+        let out = reveal_image(&sealed, &Unlock::time(&done)).unwrap();
+        assert_eq!(out.message, MSG);
+        assert!(!out.sender.unwrap().verified, "a time lock does not prove who sealed it");
+        assert!(time_lock_squarings(1) > 100);
+        assert!(time_lock_squarings(2) > time_lock_squarings(0));
+        assert_eq!(
+            inspect_image(&seal_image(&sample(640, 480), MSG, &LockSpec::Open, None).unwrap()).unwrap().time,
+            None
+        );
     }
 
     #[test]
@@ -400,10 +678,11 @@ mod tests {
         let cover = sample(w, h);
         let ana = sender("Ana");
         let bea_pub = identity_public(&identity_new()).unwrap();
-        let cases: [(LockSpec, Option<&Sender>); 3] = [
+        let cases: [(LockSpec, Option<&Sender>); 4] = [
             (LockSpec::Open, Some(&ana)),
             (LockSpec::Password { password: "k".into(), hint: "pista ñ".into() }, None),
             (LockSpec::Recipient { public: bea_pub }, Some(&ana)),
+            (LockSpec::TimeLock { squarings: 3 }, None),
         ];
         for (lock, from) in cases {
             let hint = match &lock {
@@ -411,9 +690,104 @@ mod tests {
                 _ => 0,
             };
             let cap = message_capacity(w, h, lock.kind(), hint, from.map(|s| s.name.len()));
-            assert!(cap > 100 && cap < capacity_image(w, h), "{lock:?}");
+            assert!(cap > 50 && cap < capacity_image(w, h), "{lock:?}");
             assert!(seal_image(&cover, &"x".repeat(cap), &lock, from).is_ok(), "{lock:?}");
             assert!(seal_image(&cover, &"x".repeat(cap + 1), &lock, from).is_err(), "{lock:?}");
+        }
+    }
+
+    mod audio_files {
+        use super::*;
+        use crate::media::audio::tests::music;
+
+        fn wav(rate: u32, seconds: f32, channels: u16) -> Vec<u8> {
+            sound::encode_wav(&music(rate, seconds, channels))
+        }
+
+        fn verdicts(file: &[u8]) -> Vec<(Channel, Verdict)> {
+            audio_survival(file).unwrap()
+        }
+
+        #[test]
+        fn a_clip_that_cannot_carry_the_message_is_refused() {
+            let pcm = music(16_000, 60.0, 1);
+            let bits = seal_bits("hola", &LockSpec::Open, None, frame::CODED).unwrap();
+            // Bands above what 16 kHz audio holds: nothing can be written there.
+            const DEAF: Layout = Layout {
+                block_ms: 120,
+                bands: &[(9_000.0, 9_500.0), (9_500.0, 10_000.0), (10_000.0, 10_500.0)],
+                step_db: 7.0,
+                pilot_every: 4,
+            };
+            assert_eq!(
+                seal_pcm(&pcm, &bits, &[DEAF]).unwrap_err(),
+                Error::Unsupported("this clip cannot carry the message")
+            );
+            assert!(seal_pcm(&pcm, &bits, &[DEAF, audio::ROBUST]).is_ok(), "falls back to the next layout");
+        }
+
+        #[test]
+        fn short_message_uses_the_voice_note_layout() {
+            let file = wav(16_000, 56.0, 1);
+            let sealed = seal_audio(&file, "Hola", &LockSpec::Open, None).unwrap();
+            assert_eq!(&sealed[..4], b"RIFF");
+            assert_eq!(inspect_audio(&sealed).unwrap().lock, LockKind::Open);
+            let out = reveal_audio(&sealed, &Unlock::NONE).unwrap();
+            assert_eq!(out.message, "Hola");
+            assert!(out.report.blocks_read > 400 && out.report.bits_read > 400);
+            let v = verdicts(&sealed);
+            assert_eq!(v.len(), 3);
+            assert!(v.iter().all(|(_, v)| *v == Verdict::Survives), "{v:?}");
+        }
+
+        #[test]
+        fn longer_message_falls_back_to_dense_and_says_so() {
+            let file = wav(22_050, 40.0, 2);
+            let lock = LockSpec::Password { password: "parche".into(), hint: "¿Dónde?".into() };
+            let sealed = seal_audio(&file, MSG, &lock, None).unwrap();
+            let info = inspect_audio(&sealed).unwrap();
+            assert_eq!((info.lock, info.hint.as_str()), (LockKind::Password, "¿Dónde?"));
+            assert_eq!(reveal_audio(&sealed, &Unlock::password("otra")).unwrap_err(), Error::WrongKey);
+            assert_eq!(reveal_audio(&sealed, &Unlock::password("parche")).unwrap().message, MSG);
+            let v = verdicts(&sealed);
+            assert_eq!(v[0], (Channel::WhatsApp, Verdict::Compressed));
+            assert_eq!(v[2], (Channel::Direct, Verdict::Survives));
+        }
+
+        #[test]
+        fn capacity_matches_reality() {
+            let pcm = music(16_000, 30.0, 1);
+            let file = sound::encode_wav(&pcm);
+            let cap = audio_message_capacity(pcm.frames(), pcm.rate, LockKind::Open, 0, None);
+            assert!(cap > 60, "{cap}");
+            assert!(seal_audio(&file, &"x".repeat(cap), &LockSpec::Open, None).is_ok());
+            let err = seal_audio(&file, &"x".repeat(cap + 1), &LockSpec::Open, None).unwrap_err();
+            assert!(matches!(err, Error::CapacityExceeded { .. }), "{err:?}");
+            assert_eq!(audio_message_capacity(pcm.frames(), pcm.rate, LockKind::Shares, 0, None), 0);
+        }
+
+        #[test]
+        fn info_describes_the_clip() {
+            let info = audio_info(&wav(16_000, 3.0, 2)).unwrap();
+            assert_eq!((info.rate, info.channels, info.frames, info.duration_ms), (16_000, 2, 48_000, 3_000));
+            assert_eq!(info.columns, SPECTRUM_COLUMNS);
+            assert_eq!(info.spectrum.len(), info.columns * SPECTRUM_ROWS);
+            assert!(info.spectrum.contains(&255));
+            let tiny = audio_info(&sound::encode_wav(&Pcm::new(8_000, 1, vec![0.1; 400]).unwrap())).unwrap();
+            assert_eq!(tiny.columns, 1);
+            let empty = spectrum(&Pcm::new(8_000, 1, vec![0.1; 100]).unwrap());
+            assert_eq!(empty, (Vec::new(), 0));
+        }
+
+        #[test]
+        fn errors_are_clear() {
+            assert_eq!(audio_info(b"nope").unwrap_err(), Error::UnreadableMedia);
+            let clean = wav(16_000, 20.0, 1);
+            assert_eq!(reveal_audio(&clean, &Unlock::NONE).unwrap_err(), Error::NotFound);
+            assert_eq!(audio_survival(&clean).unwrap_err(), Error::NotFound);
+            let short = wav(16_000, 1.0, 1);
+            assert!(matches!(seal_audio(&short, "Hola", &LockSpec::Open, None), Err(Error::CapacityExceeded { .. })));
+            assert!(seal_audio(&short, "", &LockSpec::Open, None).is_err());
         }
     }
 

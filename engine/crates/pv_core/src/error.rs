@@ -32,6 +32,9 @@ pub enum Error {
     /// The file is not an image the engine can read (or it is damaged).
     #[error("unreadable media file")]
     UnreadableMedia,
+    /// The clip is longer than the app opens (audio and video).
+    #[error("media longer than {max_seconds} seconds")]
+    TooLong { max_seconds: u32 },
     /// Input is malformed (bad dimensions, empty message, invalid shares...).
     #[error("invalid input: {0}")]
     InvalidInput(&'static str),

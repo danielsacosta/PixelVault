@@ -5,6 +5,7 @@
 //! step [`STEP`]). JPEG re-compression moves coefficients less than `STEP / 4`
 //! at usual qualities, so the bit survives; Reed-Solomon repairs the rest.
 //! The luminance change is added equally to R, G and B, which keeps colour.
+//! The same blocks work on the Y plane of a video frame ([`Luma`]).
 
 use super::dct;
 use super::RgbaImage;
@@ -18,17 +19,50 @@ pub fn capacity_bits(w: u32, h: u32) -> usize {
     (w as usize / 8) * (h as usize / 8)
 }
 
-fn luma(p: &[u8]) -> f32 {
-    0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32
+/// A picture whose luminance can be read and nudged in 8×8 blocks: an RGBA
+/// image, or the Y plane of a video frame.
+pub trait Luma {
+    fn width(&self) -> usize;
+    fn height(&self) -> usize;
+    /// Luminance of a pixel, 0–255.
+    fn luma(&self, x: usize, y: usize) -> f32;
+    /// Adds `d` to the luminance of a pixel (clamped).
+    fn nudge(&mut self, x: usize, y: usize, d: f32);
 }
 
-fn block_luma(img: &RgbaImage, bx: usize, by: usize) -> [[f32; 8]; 8] {
-    let w = img.width as usize;
+impl Luma for RgbaImage {
+    fn width(&self) -> usize {
+        self.width as usize
+    }
+
+    fn height(&self) -> usize {
+        self.height as usize
+    }
+
+    fn luma(&self, x: usize, y: usize) -> f32 {
+        let p = &self.pixels[(y * self.width as usize + x) * 4..];
+        0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32
+    }
+
+    /// The same delta on R, G and B moves luminance by it and keeps the colour.
+    fn nudge(&mut self, x: usize, y: usize, d: f32) {
+        let i = (y * self.width as usize + x) * 4;
+        for c in &mut self.pixels[i..i + 3] {
+            *c = (*c as f32 + d).round().clamp(0.0, 255.0) as u8;
+        }
+    }
+}
+
+/// Bits a `w`×`h` picture can hold (one per full 8×8 block).
+pub fn capacity_of(pic: &impl Luma) -> usize {
+    (pic.width() / 8) * (pic.height() / 8)
+}
+
+fn block_luma(pic: &impl Luma, bx: usize, by: usize) -> [[f32; 8]; 8] {
     let mut b = [[0f32; 8]; 8];
     for (y, row) in b.iter_mut().enumerate() {
         for (x, v) in row.iter_mut().enumerate() {
-            let i = ((by * 8 + y) * w + bx * 8 + x) * 4;
-            *v = luma(&img.pixels[i..i + 4]) - 128.0;
+            *v = pic.luma(bx * 8 + x, by * 8 + y) - 128.0;
         }
     }
     b
@@ -40,31 +74,27 @@ fn lattice(c: f32, bit: u8) -> f32 {
 }
 
 /// Writes `bits` into the first blocks, in raster order. Caller checks capacity.
-pub fn embed(img: &mut RgbaImage, bits: &[u8]) {
-    let bw = img.width as usize / 8;
-    let w = img.width as usize;
+pub fn embed(pic: &mut impl Luma, bits: &[u8]) {
+    let bw = pic.width() / 8;
     for (i, &bit) in bits.iter().enumerate() {
         let (bx, by) = (i % bw, i / bw);
-        let c = dct::forward(&block_luma(img, bx, by));
+        let c = dct::forward(&block_luma(pic, bx, by));
         let deltas: Vec<f32> = COEFFS.iter().map(|&(u, v)| lattice(c[v][u], bit) - c[v][u]).collect();
         for y in 0..8 {
             for x in 0..8 {
                 let dy: f32 = COEFFS.iter().zip(&deltas).map(|(&(u, v), d)| d * dct::basis(u, v, x, y)).sum();
-                let p = ((by * 8 + y) * w + bx * 8 + x) * 4;
-                for ch in 0..3 {
-                    img.pixels[p + ch] = (img.pixels[p + ch] as f32 + dy).round().clamp(0.0, 255.0) as u8;
-                }
+                pic.nudge(bx * 8 + x, by * 8 + y, dy);
             }
         }
     }
 }
 
 /// Reads `count` bits starting at block `from`.
-pub fn extract(img: &RgbaImage, from: usize, count: usize) -> Vec<u8> {
-    let bw = img.width as usize / 8;
+pub fn extract(pic: &impl Luma, from: usize, count: usize) -> Vec<u8> {
+    let bw = pic.width() / 8;
     (from..from + count)
         .map(|i| {
-            let c = dct::forward(&block_luma(img, i % bw, i / bw));
+            let c = dct::forward(&block_luma(pic, i % bw, i / bw));
             let score: f32 = COEFFS
                 .iter()
                 .map(|&(u, v)| (c[v][u] - lattice(c[v][u], 0)).abs() - (c[v][u] - lattice(c[v][u], 1)).abs())
