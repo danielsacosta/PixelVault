@@ -27,10 +27,13 @@ enum CarrierMode {
 /// works, so the animation never freezes or cuts. When [done] turns true the
 /// overlay settles out with one last pulse instead of disappearing at once.
 class CarrierView extends StatefulWidget {
-  const CarrierView({super.key, required this.photo, this.mode = CarrierMode.still, this.progress = 0, this.working = false, this.done = false});
+  const CarrierView({super.key, required this.photo, this.backdrop, this.mode = CarrierMode.still, this.progress = 0, this.working = false, this.done = false});
 
-  /// Encoded image file (PNG/JPEG). Null shows the empty frame.
+  /// Encoded image file (PNG/JPEG). Null shows [backdrop] or the empty frame.
   final Uint8List? photo;
+
+  /// What to show when there is no photo (an audio clip's spectrogram).
+  final Widget? backdrop;
   final CarrierMode mode;
   final double progress;
 
@@ -92,7 +95,7 @@ class _CarrierViewState extends State<CarrierView> with TickerProviderStateMixin
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (photo == null) empty else Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => empty),
+          if (photo != null) Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => empty) else widget.backdrop ?? empty,
           AnimatedBuilder(
             animation: _finish,
             builder: (_, _) => CustomPaint(

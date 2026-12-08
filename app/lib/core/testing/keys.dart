@@ -43,6 +43,7 @@ abstract final class PvKeys {
   static const hidePick = Key('hide-pick');
   static Key lockTo(int i) => Key('lock-to-$i');
   static const lockConnect = Key('lock-connect');
+  static Key lockTime(int i) => Key('lock-time-$i');
 
   // reveal
   static const reveal = Key('reveal');
@@ -57,6 +58,7 @@ abstract final class PvKeys {
   static const revealDeleteConfirm = Key('reveal-delete-confirm');
   static const revealFrom = Key('reveal-from');
   static const revealRequest = Key('reveal-request');
+  static const revealTime = Key('reveal-time');
 
   // inbox (reveal from a file)
   static const inbox = Key('inbox');
