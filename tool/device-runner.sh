@@ -46,7 +46,7 @@ screen_texts() {
 
 shot() { adb exec-out screencap -p >"$OUT/shots/$1.png" && line "  shot: shots/$1.png"; }
 
-flutter_errors() { adb logcat -d | grep -E " E flutter|FATAL EXCEPTION|AndroidRuntime" | grep -v "EGL Error" | head -${1:-8}; }
+flutter_errors() { adb logcat -d | grep -E " E flutter|FATAL EXCEPTION| E AndroidRuntime" | grep -v "EGL Error" | head -${1:-8}; }
 
 timed() { # timed <label> <command...>: ✓/✗ with seconds; the log stays in logs/
   local label="$1"; shift
@@ -83,7 +83,7 @@ smoke() {
 maestro_failure() {
   python3 - "$1" <<'PY'
 import glob, json, sys
-for f in sorted(glob.glob(sys.argv[1] + "/**/commands-*.json", recursive=True)):
+for f in sorted(glob.glob(sys.argv[1] + "/**/commands*.json", recursive=True)):
     for c in json.load(open(f)):
         meta = c.get("metadata", {})
         if meta.get("status") == "FAILED":
@@ -141,7 +141,10 @@ png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 
 open("/tmp/pv-photo.png", "wb").write(png)
 PY
   adb push /tmp/pv-photo.png /sdcard/Pictures/pv-photo.png >/dev/null
-  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/pv-photo.png >/dev/null
+  # Index it so the system picker lists it (the old scan broadcast is ignored on API 30).
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/pv-photo.png >/dev/null 2>&1
+  sleep 3
 }
 
 run_request() { # run_request <id> <words...>

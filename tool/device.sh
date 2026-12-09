@@ -33,7 +33,7 @@ dispatch() { # dispatch <mode> <run> <minutes> <id>
 wait_result() {
   local id="$1" end=$((SECONDS + $2 * 60)) r
   while ((SECONDS < end)); do
-    r=$(raw result.md)
+    r=$(raw result.md || true)
     if grep -q "^id: $id$" <<<"$r" && grep -q "^status: done" <<<"$r"; then
       printf '%s\n' "$r" >"$OUT/result.md"
       sed '/^status:/d' "$OUT/result.md"
@@ -59,6 +59,7 @@ request() { # request <id> <run>: writes the device-request branch without touch
 }
 
 case "${1:-}" in
+  wait) wait_result "$2" "${3:-40}" ;;
   run)
     pushed; id=$(newid)
     dispatch once "${2:-smoke maestro}" 0 "$id" && echo "… runner started ($id)"
