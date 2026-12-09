@@ -18,7 +18,8 @@ App móvil que esconde mensajes cifrados dentro de imágenes, audios y videos. S
 - `engine/crates/pv_core`: toda la lógica de negocio (Rust puro). `engine/crates/pv_bridge`: solo FFI.
 - `app/lib/{app,core,engine,data,features/<f>/{domain,application,presentation}}`: Flutter.
 - `app/lib/src/rust/`: generado, no se edita. Para regenerar: `cd app && flutter_rust_bridge_codegen generate`.
-- `tool/`: `check.sh`, `coverage.sh`, `e2e.sh`, `apk.sh`.
+- `tool/`: `check.sh`, `coverage.sh`, `e2e.sh`, `apk.sh`, `device.sh` (+ `device-runner.sh`, `device-steps.sh`), `android.sh`.
+- `app/maestro/`: flujos Maestro sobre el APK real.
 
 ## Comandos (salida corta; úsalos en vez de las herramientas directas)
 ```bash
@@ -26,6 +27,7 @@ export PATH=/opt/flutter/bin:$HOME/.cargo/bin:$PATH
 tool/check.sh [rust|dart]       # formato + lint + tests + metas de cobertura
 tool/e2e.sh smoke|full ["nombre"] # E2E: Linux desktop + Xvfb + motor Rust real
 tool/apk.sh [release|debug]     # APK + verificación de bibliotecas nativas
+tool/device.sh run|start|send|stop # Android real en Actions + Maestro (skill §7b)
 ```
 Los logs completos quedan en `.logs/`: léelos con `grep` o `tail`, nunca enteros.
 

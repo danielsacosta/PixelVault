@@ -40,7 +40,7 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 - `PV_FAST_MOTION=true` acelera el movimiento 8× y apaga los bucles ambientales.
 - `PV_FAST_TIME=true` hace que cada minuto de Tiempo sea un segundo de trabajo: el rompecabezas es el real, solo más corto.
 - Dependencias del sistema: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev (`libsecret` lo pide `flutter_secure_storage` en Linux)`.
-- Lo propio del móvil (permisos, recepción nativa, selectores) se prueba a mano en un dispositivo.
+- Lo propio de Android se prueba en un dispositivo real bajo demanda ([abajo](#android)).
 
 ### E2E amigable desde el diseño
 1. **Keys estables:** todo elemento interactivo tiene una key en `PvKeys` desde que se crea. Nunca se busca por texto para actuar; el texto solo se usa para afirmar.
@@ -66,7 +66,29 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 - Sin código muerto ni TODO sin hito en [08-roadmap](08-roadmap.md).
 
 ## Sin CI remoto
-No hay GitHub Actions ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verifica en local antes del commit, según el tamaño del cambio (skill `implement-skill`).
+Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verifica antes del commit, según el tamaño del cambio (skill `implement-skill`). Actions solo se usa como dispositivo Android bajo demanda.
+
+## <a id="android"></a>Android real: Actions + Maestro
+`android-device.yml` ([ADR 0008](adr/0008-dispositivo-android-en-actions.md)) es un emulador Android 11 con KVM en un runner de Actions. Se maneja desde la sesión con `tool/device.sh` y prueba el commit ya empujado.
+
+| Comando | Qué hace |
+|---|---|
+| `tool/device.sh run "<palabras>"` | Lanza un runner, corre lo pedido y lo apaga (6–10 min) |
+| `tool/device.sh start [min]` / `send "<palabras>"` / `stop` | Sesión: el dispositivo queda prendido; cada `send` recompila solo lo cambiado (1–3 min) |
+| `tool/device.sh shot <ruta>` | Baja una captura del reporte a `.logs/device/` |
+
+- **Palabras:** `smoke` (el APK pasa del splash) · `maestro` / `maestro:<flujo>` · `e2e[:tier[:nombre]]` (`integration_test` con `flutter drive --profile`; espacios del nombre como `_`).
+- **Reporte** (rama `device-results`, `result.md`): una línea ✓/✗ por paso con su tiempo y, si falla, el paso de Maestro, el error, los textos visibles (`screen:`), los errores de Flutter (`log:`) y la captura. Mientras corre, `now:` dice en qué paso va. Cada paso tiene un tiempo límite.
+- **Galería:** antes de cada pedido se copia `pv-photo.png` a `Pictures/` y `Download/`.
+- **Piezas:** `tool/device.sh` (sesión) · `tool/device-runner.sh` (bucle del runner) · `tool/device-steps.sh` (pasos; se recargan en cada pedido) · `app/maestro/*.yaml` (flujos).
+
+### Maestro
+- Un flujo por funcionalidad que toque la plataforma, corto: selecciona por `id:` y afirma por texto. `subflows/skip-onboarding.yaml` espera el primer frame y salta la bienvenida.
+- Los `id` son los valores de `PvKeys`: los widgets base (`PvButton`, `IconSquare`, `BackSquare`, `HoldButton`, `PvField`) los exponen con `Semantics(identifier: semanticsId(key))`, que Android publica como resource-id.
+- `HoldButton` se mantiene con `swipe` de inicio y fin iguales y `duration` mayor que el tiempo de sellado.
+
+### Emulador local (respaldo)
+`tool/android.sh` arranca un emulador por software en la sesión (sin KVM): ~8 min el primer arranque, luego desde un snapshot. Sirve si Actions no está disponible.
 
 ## <a id="apk"></a>APK
 Requisitos: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, más `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`.

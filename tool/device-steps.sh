@@ -122,7 +122,7 @@ seed_media() {
   python3 - <<'PY'
 import zlib, struct
 w, h = 640, 480
-rows = b"".join(b"\x00" + bytes(((x * 255 // w), (y * 255 // h), 160) for x in range(w)) for y in range(h))
+rows = b"".join(b"\x00" + bytes(v for x in range(w) for v in (x * 255 // w, y * 255 // h, 160)) for y in range(h))
 def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
 png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
 open("/tmp/pv-photo.png", "wb").write(png)

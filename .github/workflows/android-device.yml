@@ -93,7 +93,7 @@ jobs:
             app/build/pv_bridge
           key: device-${{ hashFiles('engine/Cargo.lock', 'app/pubspec.lock') }}
       - name: Report a failure outside the runner script
-        if: failure()
+        if: failure() || cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
