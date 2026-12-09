@@ -7,7 +7,7 @@ El ciclo de desarrollo vive en `CLAUDE.md`, la skill `implement-skill` y `spec/`
 
 ## Decisión
 - No hay GitHub Actions ni otro CI remoto. Se borró `.github/workflows/`.
-- La verificación es local y obligatoria: `tool/check.sh`, `tool/e2e.sh` y, cuando toca Android, `flutter build apk` (ver [07-testing](../07-testing.md#apk)).
+- La verificación es local y obligatoria: `tool/check.sh`, `tool/e2e.sh` y, cuando toca Android, `tool/apk.sh` (ver [07-testing](../07-testing.md#apk)).
 - Lo propio del móvil (permisos, recepción nativa, selectores) se prueba a mano en un dispositivo.
 
 ## Consecuencias

@@ -69,4 +69,9 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 No hay GitHub Actions ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verifica en local antes del commit, según el tamaño del cambio (skill `implement-skill`).
 
 ## <a id="apk"></a>APK
-Compilar el APK en local: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, más `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`. Luego `cd app && flutter build apk --release` (firmado con la clave de debug mientras no haya una de release). Si falla por `integration_test` en `GeneratedPluginRegistrant.java`, borra ese archivo y compila de nuevo: Flutter lo regenera sin las dependencias de desarrollo.
+Requisitos: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, más `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`.
+
+`tool/apk.sh [release|debug]` compila el APK (release por defecto, firmado con la clave de debug mientras no haya una de release) y verifica que toda biblioteca que pide `libpv_bridge.so` venga en el APK o sea del sistema. Si falta una, `dlopen` falla en `RustLib.init()` y la app se queda en el splash.
+- `openh264` es C++ y enlaza `libc++_shared.so`, que Android no trae: `app/android/app/build.gradle.kts` la copia del NDK para cada ABI.
+- El script borra `GeneratedPluginRegistrant.java` antes de compilar: el que deja `flutter test` incluye `integration_test` y rompe el release.
+- Sin KVM, el APK se puede probar en un emulador x86_64 por software (`ANDROID_I_WANT_MY_TCG=yes emulator -avd … -accel off`): arranca en ~5 min y sirve para revisar el inicio y los flujos básicos.

@@ -38,6 +38,32 @@ android {
     }
 }
 
+// libpv_bridge.so links the NDK's shared C++ runtime (openh264 is C++), which
+// Android does not provide: ship it next to the engine, or the app hangs on the
+// splash screen (dlopen fails in RustLib.init). Checked by tool/apk.sh.
+val cxxSharedDir = layout.buildDirectory.dir("cxx-shared").get().asFile
+android.sourceSets["main"].jniLibs.srcDir(cxxSharedDir)
+android.packaging.jniLibs.pickFirsts += "**/libc++_shared.so"
+val copyCxxShared by tasks.registering {
+    outputs.dir(cxxSharedDir)
+    doLast {
+        val prebuilt = android.ndkDirectory.resolve("toolchains/llvm/prebuilt").listFiles()!!.single()
+        val triples = mapOf(
+            "arm64-v8a" to "aarch64-linux-android",
+            "armeabi-v7a" to "arm-linux-androideabi",
+            "x86_64" to "x86_64-linux-android",
+            "x86" to "i686-linux-android",
+        )
+        for ((abi, triple) in triples) {
+            copy {
+                from(prebuilt.resolve("sysroot/usr/lib/$triple/libc++_shared.so"))
+                into(cxxSharedDir.resolve(abi))
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(copyCxxShared) }
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
