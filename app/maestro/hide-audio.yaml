@@ -54,5 +54,10 @@ name: hide-audio
 - assertVisible: Suena igual que antes.*
 # What survives is measured with the real Opus codec of each app.
 - extendedWaitUntil:
-    visible: Llega intacto
+    visible: Archivo
     timeout: 180000
+- assertVisible: Sobrevive
+- scrollUntilVisible:
+    element: Llega intacto
+    direction: DOWN
+    timeout: 20000

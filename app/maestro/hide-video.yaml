@@ -38,5 +38,9 @@ name: hide-video
     visible: Sellado.
     timeout: 420000
 - extendedWaitUntil:
-    visible: Llega intacto
+    visible: Archivo
     timeout: 120000
+- scrollUntilVisible:
+    element: Llega intacto
+    direction: DOWN
+    timeout: 20000
