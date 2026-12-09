@@ -8,7 +8,7 @@ description: Proceso obligatorio para implementar cualquier cosa en PixelVault (
 Todo cambio sigue el mismo ciclo. Lo único que cambia es la profundidad, y eso lo decide el tamaño.
 
 ```
-1 Medir → 2 Leer la spec → 3 Test primero → 4 Código → 5 Test → 6 Cobertura → 7 E2E según tamaño → 8 Spec y docs → 9 Commit
+1 Medir → 2 Leer la spec → 3 Test primero → 4 Código → 5 Test → 6 Cobertura (local) → 7 La app en Android, en Actions, según tamaño → 8 Spec y docs → 9 Commit
 ```
 
 ## 1 · Mide el cambio
@@ -48,19 +48,21 @@ Si dudas, toma el tamaño siguiente. Es mejor partir un L o XL en pasos M que se
 ## 6 · Cobertura
 `tool/check.sh` la exige: `pv_core` ≥ 90 %, Dart ≥ 85 % en total y ≥ 70 % por archivo. Un cambio nunca baja la cobertura de los archivos que toca.
 
-## 7 · E2E según el tamaño
+## 7 · Pruebas según el tamaño: código en local, la app en Actions
 
-| Tamaño | Local | E2E | Android real (§7b) |
-|---|---|---|---|
-| **XS** | `tool/check.sh rust` o `dart` (la mitad que tocaste) | Ninguno, salvo que toque un flujo → `tool/e2e.sh smoke` | Solo si toca lo nativo → `run "smoke"` |
-| **S** | `tool/check.sh <mitad>` | `tool/e2e.sh smoke` si toca UI | Solo si toca lo nativo → `run "smoke"` |
-| **M** | `tool/check.sh` | `tool/e2e.sh full "<test afectado>"`; si el flujo es nuevo, agrega un paso al robot | `maestro:<flujo afectado>` |
-| **L** | `tool/check.sh` | Test E2E nuevo para la funcionalidad (robot + test de 5–10 líneas) + `tool/e2e.sh full` | Flujo Maestro nuevo + `smoke maestro` |
-| **XL** | `tool/check.sh` | `tool/e2e.sh full` + revisar todo `integration_test/` | `smoke maestro e2e:full` |
+Dos capas y nada más:
+- **Código → siempre en local** (la sesión): tests unitarios y de widget, cobertura, formato y lint con `tool/check.sh`. Nunca se corren en Actions ni se crean workflows para eso.
+- **La app → siempre en Actions**: emular, instalar el APK y probar las funcionalidades de punta a punta (Maestro y E2E) solo con `tool/device.sh` (§7b). En la sesión no hay E2E ni emulador.
 
-"Lo nativo" es todo lo que Linux desktop no ejercita: `android/` (Gradle, manifiesto, Kotlin), plugins, bibliotecas nativas del motor, selectores, compartir, keystore, permisos y el arranque (`main.dart`).
+| Tamaño | Código (`tool/check.sh`) | Funcionalidad en Android (`tool/device.sh`, §7b) |
+|---|---|---|
+| **XS** | La mitad que tocaste (`rust` o `dart`) | Ninguna, salvo que toque un flujo o lo nativo → `smoke` |
+| **S** | La mitad que tocaste | Si toca UI o lo nativo → `maestro:<flujo afectado>` |
+| **M** | Todo | `maestro:<flujo afectado>` y, si cambió la lógica del flujo, `e2e:full:<test>`; si el flujo es nuevo, agrega el paso al flujo Maestro o al robot |
+| **L** | Todo | Flujo Maestro nuevo y/o test E2E nuevo (robot + 5–10 líneas) + `smoke maestro e2e:full` |
+| **XL** | Todo | `smoke maestro e2e:full` + revisar todo `integration_test/` y `app/maestro/` |
 
-Los E2E corren en este entorno sin emulador: Linux desktop + Xvfb + motor Rust real (`spec/07-testing.md#e2e`). El primer build tarda unos 40 s; los siguientes son más rápidos.
+"Lo nativo": `android/` (Gradle, manifiesto, Kotlin), plugins, bibliotecas nativas del motor, selectores, compartir, keystore, permisos y el arranque (`main.dart`).
 
 ## 7b · Android real: Actions + Maestro, en bucle
 Un emulador con KVM en GitHub Actions corre el APK real (motor Rust para Android, keystore, selectores del sistema) y Maestro lo maneja como una persona. Se maneja desde la sesión con `tool/device.sh` (`spec/07-testing.md#android`). Siempre prueba el commit **ya empujado** a tu rama.
@@ -92,7 +94,7 @@ Palabras: `smoke` · `maestro` (todos los flujos) · `maestro:<flujo>` · `e2e[:
 ### Eficiencia de tokens (obligatoria)
 - Usa los scripts de `tool/`: imprimen una línea por paso y, si algo falla, solo las líneas relevantes. **No** corras `flutter test` ni `cargo test` sueltos con salida detallada hacia el contexto.
 - Lee el log completo (`.logs/*.log`) solo si el resumen no alcanza, y entonces con `grep` o `tail`, nunca entero.
-- Para iterar sobre un test: `tool/e2e.sh full "nombre"` o `flutter test ruta/al/archivo_test.dart --plain-name "nombre"`.
+- Para iterar sobre un test de código: `flutter test ruta/al/archivo_test.dart --plain-name "nombre"`. Sobre una funcionalidad: `tool/device.sh send "maestro:<flujo>"` o `"e2e:full:<nombre>"`.
 - Un E2E que vence su espera ya imprime `screen: …` con los textos visibles: úsalo antes de agregar trazas.
 - Quita cualquier traza temporal (`print`) antes de terminar.
 
@@ -104,7 +106,6 @@ Palabras: `smoke` · `maestro` (todos los flujos) · `maestro:<flujo>` · `e2e[:
 
 ## 9 · Definición de hecho
 - [ ] `tool/check.sh` (o su mitad en XS/S) todo ✓
-- [ ] E2E según el tamaño ✓
 - [ ] Android real según el tamaño ✓ (y la sesión cerrada)
 - [ ] El comportamiento nuevo tiene un test que fallaría sin el cambio
 - [ ] Keys en `PvKeys` para cada elemento interactivo nuevo

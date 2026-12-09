@@ -1,6 +1,6 @@
 # ADR 0003 · E2E en Linux desktop con Xvfb
 
-**Estado:** aceptada · 2026-12
+**Estado:** reemplazada por [ADR 0008](0008-dispositivo-android-en-actions.md) · 2026-12 (los E2E corren solo en el dispositivo Android; Linux desktop y Xvfb se quitaron)
 
 ## Contexto
 Las sesiones de desarrollo corren en contenedores sin `/dev/kvm`, así que un emulador Android no arranca o es inusablemente lento. Igual se quiere verificar cada funcionalidad de punta a punta con el motor real.

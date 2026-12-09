@@ -48,12 +48,12 @@ Toda la lógica sensible vive en **Rust**. **Flutter** dibuja y orquesta. Detall
 engine/   Motor Rust (pv_core + pv_bridge)
 app/      App Flutter (features por carpeta, E2E en integration_test/)
 spec/     Especificación: visión, arquitectura, motor, diseño, pantallas, pruebas
-tool/     check.sh · coverage.sh · e2e.sh
+tool/     check.sh · coverage.sh · apk.sh · device.sh
 ```
 
 ## Empezar
 
-**Requisitos:** Flutter 3.50+, Rust estable (`rustup`). Para los E2E en Linux: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev`.
+**Requisitos:** Flutter 3.50+, Rust estable (`rustup`).
 
 ```bash
 git clone https://github.com/danielsacosta/pixelvault && cd pixelvault/app
@@ -64,8 +64,8 @@ flutter run                 # Android o iOS conectado (Rust se compila solo vía
 Verificar todo:
 
 ```bash
-tool/check.sh               # formato, lint, tests y cobertura (Rust + Dart)
-tool/e2e.sh full            # E2E con el motor real en un escritorio virtual (Xvfb)
+tool/check.sh               # código: formato, lint, tests y cobertura (Rust + Dart), en local
+tool/device.sh run "smoke maestro e2e:full"  # la app en Android 16 (GitHub Actions + Maestro)
 ```
 
 ## Estado
@@ -85,7 +85,7 @@ Hoja de ruta completa en [`spec/08-roadmap.md`](spec/08-roadmap.md).
 
 1. Lee [`spec/`](spec/README.md): es la fuente de verdad.
 2. Sigue el proceso de [`implement-skill`](.claude/skills/implement-skill/SKILL.md): mide tu cambio (XS–XL) y cumple su nivel de pruebas, cobertura y E2E.
-3. `tool/check.sh` y `tool/e2e.sh` en verde antes de abrir el PR.
+3. `tool/check.sh` (local) y `tool/device.sh` (Android en Actions) en verde antes de abrir el PR.
 
 Todo código lleva test. Ninguna funcionalidad se da por hecha sin verificarla funcionando.
 

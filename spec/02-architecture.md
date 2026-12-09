@@ -49,7 +49,7 @@ flowchart TB
 │   ├── integration_test/       E2E con el motor real + robots
 │   └── rust_builder/           Plugin cargokit que compila pv_bridge
 ├── spec/                       Esta especificación
-├── tool/                       check.sh · coverage.sh · e2e.sh
+├── tool/                       check.sh · coverage.sh · apk.sh · device.sh
 ├── .claude/skills/             implement-skill
 └── CLAUDE.md                   Guía para sesiones de Claude
 ```

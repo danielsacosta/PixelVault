@@ -1,9 +1,10 @@
 // E2E with the real Rust engine and the real encrypted vault on disk. Run
-// through tool/e2e.sh (Xvfb + Linux desktop):
-//   tool/e2e.sh smoke   → launch + navigation only
-//   tool/e2e.sh full    → every flow below
-// Pickers and share sheets are the only stand-ins (MemoryMediaPort): there
-// is no gallery on a virtual display. Tiers: .claude/skills/implement-skill/SKILL.md.
+// on the Android device in Actions (spec/07-testing.md#android):
+//   tool/device.sh send "e2e:smoke"   → launch + navigation only
+//   tool/device.sh send "e2e:full"    → every flow below
+// Pickers and share sheets are the only stand-ins (MemoryMediaPort): each story
+// controls its own files. The real pickers are covered by app/maestro. Tiers:
+// .claude/skills/implement-skill/SKILL.md.
 import 'dart:io';
 import 'dart:typed_data';
 

@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The camera view that reads a connection QR. A door like [MediaPort]: the
-/// phone uses the camera; tests and E2E (no camera in Xvfb) script the codes.
+/// phone uses the camera; tests and E2E (no camera on the emulator) script the codes.
 abstract interface class CodeScanner {
   /// A live view that calls [onCode] with the text of each QR it reads.
   Widget view({required ValueChanged<String> onCode});

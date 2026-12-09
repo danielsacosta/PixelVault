@@ -11,29 +11,27 @@ App móvil que esconde mensajes cifrados dentro de imágenes, audios y videos. S
    - Estado, navegación y convenciones → `spec/04-app.md`
    - Color, tipografía, página y movimiento → `spec/05-design-system.md`
    - Pantallas, criterios de aceptación y keys E2E → `spec/06-screens.md`
-   - Pruebas, cobertura y E2E en Xvfb → `spec/07-testing.md`
+   - Pruebas (código en la sesión, funcionalidades en Android en Actions) → `spec/07-testing.md`
    - Hitos y estado → `spec/08-roadmap.md`
 
 ## Estructura
 - `engine/crates/pv_core`: toda la lógica de negocio (Rust puro). `engine/crates/pv_bridge`: solo FFI.
 - `app/lib/{app,core,engine,data,features/<f>/{domain,application,presentation}}`: Flutter.
 - `app/lib/src/rust/`: generado, no se edita. Para regenerar: `cd app && flutter_rust_bridge_codegen generate`.
-- `tool/`: `check.sh`, `coverage.sh`, `e2e.sh`, `apk.sh`, `device.sh` (+ `device-runner.sh`, `device-steps.sh`), `android.sh`.
+- `tool/`: `check.sh`, `coverage.sh`, `apk.sh`, `device.sh` (+ `device-runner.sh`, `device-steps.sh`).
 - `app/maestro/`: flujos Maestro sobre el APK real.
 
 ## Comandos (salida corta; úsalos en vez de las herramientas directas)
 ```bash
 export PATH=/opt/flutter/bin:$HOME/.cargo/bin:$PATH
 tool/check.sh [rust|dart]       # formato + lint + tests + metas de cobertura
-tool/e2e.sh smoke|full ["nombre"] # E2E: Linux desktop + Xvfb + motor Rust real
-tool/apk.sh [release|debug]     # APK + verificación de bibliotecas nativas
-tool/device.sh run|start|send|stop # Android real en Actions + Maestro (skill §7b)
+tool/device.sh run|start|send|stop # funcionalidades: Android 16 en Actions, Maestro + E2E (skill §7b)
 ```
 Los logs completos quedan en `.logs/`: léelos con `grep` o `tail`, nunca enteros.
 
 ## Reglas innegociables
 - La lógica de negocio, el cifrado y el procesamiento de señal van solo en Rust. Dart solo ve `EngineGateway`.
-- Todo código lleva tests. Una funcionalidad está hecha solo cuando se verificó funcionando (tests + E2E según su tamaño).
+- Todo código lleva tests. Una funcionalidad está hecha solo cuando se verificó funcionando en Android (`tool/device.sh`, según su tamaño). No hay E2E ni emulador en la sesión.
 - Todo widget interactivo tiene una key en `PvKeys`. El movimiento pasa por `PvMotion`. Los valores visuales salen de `PvColors`, `PvType` y `PvSpace`.
 - Textos de la UI en español, en segunda persona y cortos. Nada por debajo de 14 px.
 - Toda pantalla usa `PvPage`: toda la vista es una sola página que se desplaza entera (nada fijo arriba ni abajo, ningún scroll dentro de un elemento). Para volver, `context.back()` (nunca `pop` suelto).
