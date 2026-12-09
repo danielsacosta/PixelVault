@@ -26,6 +26,7 @@ import 'package:pixelvault/src/rust/frb_generated.dart';
 import 'robots/app_robot.dart';
 import 'support/audio.dart';
 import 'support/photo.dart';
+import 'support/video.dart';
 
 const _tier = String.fromEnvironment('PV_E2E', defaultValue: 'full');
 
@@ -230,7 +231,7 @@ void main() {
   });
 
   e2e('video: hide in a real MP4 (H.264 with B-frames, rotated), then reveal it', (t) async {
-    final video = File('../engine/crates/pv_video/tests/fixtures/high_bframes_rotated.mp4').readAsBytesSync();
+    final video = foreignVideo;
     final sender = MemoryMediaPort(picks: [video]);
     final r = await launch(t, media: sender);
     await r.hide(MediaFormat.video, 'se ve igual');
