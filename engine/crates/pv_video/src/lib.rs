@@ -121,11 +121,16 @@ pub fn video_message_capacity(
 
 /// Re-encodes `src` with `q`, writing `bits` on the carrier frames. Only the
 /// first `limit` frames are kept (survival tests need just the start).
-fn encode(src: &Source, fit: bool, bits: &[u8], q: Quality, limit: usize) -> Result<Vec<u8>> {
+///
+/// With a `tail` quality, the frames after the message switch to it: a new
+/// encoder starts with a key frame. It is used only if it writes the same
+/// parameter sets (one stream, one header); otherwise `q` goes on to the end.
+fn encode(src: &Source, fit: bool, bits: &[u8], q: Quality, tail: Option<Quality>, limit: usize) -> Result<Vec<u8>> {
     let times = src.display_times();
     let start = times.first().map_or(0, |t| t.0);
     let mut frames = Frames::new(src, fit)?;
     let mut encoder = FrameEncoder::new(src.fps(), q)?;
+    let mut tail = tail;
     let (mut sps, mut pps) = (None, None);
     let mut written = Vec::new();
     let mut rest = bits;
@@ -151,7 +156,20 @@ fn encode(src: &Source, fit: bool, bits: &[u8], q: Quality, limit: usize) -> Res
             rest = &rest[n..];
             f.y = plane.y;
         }
-        let packet = h264::packetize(&encoder.push(&f, carries && i > 0)?);
+        let mut packet = None;
+        if let Some(t) = tail.filter(|_| rest.is_empty() && !carries && i > 0) {
+            tail = None;
+            let mut next = FrameEncoder::new(src.fps(), t)?;
+            let p = h264::packetize(&next.push(&f, true)?);
+            if p.sps.is_some() && p.sps == sps && p.pps == pps {
+                encoder = next;
+                packet = Some(p);
+            }
+        }
+        let packet = match packet {
+            Some(p) => p,
+            None => h264::packetize(&encoder.push(&f, carries && i > 0)?),
+        };
         sps = sps.or(packet.sps);
         pps = pps.or(packet.pps);
         if packet.sample.is_empty() {
@@ -179,7 +197,7 @@ pub fn seal_video(file: &[u8], message: &str, lock: &LockSpec, sender: Option<&S
     if bits.len() > available {
         return Err(Error::CapacityExceeded { needed: bits.len().div_ceil(8), available: available / 8 });
     }
-    let sealed = encode(&src, true, &bits, h264::SEAL, usize::MAX)?;
+    let sealed = encode(&src, true, &bits, h264::SEAL, Some(h264::TAIL), usize::MAX)?;
     read_video(&container::read(&sealed)?)?;
     Ok(sealed)
 }
@@ -267,7 +285,7 @@ pub fn video_survival(file: &[u8]) -> Result<Vec<(Channel, Verdict)>> {
                 return Ok((p.channel, Verdict::Resized));
             }
             let Some(q) = p.quality else { return Ok((p.channel, Verdict::Survives)) };
-            let sent = encode(&src, false, &[], q, limit)?;
+            let sent = encode(&src, false, &[], q, None, limit)?;
             let ok = read_video(&container::read(&sent)?).is_ok();
             Ok((p.channel, if ok { Verdict::Survives } else { Verdict::Compressed }))
         })
@@ -360,14 +378,17 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn only_the_frames_that_hold_bits_are_key_frames() {
+    fn only_the_frames_that_hold_bits_are_key_frames_then_the_tail_starts() {
         let file = sample_mp4(60, 320, 240);
         let sealed = seal_video(&file, "hola", &LockSpec::Open, None).unwrap();
         let bits = api::seal_bits("hola", &LockSpec::Open, None, PLAIN).unwrap();
         let carried = video::frames_touched(bits.len(), 320, 240);
         let keys = key_frames(&sealed);
         assert_eq!(keys.len(), 60);
-        let expected: Vec<bool> = (0..60).map(|i| i % EVERY == 0 && i / EVERY < carried).collect();
+        // The carriers that hold bits, then one key frame where the coarser
+        // tail encoder takes over (same parameter sets, one stream).
+        let switch = (carried - 1) * EVERY + 1;
+        let expected: Vec<bool> = (0..60).map(|i| (i % EVERY == 0 && i / EVERY < carried) || i == switch).collect();
         assert_eq!(keys, expected, "{carried} carrier frames");
         assert!(carried < 20, "a short message leaves most frames predicted");
         assert_eq!(reveal_video(&sealed, &Unlock::NONE).unwrap().message, "hola");

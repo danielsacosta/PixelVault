@@ -157,6 +157,13 @@ pub struct Quality {
 /// predicts every other frame.
 pub const SEAL: Quality = Quality { qp: Some(16), intra_period: 0, bitrate: 20_000_000 };
 
+/// What PixelVault writes once the message is in: the frames after it only
+/// need to look the same, so a coarser fixed quantizer (24) keeps the file
+/// close to what a phone records instead of several times bigger. Same
+/// nominal bitrate as [`SEAL`], so both encoders write the same parameter
+/// sets and the switch is a plain key frame in one stream.
+pub const TAIL: Quality = Quality { qp: Some(24), intra_period: 0, bitrate: SEAL.bitrate };
+
 /// Encodes frames of one size into Annex B access units.
 pub struct FrameEncoder {
     inner: Encoder,
