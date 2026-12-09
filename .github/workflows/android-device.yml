@@ -49,8 +49,9 @@ jobs:
         with:
           flutter-version: 3.50.2
           cache: true
-      - name: Build caches (Rust engine, Gradle)
-        uses: actions/cache@v4
+      - name: Restore build caches (Rust engine, Gradle)
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches
@@ -80,6 +81,17 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096
           script: bash tool/device-runner.sh
+      # Saved even when tests fail: the next run rebuilds only what changed.
+      - name: Save build caches
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cargo/registry
+            app/build/pv_bridge
+          key: device-${{ hashFiles('engine/Cargo.lock', 'app/pubspec.lock') }}
       - name: Report a failure outside the runner script
         if: failure()
         env:
