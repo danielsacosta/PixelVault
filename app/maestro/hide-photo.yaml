@@ -22,6 +22,10 @@ name: hide-photo
 - extendedWaitUntil:
     visible: pv-photo\.png.*
     timeout: 20000
+# In grid view the item's center is the preview button: use the list.
+- tapOn:
+    text: List view
+    optional: true
 - tapOn: pv-photo\.png.*
 - extendedWaitUntil:
     visible: Te quedan.*
