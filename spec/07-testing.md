@@ -69,6 +69,8 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verifica antes del commit, según el tamaño del cambio (skill `implement-skill`). Actions solo se usa como dispositivo Android bajo demanda.
 
 ## <a id="android"></a>Android real: Actions + Maestro
+**Versión de referencia: Android 16 (API 36).** Todo emulador del proyecto (Actions y local) y todo flujo Maestro apuntan a esa versión. Cambiarla es una decisión de spec: se actualiza aquí, en `android-device.yml` y en `tool/android.sh` a la vez.
+
 `android-device.yml` ([ADR 0008](adr/0008-dispositivo-android-en-actions.md)) es un emulador Android 16 (API 36) con KVM en un runner de Actions. Se maneja desde la sesión con `tool/device.sh` y prueba el commit ya empujado.
 
 | Comando | Qué hace |
@@ -88,7 +90,7 @@ Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verific
 - `HoldButton` se mantiene con un `swipe` lento desde el botón (`from: id:`, `direction: LEFT`, `duration` mayor que el tiempo de sellado): moverse no lo suelta y no depende del tamaño de pantalla.
 
 ### Emulador local (respaldo)
-`tool/android.sh` arranca un emulador Android 11 por software en la sesión (sin KVM; una versión más liviana que la de Actions): ~8 min el primer arranque, luego desde un snapshot. Sirve si Actions no está disponible.
+`tool/android.sh` arranca el mismo Android 16 por software en la sesión (sin KVM): el primer arranque tarda varios minutos y los siguientes salen de un snapshot. Sirve si Actions no está disponible.
 
 ## <a id="apk"></a>APK
 Requisitos: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, más `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`.

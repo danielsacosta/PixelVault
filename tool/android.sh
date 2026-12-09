@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Android emulator in a headless container without KVM: the CPU is emulated in
+# Android 16 emulator in a headless container without KVM: the CPU is emulated in
 # software (TCG), with no window. Slow but real: the APK, the Rust engine for
 # x86_64, the Android keystore, the file system and the native code.
 #   tool/android.sh setup             SDK, NDK, emulator, image and AVD (idempotent, ~10 min the first time)
@@ -11,8 +11,8 @@
 source "$(dirname "$0")/_lib.sh"
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
 export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK" ANDROID_I_WANT_MY_TCG=yes
-AVD=pv30
-IMAGE="system-images;android-30;default;x86_64"
+AVD=pv36
+IMAGE="system-images;android-36;default;x86_64"
 NDK="28.2.13676358"
 PKG=dev.pixelvault.pixelvault
 ADB="$SDK/platform-tools/adb"
