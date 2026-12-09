@@ -24,10 +24,11 @@ App móvil que esconde mensajes cifrados dentro de imágenes, audios y videos. S
 ## Comandos (salida corta; úsalos en vez de las herramientas directas)
 ```bash
 export PATH=/opt/flutter/bin:$HOME/.cargo/bin:$PATH
-tool/check.sh [rust|dart]       # formato + lint + tests + metas de cobertura
+tool/check.sh [rust|dart]       # formato + lint + tests + metas de cobertura (el pre-push lo corre completo)
 tool/device.sh run|start|send|stop # funcionalidades: Android 16 en Actions, Maestro + E2E (skill §7b)
 ```
 Los logs completos quedan en `.logs/`: léelos con `grep` o `tail`, nunca enteros.
+El hook `pre-push` (`.githooks/`) rechaza el push si `tool/check.sh` falla: corrige y vuelve a empujar, nunca `--no-verify`. Se activa con `git config core.hooksPath .githooks` (en las sesiones de Claude, solo).
 
 ## Reglas innegociables
 - La lógica de negocio, el cifrado y el procesamiento de señal van solo en Rust. Dart solo ve `EngineGateway`.

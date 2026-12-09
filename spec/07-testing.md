@@ -20,6 +20,14 @@
 
 No hay E2E ni emulador en la sesión: todo lo que prueba una funcionalidad de punta a punta corre en Actions.
 
+### <a id="pre-push"></a>Hook `pre-push`
+`.githooks/pre-push` corre `tool/check.sh` completo antes de cada `git push` y rechaza el push si algo falla. Así nada llega a la rama (ni al dispositivo de Actions) sin pasar las pruebas de código.
+- Se activa por clon con `git config core.hooksPath .githooks`. En las sesiones de Claude lo hace solo el `SessionStart` de `.claude/settings.json`.
+- Prueba exactamente lo que se sube: exige que lo empujado sea `HEAD` y que no haya cambios sin commit.
+- Un commit que ya pasó no se vuelve a probar (por ejemplo, al subirlo a la rama y luego a `main`).
+- Ignora las ramas de control del dispositivo (`device-*`) y el borrado de ramas.
+- `--no-verify` no se usa.
+
 Salida: una línea por paso (`✓`/`✗`). Si algo falla, se imprimen solo las líneas relevantes y la ruta del log completo en `.logs/`.
 
 ## Metas de cobertura

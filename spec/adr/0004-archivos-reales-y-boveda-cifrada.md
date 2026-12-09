@@ -18,7 +18,7 @@ En M2 la app pasa de trabajar con imágenes en memoria a trabajar con fotos de v
   - Android: `MainActivity` con `SEND`/`VIEW`.
   - iOS: `IncomingFilesPlugin` sobre el ciclo de vida de escena de Flutter, más `CFBundleDocumentTypes`.
   - Así se evita una Share Extension (un target nuevo de Xcode) hasta que haga falta.
-- **Puertas con doble implementación.** `VaultStorage` y `MediaPort` tienen versión de dispositivo y versión en memoria. Los E2E usan el motor real y la bóveda cifrada real. Solo simulan la galería y la hoja de compartir, que no existen en Xvfb.
+- **Puertas con doble implementación.** `VaultStorage` y `MediaPort` tienen versión de dispositivo y versión en memoria. Los E2E usan el motor real y la bóveda cifrada real. Solo simulan la galería y la hoja de compartir.
 
 ## Consecuencias
 - ➕ Lo que la app dice antes de compartir es verdad medida por el mismo código que luego revela.

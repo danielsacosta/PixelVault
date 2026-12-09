@@ -56,8 +56,9 @@ tool/     check.sh · coverage.sh · apk.sh · device.sh
 **Requisitos:** Flutter 3.50+, Rust estable (`rustup`).
 
 ```bash
-git clone https://github.com/danielsacosta/pixelvault && cd pixelvault/app
-flutter pub get
+git clone https://github.com/danielsacosta/pixelvault && cd pixelvault
+git config core.hooksPath .githooks   # pre-push: tool/check.sh antes de cada push
+cd app && flutter pub get
 flutter run                 # Android o iOS conectado (Rust se compila solo vía cargokit)
 ```
 

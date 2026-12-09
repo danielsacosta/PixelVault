@@ -51,7 +51,7 @@ Si dudas, toma el tamaño siguiente. Es mejor partir un L o XL en pasos M que se
 ## 7 · Pruebas según el tamaño: código en local, la app en Actions
 
 Dos capas y nada más:
-- **Código → siempre en local** (la sesión): tests unitarios y de widget, cobertura, formato y lint con `tool/check.sh`. Nunca se corren en Actions ni se crean workflows para eso.
+- **Código → siempre en local** (la sesión): tests unitarios y de widget, cobertura, formato y lint con `tool/check.sh`. Nunca se corren en Actions ni se crean workflows para eso. **El hook `pre-push` (`.githooks/pre-push`) lo corre solo en cada `git push`**: si algo falla, el push se rechaza; corrige lo que dice y vuelve a hacer push. Nunca uses `--no-verify`. Mientras iteras, corre `tool/check.sh <mitad>` para no esperar al push.
 - **La app → siempre en Actions**: emular, instalar el APK y probar las funcionalidades de punta a punta (Maestro y E2E) solo con `tool/device.sh` (§7b). En la sesión no hay E2E ni emulador.
 
 | Tamaño | Código (`tool/check.sh`) | Funcionalidad en Android (`tool/device.sh`, §7b) |
@@ -65,6 +65,8 @@ Dos capas y nada más:
 "Lo nativo": `android/` (Gradle, manifiesto, Kotlin), plugins, bibliotecas nativas del motor, selectores, compartir, keystore, permisos y el arranque (`main.dart`).
 
 ## 7b · Android real: Actions + Maestro, en bucle
+Para probar en el dispositivo hay que hacer push primero (a tu rama de trabajo, no a `main`): el push pasa por el hook `pre-push`, así que lo que llega al dispositivo ya pasó las pruebas de código.
+
 Un emulador con KVM en GitHub Actions corre el APK real (motor Rust para Android, keystore, selectores del sistema) y Maestro lo maneja como una persona. Se maneja desde la sesión con `tool/device.sh` (`spec/07-testing.md#android`). Siempre prueba el commit **ya empujado** a tu rama.
 
 | Comando | Para qué | Tiempo |
@@ -105,7 +107,7 @@ Palabras: `smoke` · `maestro` (todos los flujos) · `maestro:<flujo>` · `e2e[:
 - **XL:** todo lo anterior + un ADR.
 
 ## 9 · Definición de hecho
-- [ ] `tool/check.sh` (o su mitad en XS/S) todo ✓
+- [ ] Push aceptado por el hook `pre-push` (`tool/check.sh` completo ✓)
 - [ ] Android real según el tamaño ✓ (y la sesión cerrada)
 - [ ] El comportamiento nuevo tiene un test que fallaría sin el cambio
 - [ ] Keys en `PvKeys` para cada elemento interactivo nuevo

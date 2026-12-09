@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Coverage gates from spec/07-testing.md. Prints the total and only the files below the bar.
 #   tool/coverage.sh          Dart (reads app/coverage/lcov.info)
-#   tool/coverage.sh rust     Rust (needs cargo-llvm-cov)
+#   tool/coverage.sh rust     Rust (installs cargo-llvm-cov if missing)
 source "$(dirname "$0")/_lib.sh"
 DART_MIN="${DART_MIN:-85}"   # whole app
 FILE_MIN="${FILE_MIN:-70}"   # any single file
@@ -9,7 +9,10 @@ RUST_MIN="${RUST_MIN:-90}"   # pv_core
 
 if [[ "${1:-dart}" == rust ]]; then
   cd "$ROOT/engine"
-  if ! cargo llvm-cov --version >/dev/null 2>&1; then echo "· rust coverage skipped (cargo install cargo-llvm-cov)"; exit 0; fi
+  # The gate is never skipped: the first run installs the tool (~2 min).
+  if ! cargo llvm-cov --version >/dev/null 2>&1; then
+    step "install cargo-llvm-cov" bash -c "rustup component add llvm-tools-preview && cargo install --locked cargo-llvm-cov" || exit 1
+  fi
   pct=$(cargo llvm-cov --package pv_core --summary-only --quiet 2>/dev/null | awk '/^TOTAL/ {gsub("%","",$10); print $10}')
   awk -v p="$pct" -v m="$RUST_MIN" 'BEGIN { if (p+0 < m) { printf "✗ rust coverage %.1f%% < %d%%\n", p, m; exit 1 } printf "✓ rust coverage %.1f%%\n", p }'
   exit

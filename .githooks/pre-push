@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Pre-push: no code goes up without the code checks (tool/check.sh: format,
+# lint, Rust and Dart tests, coverage). If anything fails, the push is
+# refused: fix it and push again. Never skip it with --no-verify.
+# The app itself is tested afterwards on the Android device in Actions
+# (tool/device.sh), which needs the commit already pushed.
+# Enabled per clone with: git config core.hooksPath .githooks
+set -uo pipefail
+root=$(git rev-parse --show-toplevel)
+cache="$(git rev-parse --git-dir)/pv-checked"
+head=$(git rev-parse HEAD)
+
+check=0
+while read -r _ lsha rref _; do
+  [[ "$lsha" =~ ^0+$ ]] && continue             # deleting a branch
+  [[ "$rref" == refs/heads/device-* ]] && continue # device-request: control branch, not code
+  if [[ "$lsha" != "$head" ]]; then
+    echo "✗ pre-push: you are pushing ${lsha:0:7}, but HEAD is ${head:0:7}. Check out what you push and push again."
+    exit 1
+  fi
+  check=1
+done
+((check)) || exit 0
+
+if [[ -f "$cache" && "$(cat "$cache")" == "$head" ]]; then
+  echo "✓ pre-push: ${head:0:7} already passed tool/check.sh"
+  exit 0
+fi
+if ! git -C "$root" diff --quiet HEAD -- . ':!app/android/app/src/main/java'; then
+  echo "✗ pre-push: there are uncommitted changes; the checks must test exactly what you push. Commit or stash them."
+  exit 1
+fi
+
+echo "… pre-push: tool/check.sh on ${head:0:7}"
+if "$root/tool/check.sh"; then
+  echo "$head" >"$cache"
+  echo "✓ pre-push: everything passed, pushing"
+else
+  echo "✗ pre-push: fix what failed above (full logs in .logs/) and push again"
+  exit 1
+fi
