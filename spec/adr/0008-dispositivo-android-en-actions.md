@@ -7,7 +7,7 @@ Las sesiones en la nube no tienen KVM: un emulador por software tarda ~8 min en 
 
 ## Decisión
 - Sigue sin haber CI: nada corre en cada push. `android-device.yml` solo se lanza a pedido (`workflow_dispatch`), desde la sesión con `tool/device.sh`.
-- El runner es un **dispositivo**: compila el APK del commit pedido, arranca un emulador Android 11 con KVM y corre lo pedido. En modo sesión queda prendido y atiende pedidos nuevos: la sesión escribe en la rama `device-request`, el runner responde en `device-results` con un reporte corto, capturas y logs.
+- El runner es un **dispositivo**: compila el APK del commit pedido, arranca un emulador Android 16 (API 36, una versión actual) con KVM y corre lo pedido. En modo sesión queda prendido y atiende pedidos nuevos: la sesión escribe en la rama `device-request`, el runner responde en `device-results` con un reporte corto, capturas y logs.
 - Las pruebas de plataforma usan **Maestro** (CLI gratuita, flujos YAML en `app/maestro/`) sobre el APK real. Los E2E de `integration_test` también pueden correr ahí (`e2e`).
 - Los pasos de un pedido (`tool/device-steps.sh`) se leen del commit bajo prueba: se corrigen sin reiniciar la sesión.
 

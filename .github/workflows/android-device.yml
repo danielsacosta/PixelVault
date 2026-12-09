@@ -75,7 +75,7 @@ jobs:
           REQUEST_ID: ${{ inputs.id }}
           GH_TOKEN: ${{ github.token }}
         with:
-          api-level: 30
+          api-level: 36
           arch: x86_64
           target: default
           disable-animations: true

@@ -25,7 +25,7 @@ pushed() {
 }
 
 dispatch() { # dispatch <mode> <run> <minutes> <id>
-  api actions/workflows/$WF/dispatches -X POST -f ref=main \
+  api actions/workflows/$WF/dispatches -X POST -f "ref=$(branch)" \
     -f "inputs[ref]=$(git rev-parse HEAD)" -f "inputs[mode]=$1" -f "inputs[run]=$2" -f "inputs[minutes]=$3" -f "inputs[id]=$4" >/dev/null
 }
 
