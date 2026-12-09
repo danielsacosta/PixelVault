@@ -55,7 +55,7 @@ request() { # request <id> <run>: writes the device-request branch without touch
   commit=$(GIT_AUTHOR_NAME="$(git log -1 --format=%an)" GIT_AUTHOR_EMAIL="$(git log -1 --format=%ae)" \
     GIT_COMMITTER_NAME="$(git log -1 --format=%an)" GIT_COMMITTER_EMAIL="$(git log -1 --format=%ae)" \
     git commit-tree "$tree" -m "device request $1")
-  git push -qf origin "$commit:refs/heads/device-request"
+  git push -qf origin "$commit:refs/heads/device-request" 2>/dev/null
 }
 
 case "${1:-}" in

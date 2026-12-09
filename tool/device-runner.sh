@@ -141,11 +141,14 @@ png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 
 open("/tmp/pv-photo.png", "wb").write(png)
 PY
   adb push /tmp/pv-photo.png /sdcard/Pictures/pv-photo.png >/dev/null
+  adb push /tmp/pv-photo.png /sdcard/Download/pv-photo.png >/dev/null
   # Index it so the system picker lists it (the old scan broadcast is ignored on API 30).
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/pv-photo.png >/dev/null 2>&1
   sleep 3
 }
+
+media_line() { line "media: $(adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -oE '_display_name=[^,]+' | cut -d= -f2 | tr '\n' ' ')"; }
 
 run_request() { # run_request <id> <words...>
   local id="$1"; shift
@@ -159,6 +162,7 @@ run: $*
 actions: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
 
 EOF
+  media_line
   publish running
   if build_and_install; then
     for word in "$@"; do
@@ -191,6 +195,7 @@ fi
 
 # Session: the device stays on; each new request on device-request runs here.
 deadline=$((SECONDS + ${MINUTES:-60} * 60))
+mkdir -p "$OUT/logs"; APK_PLATFORMS=android-x64 tool/apk.sh release >/dev/null 2>&1 # warm build: requests only rebuild what changed
 last=""
 rm -rf "$OUT"; mkdir -p "$OUT"
 printf 'id: %s\nstatus: done\nsession: %s\nuntil: %s\n' "${REQUEST_ID:-ready}" "$GITHUB_RUN_ID" "$(date -u -d "+${MINUTES:-60} min" +%H:%M)Z" >"$OUT/result.md"

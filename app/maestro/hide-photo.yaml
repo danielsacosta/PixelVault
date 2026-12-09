@@ -12,6 +12,9 @@ name: hide-photo
     id: petal-image
 - tapOn:
     id: hide-pick
+# Android's picker: Downloads lists the file even before the gallery indexes it.
+- tapOn: Show roots
+- tapOn: Downloads
 - extendedWaitUntil:
     visible: pv-photo.png
     timeout: 20000
