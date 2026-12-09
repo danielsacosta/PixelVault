@@ -1,5 +1,5 @@
-# Hide in a real photo chosen with Android's own picker. The runner puts
-# pv-photo.png in Pictures before the flows run.
+# Hide in a real photo chosen with Android's own Photo Picker. The runner puts
+# pv-photo.png in the gallery before the flows run.
 appId: dev.pixelvault.pixelvault
 name: hide-photo
 ---
@@ -12,21 +12,13 @@ name: hide-photo
     id: petal-image
 - tapOn:
     id: hide-pick
-# Android's picker opens on Recent; Downloads is the fallback.
-- runFlow:
-    when:
-      notVisible: pv-photo\.png.*
-    commands:
-      - tapOn: Show roots
-      - tapOn: Downloads
+# Android's Photo Picker (Android 13+): the seeded photo is the newest one.
 - extendedWaitUntil:
-    visible: pv-photo\.png.*
+    visible: Photo taken on.*
     timeout: 20000
-# In grid view the item's center is the preview button: use the list.
 - tapOn:
-    text: List view
-    optional: true
-- tapOn: pv-photo\.png.*
+    text: Photo taken on.*
+    index: 0
 - extendedWaitUntil:
     visible: Te quedan.*
     timeout: 60000
