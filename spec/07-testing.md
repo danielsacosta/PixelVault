@@ -85,7 +85,7 @@ Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verific
 ### Maestro
 - Un flujo por funcionalidad que toque la plataforma, corto: selecciona por `id:` y afirma por texto. `subflows/skip-onboarding.yaml` espera el primer frame y salta la bienvenida.
 - Los `id` son los valores de `PvKeys`: los widgets base (`PvButton`, `IconSquare`, `BackSquare`, `HoldButton`, `PvField`) los exponen con `Semantics(identifier: semanticsId(key))`, que Android publica como resource-id.
-- `HoldButton` se mantiene con `swipe` de inicio y fin iguales y `duration` mayor que el tiempo de sellado.
+- `HoldButton` se mantiene con un `swipe` lento desde el botón (`from: id:`, `direction: LEFT`, `duration` mayor que el tiempo de sellado): moverse no lo suelta y no depende del tamaño de pantalla.
 
 ### Emulador local (respaldo)
 `tool/android.sh` arranca un emulador Android 11 por software en la sesión (sin KVM; una versión más liviana que la de Actions): ~8 min el primer arranque, luego desde un snapshot. Sirve si Actions no está disponible.

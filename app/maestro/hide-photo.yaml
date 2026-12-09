@@ -30,10 +30,12 @@ name: hide-photo
     id: hide-next
 - tapOn:
     id: hide-next
-# HoldButton: keep pressing longer than PvMotion.sealSeconds (3.2 s).
+# HoldButton: a slow sideways swipe from the button keeps it pressed longer
+# than PvMotion.sealSeconds (3.2 s) on any screen size. Moving does not release it.
 - swipe:
-    start: 50%, 93%
-    end: 50%, 93%
+    from:
+      id: seal-hold
+    direction: LEFT
     duration: 9000
 - extendedWaitUntil:
     visible: Sellado.
