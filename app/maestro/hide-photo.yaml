@@ -15,14 +15,14 @@ name: hide-photo
 # Android's picker opens on Recent; Downloads is the fallback.
 - runFlow:
     when:
-      notVisible: pv-photo.png
+      notVisible: pv-photo\.png.*
     commands:
       - tapOn: Show roots
       - tapOn: Downloads
 - extendedWaitUntil:
-    visible: pv-photo.png
+    visible: pv-photo\.png.*
     timeout: 20000
-- tapOn: pv-photo.png
+- tapOn: pv-photo\.png.*
 - extendedWaitUntil:
     visible: Te quedan.*
     timeout: 60000
