@@ -235,6 +235,9 @@ void main() {
     final sender = MemoryMediaPort(picks: [video]);
     final r = await launch(t, media: sender);
     await r.hide(MediaFormat.video, 'se ve igual');
+    // Wait for "qué sobrevive": when it lands the page grows, and a tap aimed
+    // just before would miss the button.
+    await r.waitForText('Llega intacto', timeout: const Duration(seconds: 60));
     await r.tap(PvKeys.sealedShare);
     expect(sender.shared.single.$1, endsWith('.mp4'));
     expect(_engine.mediaKind(sender.shared.single.$2), MediaFormat.video);

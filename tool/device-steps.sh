@@ -150,6 +150,12 @@ PY
     line "media: ffmpeg could not be installed, hide-audio and hide-video have no clips"
   fi
   sleep 3
+  # On a freshly booted emulator the first scan can land before the media
+  # provider is ready: index the photo once more so the Photo Picker lists it.
+  for f in Pictures Download; do
+    timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/$f/pv-photo.png" >/dev/null 2>&1
+  done
+  sleep 2
 }
 
 media_line() { line "media: $(timeout 30 adb shell content query --uri content://media/external/file --projection _display_name 2>/dev/null | grep -oE '_display_name=[^,]+' | cut -d= -f2 | tr '\n' ' ')"; }
