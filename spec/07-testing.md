@@ -90,7 +90,7 @@ Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verific
 - `HoldButton` se mantiene con un `swipe` lento desde el botón (`from: id:`, `direction: LEFT`, `duration` mayor que el tiempo de sellado): moverse no lo suelta y no depende del tamaño de pantalla.
 
 ### Emulador local (respaldo)
-`tool/android.sh` arranca el mismo Android 16 por software en la sesión (sin KVM): el primer arranque tarda varios minutos y los siguientes salen de un snapshot. Sirve si Actions no está disponible.
+`tool/android.sh` arranca el mismo Android 16 por software en la sesión (sin KVM): el primer arranque tarda ~15 min y los siguientes salen de un snapshot. Sirve si Actions no está disponible.
 
 ## <a id="apk"></a>APK
 Requisitos: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, más `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`.
