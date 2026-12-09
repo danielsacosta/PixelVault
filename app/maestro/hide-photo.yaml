@@ -42,7 +42,7 @@ name: hide-photo
 - swipe:
     start: 50%, 93%
     end: 50%, 93%
-    duration: 5000
+    duration: 9000
 - extendedWaitUntil:
     visible: Sellado.
     timeout: 60000
