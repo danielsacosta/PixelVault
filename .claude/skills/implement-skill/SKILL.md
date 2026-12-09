@@ -50,15 +50,44 @@ Si dudas, toma el tamaño siguiente. Es mejor partir un L o XL en pasos M que se
 
 ## 7 · E2E según el tamaño
 
-| Tamaño | Local | E2E |
-|---|---|---|
-| **XS** | `tool/check.sh rust` o `dart` (la mitad que tocaste) | Ninguno, salvo que toque un flujo → `tool/e2e.sh smoke` |
-| **S** | `tool/check.sh <mitad>` | `tool/e2e.sh smoke` si toca UI |
-| **M** | `tool/check.sh` | `tool/e2e.sh full "<test afectado>"`; si el flujo es nuevo, agrega un paso al robot |
-| **L** | `tool/check.sh` | Test E2E nuevo para la funcionalidad (robot + test de 5–10 líneas) + `tool/e2e.sh full` |
-| **XL** | `tool/check.sh` | `tool/e2e.sh full` + revisar todo `integration_test/` + `tool/apk.sh` |
+| Tamaño | Local | E2E | Android real (§7b) |
+|---|---|---|---|
+| **XS** | `tool/check.sh rust` o `dart` (la mitad que tocaste) | Ninguno, salvo que toque un flujo → `tool/e2e.sh smoke` | Solo si toca lo nativo → `run "smoke"` |
+| **S** | `tool/check.sh <mitad>` | `tool/e2e.sh smoke` si toca UI | Solo si toca lo nativo → `run "smoke"` |
+| **M** | `tool/check.sh` | `tool/e2e.sh full "<test afectado>"`; si el flujo es nuevo, agrega un paso al robot | `maestro:<flujo afectado>` |
+| **L** | `tool/check.sh` | Test E2E nuevo para la funcionalidad (robot + test de 5–10 líneas) + `tool/e2e.sh full` | Flujo Maestro nuevo + `smoke maestro` |
+| **XL** | `tool/check.sh` | `tool/e2e.sh full` + revisar todo `integration_test/` | `smoke maestro e2e:full` |
+
+"Lo nativo" es todo lo que Linux desktop no ejercita: `android/` (Gradle, manifiesto, Kotlin), plugins, bibliotecas nativas del motor, selectores, compartir, keystore, permisos y el arranque (`main.dart`).
 
 Los E2E corren en este entorno sin emulador: Linux desktop + Xvfb + motor Rust real (`spec/07-testing.md#e2e`). El primer build tarda unos 40 s; los siguientes son más rápidos.
+
+## 7b · Android real: Actions + Maestro, en bucle
+Un emulador con KVM en GitHub Actions corre el APK real (motor Rust para Android, keystore, selectores del sistema) y Maestro lo maneja como una persona. Se maneja desde la sesión con `tool/device.sh` (`spec/07-testing.md#android`). Siempre prueba el commit **ya empujado** a tu rama.
+
+| Comando | Para qué | Tiempo |
+|---|---|---|
+| `tool/device.sh run "<palabras>"` | Una verificación suelta | 6–10 min |
+| `tool/device.sh start [min]` | Abrir una sesión: el dispositivo queda prendido | ~3–6 min |
+| `tool/device.sh send "<palabras>"` | Probar en la sesión abierta | 1–3 min con build caliente |
+| `tool/device.sh stop` | Cerrar la sesión (siempre al terminar) | segundos |
+
+Palabras: `smoke` · `maestro` (todos los flujos) · `maestro:<flujo>` · `e2e[:tier[:nombre_con_guiones_bajos]]`.
+
+**Bucle (proporcional al problema):**
+1. Elige el modo: un solo chequeo → `run`. Algo que probablemente haya que iterar (flujo nuevo, bug nativo) → `start` y luego `send`.
+2. Empuja el commit y pide **solo lo afectado** (`maestro:<flujo>`), no todo.
+3. Si falla, lee en este orden y detente en cuanto entiendas la causa:
+   1. El reporte que imprime el comando: paso fallido, error, `screen:` (textos visibles) y `log:` (errores de Flutter).
+   2. `tool/device.sh shot <ruta>` y mira la captura, solo si el texto no alcanza.
+   3. El log de la ruta que da el reporte (`raw logs/…`), con `grep`, nunca entero.
+4. Corrige la causa (app, flujo o paso del dispositivo), haz commit, empuja y vuelve a pedir **lo mismo**. `tool/device-steps.sh` se recarga en cada pedido: arreglar un paso del dispositivo no pide reiniciar la sesión.
+5. Con lo afectado en verde, una sola corrida amplia según el tamaño (tabla de §7) para descartar regresiones.
+6. `tool/device.sh stop`.
+
+**Límites:** si tras 3 intentos la causa sigue sin estar clara, detente y reporta lo que sabes (paso, error, captura) en vez de seguir probando a ciegas. No dejes sesiones abiertas: consumen minutos de Actions.
+
+**Flujos Maestro** (`app/maestro/*.yaml`): uno por funcionalidad que toque la plataforma, corto, seleccionando por `id:` (el valor de `PvKeys`, expuesto como `Semantics(identifier:)`) y afirmando por texto. Si un widget interactivo no tiene `identifier`, agrégalo con `semanticsId(PvKeys.x)`.
 
 ### Eficiencia de tokens (obligatoria)
 - Usa los scripts de `tool/`: imprimen una línea por paso y, si algo falla, solo las líneas relevantes. **No** corras `flutter test` ni `cargo test` sueltos con salida detallada hacia el contexto.
@@ -76,6 +105,7 @@ Los E2E corren en este entorno sin emulador: Linux desktop + Xvfb + motor Rust r
 ## 9 · Definición de hecho
 - [ ] `tool/check.sh` (o su mitad en XS/S) todo ✓
 - [ ] E2E según el tamaño ✓
+- [ ] Android real según el tamaño ✓ (y la sesión cerrada)
 - [ ] El comportamiento nuevo tiene un test que fallaría sin el cambio
 - [ ] Keys en `PvKeys` para cada elemento interactivo nuevo
 - [ ] Sin colores, tamaños ni duraciones literales; sin `print`, sin `unwrap()` fuera de tests, sin código muerto

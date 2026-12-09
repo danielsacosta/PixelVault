@@ -5,6 +5,9 @@
 
 line() { echo "$*" >>"$OUT/result.md"; }
 
+# The step running now, published so a hang shows where it is.
+progress() { sed -i "s/^now: .*/now: $*/" "$OUT/result.md"; publish running; }
+
 publish() { # publish <status>
   sed -i "s/^status: .*/status: $1/" "$OUT/result.md"
   local tmp; tmp=$(mktemp -d)
@@ -28,17 +31,19 @@ shot() { adb exec-out screencap -p >"$OUT/shots/$1.png" && line "  shot: shots/$
 
 flutter_errors() { adb logcat -d | grep -E " E flutter|FATAL EXCEPTION| E AndroidRuntime" | grep -v "EGL Error" | head -${1:-8}; }
 
-timed() { # timed <label> <command...>: ✓/✗ with seconds; the log stays in logs/
-  local label="$1"; shift
+timed() { # timed <label> <seconds> <command...>: ✓/✗ with seconds; the log stays in logs/
+  local label="$1" limit="$2"; shift 2
   local log="$OUT/logs/${label//[^a-zA-Z0-9_-]/_}.log" t=$SECONDS
-  if "$@" >"$log" 2>&1; then line "✓ $label ($((SECONDS - t))s)"; return 0; fi
+  progress "$label"
+  if timeout "$limit" "$@" >"$log" 2>&1; then line "✓ $label ($((SECONDS - t))s)"; return 0; fi
+  (($? == 124)) && line "✗ $label: timed out after ${limit}s · logs/$(basename "$log")" && tail -5 "$log" | sed 's/^/  /' >>"$OUT/result.md" && return 1
   line "✗ $label ($((SECONDS - t))s) · logs/$(basename "$log")"
   return 1
 }
 
 build_and_install() {
-  timed "build apk" tool/apk.sh release || { grep -E "error|What went wrong|✗" -A2 "$OUT/logs/build_apk.log" | head -15 | sed 's/^/  /' >>"$OUT/result.md"; return 1; }
-  timed "install" adb install -r app/build/app/outputs/flutter-apk/app-release.apk
+  timed "build apk" 1200 tool/apk.sh release || { grep -E "error|What went wrong|✗" -A2 "$OUT/logs/build_apk.log" | head -15 | sed 's/^/  /' >>"$OUT/result.md"; return 1; }
+  timed "install" 120 adb install -r app/build/app/outputs/flutter-apk/app-release.apk
 }
 
 smoke() {
@@ -79,7 +84,8 @@ maestro_flow() { # maestro_flow <name>
   local name="$1" dir="$OUT/maestro/$1" t=$SECONDS
   mkdir -p "$dir"
   adb logcat -c
-  if maestro test "app/maestro/$name.yaml" --test-output-dir "$dir" >"$OUT/logs/maestro-$name.log" 2>&1; then
+  progress "maestro $name"
+  if timeout 600 maestro test "app/maestro/$name.yaml" --test-output-dir "$dir" >"$OUT/logs/maestro-$name.log" 2>&1; then
     line "✓ maestro $name ($((SECONDS - t))s)"; return 0
   fi
   line "✗ maestro $name ($((SECONDS - t))s) · logs/maestro-$name.log"
@@ -99,7 +105,8 @@ maestro_all() {
 e2e() { # e2e <tier> [name]
   local tier="${1:-smoke}" only="${2:-}" t=$SECONDS log="$OUT/logs/e2e-$tier.log"
   rm -f app/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
-  if (cd app && flutter drive --profile -d emulator-5554 --driver=test_driver/integration_test.dart \
+  progress "e2e $tier"
+  if (cd app && timeout 2400 flutter drive --profile -d emulator-5554 --driver=test_driver/integration_test.dart \
     --target=integration_test/app_e2e_test.dart --dart-define=PV_FAST_MOTION=true --dart-define=PV_FAST_TIME=true \
     --dart-define=PV_E2E="$tier" --dart-define=PV_E2E_ONLY="$only") >"$log" 2>&1; then
     line "✓ e2e $tier${only:+ \"$only\"} ($((SECONDS - t))s)"; return 0
@@ -122,14 +129,14 @@ open("/tmp/pv-photo.png", "wb").write(png)
 PY
   local f
   for f in Pictures Download; do
-    adb push /tmp/pv-photo.png "/storage/emulated/0/$f/pv-photo.png" >/dev/null
+    timeout 30 adb push /tmp/pv-photo.png "/storage/emulated/0/$f/pv-photo.png" >/dev/null
     # Index it so the system picker lists it. The scanner wants the real path, not /sdcard.
-    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/$f/pv-photo.png" >/dev/null 2>&1
+    timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/$f/pv-photo.png" >/dev/null 2>&1
   done
   sleep 3
 }
 
-media_line() { line "media: $(adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -oE '_display_name=[^,]+' | cut -d= -f2 | tr '\n' ' ')"; }
+media_line() { line "media: $(timeout 30 adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -oE '_display_name=[^,]+' | cut -d= -f2 | tr '\n' ' ')"; }
 
 run_request() { # run_request <id> <words...>
   local id="$1"; shift
@@ -138,6 +145,7 @@ run_request() { # run_request <id> <words...>
   cat >"$OUT/result.md" <<EOF
 id: $id
 status: running
+now: start
 sha: $(git rev-parse --short HEAD)
 run: $*
 actions: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
@@ -162,6 +170,7 @@ EOF
   fi
   line ""
   line "result: $([[ $fail == 0 ]] && echo PASS || echo FAIL) in $((SECONDS - start))s"
+  sed -i '/^now: /d' "$OUT/result.md"
   publish done
 }
 

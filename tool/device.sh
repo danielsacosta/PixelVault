@@ -42,7 +42,7 @@ wait_result() {
     fi
     sleep 15
   done
-  echo "✗ no report for $id after $2 min ($(api "actions/workflows/$WF/runs?per_page=1" --jq '.workflow_runs[0] | .status + " " + (.conclusion // "") + " " + .html_url'))"
+  echo "✗ no report for $id after $2 min, last step: $(raw result.md | sed -n 's/^now: //p') ($(api "actions/workflows/$WF/runs?per_page=1" --jq '.workflow_runs[0] | .status + " " + (.conclusion // "") + " " + .html_url'))"
   return 1
 }
 
