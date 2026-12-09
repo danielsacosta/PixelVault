@@ -40,12 +40,12 @@ void main() {
   testWidgets('a clip too long says so', (t) async {
     await pumpPixelVault(
       t,
-      media: MemoryMediaPort(picks: [FakeEngine.video(frames: 30 * 90)]),
+      media: MemoryMediaPort(picks: [FakeEngine.video(frames: 30 * 601)]),
     );
     await t.tapKey(PvKeys.prism);
     await t.tapKey(PvKeys.petal('video'));
     await t.tapKey(PvKeys.hidePick);
-    expect(find.text('Ese video dura más de 1 minuto. Recórtalo y vuelve a intentar.'), findsOneWidget);
+    expect(find.text('Ese video dura más de 10 minutos. Recórtalo y vuelve a intentar.'), findsOneWidget);
   });
 
   testWidgets('Tiempo in a video: choose how long, then wait for it to open', (t) async {

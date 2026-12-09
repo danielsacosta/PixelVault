@@ -131,8 +131,20 @@ impl Pcm {
 
     /// The mix of all channels.
     pub fn mono(&self) -> Vec<f32> {
+        self.mono_head(self.frames())
+    }
+
+    /// The mix of all channels over the first `frames` frames (at most all of them).
+    pub fn mono_head(&self, frames: usize) -> Vec<f32> {
         let c = self.channels as usize;
-        self.samples.chunks_exact(c).map(|f| f.iter().sum::<f32>() / c as f32).collect()
+        let end = frames.min(self.frames()) * c;
+        self.samples[..end].chunks_exact(c).map(|f| f.iter().sum::<f32>() / c as f32).collect()
+    }
+
+    /// A copy of the first `frames` frames (at most all of them).
+    pub fn head(&self, frames: usize) -> Pcm {
+        let end = frames.min(self.frames()) * self.channels as usize;
+        Pcm { rate: self.rate, channels: self.channels, samples: self.samples[..end].to_vec() }
     }
 }
 
@@ -161,6 +173,17 @@ impl Layout {
     /// Bits a clip holds once coded (two cells per bit, plus the code's tail).
     pub fn capacity_bits(&self, frames: usize, rate: u32) -> usize {
         (self.capacity_cells(frames, rate) / 2).saturating_sub(conv::coded_len(0) / 2)
+    }
+
+    /// Frames at the start of a clip that writing or reading `bits` bits
+    /// touches: the whole chunks their cells (plus the decoder's look-ahead)
+    /// fall in, the pilot that closes the last one, and the STFT frames that
+    /// overlap it. Everything after is never read nor changed, so sealing,
+    /// verifying and measuring survival only need this part of a long clip.
+    pub fn frames_touched(&self, bits: usize, rate: u32) -> usize {
+        let chunks = conv::coded_len(bits + LOOKAHEAD).div_ceil(self.chunk_cells());
+        let stft = (rate * FRAME_MS / 1000) as usize;
+        (chunks * CHUNK_BLOCKS + 1) * self.block_len(rate) + 2 * stft
     }
 
     /// Where cell `i` lives: (block, band). Neighbouring cells are
@@ -212,15 +235,15 @@ impl Layout {
         let b = self.block_len(rate);
         let bands = self.bin_bands(b, rate);
         let fft = ffts.forward(b);
+        // The window is the same for every block: computed once, not per sample.
+        let window: Vec<f32> =
+            (0..b).map(|n| (std::f32::consts::PI * (n as f32 + 0.5) / b as f32).sin().powi(2)).collect();
+        let mut buf = vec![Complex32::new(0.0, 0.0); b];
         (0..blocks)
             .map(|k| {
-                let mut buf: Vec<Complex32> = mono[k * b..(k + 1) * b]
-                    .iter()
-                    .enumerate()
-                    .map(|(n, &x)| {
-                        Complex32::new(x * (std::f32::consts::PI * (n as f32 + 0.5) / b as f32).sin().powi(2), 0.0)
-                    })
-                    .collect();
+                for ((c, &x), &w) in buf.iter_mut().zip(&mono[k * b..(k + 1) * b]).zip(&window) {
+                    *c = Complex32::new(x * w, 0.0);
+                }
                 fft.process(&mut buf);
                 let mut e = vec![0f32; self.bands.len()];
                 for (c, band) in buf.iter().zip(&bands).take(b / 2 + 1) {
@@ -305,7 +328,10 @@ impl Layout {
             conv::encode(bits).into_iter().enumerate().map(|(j, b)| (self.cell(j), b)).collect();
         let blocks = self.blocks_through(cells.iter().map(|((k, _), _)| *k).max().unwrap_or(0));
         let mut ffts = Ffts::new();
-        let mut mono = pcm.mono();
+        // Only the blocks that carry bits (and the STFT frames overlapping
+        // them) change: the rest of a long clip is never mixed down.
+        let span = blocks * self.block_len(rate) + 2 * (rate * FRAME_MS / 1000) as usize;
+        let mut mono = pcm.mono_head(span);
         let noise =
             self.floor_noise(&self.energies(&mono, rate, blocks, &mut ffts), rate, blocks * self.block_len(rate));
         for (m, n) in mono.iter_mut().zip(&noise) {
@@ -352,7 +378,8 @@ impl Layout {
         if blocks > pcm.frames() / self.block_len(pcm.rate) {
             return vec![0; count];
         }
-        let levels = self.energies(&pcm.mono(), pcm.rate, blocks, &mut Ffts::new());
+        let levels =
+            self.energies(&pcm.mono_head(blocks * self.block_len(pcm.rate)), pcm.rate, blocks, &mut Ffts::new());
         let soft: Vec<f32> = (0..cells)
             .map(|j| {
                 let (k, band) = self.cell(j);

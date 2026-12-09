@@ -174,9 +174,9 @@ void main() {
 
   test('clips: too long, unreadable, or unable to carry the message say so', () async {
     final x = _ctx(format: MediaFormat.audio);
-    x.media.willPick(FakeEngine.audio(seconds: 200));
+    x.media.willPick(FakeEngine.audio(seconds: 601));
     await x.controller.pickPhoto();
-    expect(x.state.error, 'Ese audio dura más de 3 minutos. Recórtalo y vuelve a intentar.');
+    expect(x.state.error, 'Ese audio dura más de 10 minutos. Recórtalo y vuelve a intentar.');
     x.media.willPick(FakeEngine.video());
     await x.controller.pickPhoto();
     expect(x.state.error, 'No podemos abrir ese audio. Prueba con otro.');

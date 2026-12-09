@@ -149,13 +149,13 @@ pub struct Quality {
     pub bitrate: u32,
 }
 
-/// What PixelVault writes: every carrier frame (1 of 3) is a key frame and
-/// the quantizer is fixed at 16. H.264 rounds small residuals to zero, so on
-/// flat footage the bits vanish from QP 18 up (about half flip); at 16 they
-/// come back untouched on flat, textured and noisy footage alike, at roughly
-/// the bitrate a phone records with.
-pub const SEAL: Quality =
-    Quality { qp: Some(16), intra_period: pv_core::media::video::EVERY as u32, bitrate: 20_000_000 };
+/// What PixelVault writes: the quantizer is fixed at 16. H.264 rounds small
+/// residuals to zero, so on flat footage the bits vanish from QP 18 up (about
+/// half flip); at 16 they come back untouched on flat, textured and noisy
+/// footage alike. Key frames are not periodic: sealing forces one on each
+/// carrier frame that holds bits (see `encode` in the crate root) and
+/// predicts every other frame.
+pub const SEAL: Quality = Quality { qp: Some(16), intra_period: 0, bitrate: 20_000_000 };
 
 /// Encodes frames of one size into Annex B access units.
 pub struct FrameEncoder {

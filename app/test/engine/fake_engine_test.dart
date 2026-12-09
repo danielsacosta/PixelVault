@@ -102,7 +102,7 @@ void main() {
     expect(await e.audioSurvival(sealed), e.clipSurvival);
     await expectLater(e.inspectAudio(file), throwsA(isA<EngineFailure>().having((f) => f.kind, 'kind', EngineFailureKind.notFound)));
     await expectLater(e.audioInfo(FakeEngine.video()), throwsA(isA<EngineFailure>().having((f) => f.kind, 'kind', EngineFailureKind.unreadable)));
-    await expectLater(e.audioInfo(FakeEngine.audio(seconds: 181)), throwsA(isA<EngineFailure>().having((f) => f.detail, 'detail', '180')));
+    await expectLater(e.audioInfo(FakeEngine.audio(seconds: 601)), throwsA(isA<EngineFailure>().having((f) => f.detail, 'detail', '600')));
     await expectLater(
       e.sealAudio(FakeEngine.audio(seconds: 1), 'no cabe', const OpenLock()),
       throwsA(isA<EngineFailure>().having((f) => f.kind, 'kind', EngineFailureKind.capacityExceeded)),
@@ -120,7 +120,7 @@ void main() {
     expect((await e.inspectVideo(sealed)).lock, LockType.open);
     expect((await e.revealVideo(sealed, const Unlock())).message, 'se ve');
     expect(await e.videoSurvival(sealed), e.clipSurvival);
-    await expectLater(e.videoInfo(FakeEngine.video(frames: 30 * 61)), throwsA(isA<EngineFailure>().having((f) => f.kind, 'kind', EngineFailureKind.tooLong)));
+    await expectLater(e.videoInfo(FakeEngine.video(frames: 30 * 601)), throwsA(isA<EngineFailure>().having((f) => f.kind, 'kind', EngineFailureKind.tooLong)));
   });
 
   test('Tiempo: the puzzle opens only with the right count of steps', () async {

@@ -1,6 +1,7 @@
 //! MP4 in and out: the H.264 track (frames, timing, rotation) and an AAC
 //! track that is copied as is.
 
+use std::cell::RefCell;
 use std::io::Cursor;
 
 use bytes::Bytes;
@@ -12,15 +13,16 @@ use pv_core::{Error, Result};
 
 use crate::h264;
 
-/// Clips longer than this are refused (memory and time on a phone).
-pub const MAX_SECONDS: u32 = 60;
+/// Clips longer than this (10 minutes) are refused (memory and time on a phone).
+pub const MAX_SECONDS: u32 = 600;
 /// Sides beyond this are refused before decoding (decompression bombs).
 const MAX_DIMENSION: u16 = 4_096;
 
-/// One video sample, ready for the decoder.
+/// Where one video sample is and when it plays. Its bytes stay in the file
+/// until the decoder asks for them ([`Source::unit`]).
 pub struct Unit {
-    /// Annex B access unit (parameter sets prepended to the first one).
-    pub data: Vec<u8>,
+    /// Sample number in the track (1-based).
+    sample: u32,
     /// Presentation time and duration, in the track timescale.
     pub pts: u64,
     pub duration: u32,
@@ -34,8 +36,15 @@ pub struct AudioTrack {
 }
 
 /// A demuxed MP4: video access units in decode order, plus what is needed to
-/// write it back.
-pub struct Source {
+/// write it back. Samples are read from the file one at a time, so a long
+/// video is never copied whole.
+pub struct Source<'a> {
+    reader: RefCell<Mp4Reader<Cursor<&'a [u8]>>>,
+    track: u32,
+    /// Bytes of each NAL length prefix in the samples.
+    len_size: usize,
+    /// SPS and PPS in Annex B, prepended to the first unit.
+    header: Vec<u8>,
     pub units: Vec<Unit>,
     pub timescale: u32,
     pub width: usize,
@@ -45,7 +54,21 @@ pub struct Source {
     pub audio: Option<AudioTrack>,
 }
 
-impl Source {
+impl Source<'_> {
+    /// Unit `i` as an Annex B access unit (parameter sets prepended to the first).
+    pub fn unit(&self, i: usize) -> Result<Vec<u8>> {
+        let unit = self.units.get(i).ok_or(Error::UnreadableMedia)?;
+        let sample = self
+            .reader
+            .borrow_mut()
+            .read_sample(self.track, unit.sample)
+            .map_err(|_| Error::UnreadableMedia)?
+            .ok_or(Error::UnreadableMedia)?;
+        let mut data = if i == 0 { self.header.clone() } else { Vec::new() };
+        data.extend(h264::avcc_to_annexb(&sample.bytes, self.len_size)?);
+        Ok(data)
+    }
+
     /// Frames per second, from the samples' timing.
     pub fn fps(&self) -> f32 {
         let total: u64 = self.units.iter().map(|u| u.duration as u64).sum();
@@ -80,7 +103,7 @@ fn turns(a: i32, b: i32) -> u32 {
 }
 
 /// Reads an MP4 with an H.264 video track.
-pub fn read(file: &[u8]) -> Result<Source> {
+pub fn read(file: &[u8]) -> Result<Source<'_>> {
     let mut mp4 = Mp4Reader::read_header(Cursor::new(file), file.len() as u64).map_err(|_| Error::UnreadableMedia)?;
     let mut video = None;
     let mut audio = None;
@@ -111,13 +134,14 @@ pub fn read(file: &[u8]) -> Result<Source> {
         header.extend_from_slice(ps.map_err(|_| Error::UnreadableMedia)?);
     }
     let count = mp4.sample_count(id).map_err(|_| Error::UnreadableMedia)?;
+    // Only the timing is kept; each sample's bytes are dropped right away and
+    // read again when the decoder needs them, so only one copy of a long
+    // video is ever in memory.
     let mut units = Vec::with_capacity(count as usize);
     for n in 1..=count {
         let Some(s) = mp4.read_sample(id, n).map_err(|_| Error::UnreadableMedia)? else { continue };
-        let mut data = if units.is_empty() { header.clone() } else { Vec::new() };
-        data.extend(h264::avcc_to_annexb(&s.bytes, len_size)?);
         let pts = (s.start_time as i64 + s.rendering_offset as i64).max(0) as u64;
-        units.push(Unit { data, pts, duration: s.duration });
+        units.push(Unit { sample: n, pts, duration: s.duration });
     }
     if units.is_empty() {
         return Err(Error::UnreadableMedia);
@@ -126,7 +150,18 @@ pub fn read(file: &[u8]) -> Result<Source> {
         Some(aid) => read_audio(&mut mp4, aid).ok(),
         None => None,
     };
-    Ok(Source { units, timescale, width: width as usize, height: height as usize, quarter_turns, audio })
+    Ok(Source {
+        reader: RefCell::new(mp4),
+        track: id,
+        len_size,
+        header,
+        units,
+        timescale,
+        width: width as usize,
+        height: height as usize,
+        quarter_turns,
+        audio,
+    })
 }
 
 fn read_audio(mp4: &mut Mp4Reader<Cursor<&[u8]>>, id: u32) -> Result<AudioTrack> {

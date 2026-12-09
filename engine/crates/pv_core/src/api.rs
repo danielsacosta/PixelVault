@@ -377,12 +377,16 @@ pub fn audio_message_capacity(
 pub fn seal_audio(file: &[u8], message: &str, lock: &LockSpec, sender: Option<&Sender>) -> Result<Vec<u8>> {
     let pcm = sound::decode(file)?;
     let bits = seal_bits(message, lock, sender, frame::CODED)?;
-    Ok(sound::encode_wav(&seal_pcm(&pcm, &bits, &audio::LAYOUTS)?))
+    Ok(sound::encode_wav(&seal_pcm(pcm, &bits, &audio::LAYOUTS)?))
 }
 
 /// Writes `bits` with the first of `layouts` they fit in and that reads back;
 /// a clip none of them can carry the message in is refused.
-fn seal_pcm(pcm: &Pcm, bits: &[u8], layouts: &[Layout]) -> Result<Pcm> {
+///
+/// Only the start of the clip that the bits touch ([`Layout::frames_touched`])
+/// is copied, written and read back; it then replaces that part of `pcm`. A
+/// 10-minute clip is never copied whole.
+fn seal_pcm(mut pcm: Pcm, bits: &[u8], layouts: &[Layout]) -> Result<Pcm> {
     let room = |l: &Layout| l.capacity_bits(pcm.frames(), pcm.rate);
     let fitted: Vec<&Layout> = layouts.iter().filter(|l| bits.len() <= room(l)).collect();
     if fitted.is_empty() {
@@ -390,11 +394,12 @@ fn seal_pcm(pcm: &Pcm, bits: &[u8], layouts: &[Layout]) -> Result<Pcm> {
         return Err(Error::CapacityExceeded { needed: bits.len().div_ceil(8), available: most / 8 });
     }
     for layout in fitted {
-        let mut sealed = pcm.clone();
-        layout.embed(&mut sealed, bits);
-        sound::quantize(&mut sealed);
-        if read_audio_with(&sealed, std::slice::from_ref(layout)).is_ok() {
-            return Ok(sealed);
+        let mut head = pcm.head(layout.frames_touched(bits.len(), pcm.rate));
+        layout.embed(&mut head, bits);
+        sound::quantize(&mut head);
+        if read_audio_with(&head, std::slice::from_ref(layout)).is_ok() {
+            pcm.samples[..head.samples.len()].copy_from_slice(&head.samples);
+            return Ok(pcm);
         }
     }
     Err(Error::Unsupported("this clip cannot carry the message"))
@@ -402,17 +407,18 @@ fn seal_pcm(pcm: &Pcm, bits: &[u8], layouts: &[Layout]) -> Result<Pcm> {
 
 /// Finds the frame in `pcm`, trying each layout in turn.
 fn read_audio(pcm: &Pcm) -> Result<Found> {
-    read_audio_with(pcm, &audio::LAYOUTS)
+    read_audio_with(pcm, &audio::LAYOUTS).map(|(found, _)| found)
 }
 
-fn read_audio_with(pcm: &Pcm, layouts: &[Layout]) -> Result<Found> {
+/// The frame and the layout it was found with.
+fn read_audio_with(pcm: &Pcm, layouts: &[Layout]) -> Result<(Found, Layout)> {
     let mut last = Error::NotFound;
     for layout in layouts {
         let available = layout.capacity_bits(pcm.frames(), pcm.rate);
         match read_bits(frame::CODED, available, |n| layout.extract(pcm, n)) {
             Ok(mut found) => {
                 found.report.blocks_read = pcm.frames() / layout.block_len(pcm.rate);
-                return Ok(found);
+                return Ok((found, *layout));
             }
             Err(Error::NotFound) => {}
             Err(e) => last = e,
@@ -432,12 +438,18 @@ pub fn reveal_audio(file: &[u8], unlock: &Unlock) -> Result<RevealOutput> {
 }
 
 /// Whether the message in a sealed audio file survives each app's voice notes.
+///
+/// Only the part of the clip that holds the message (plus one chunk of margin)
+/// goes through each app's codec: the rest cannot change the verdict, and
+/// running a 10-minute clip through Opus twice would take far longer.
 pub fn audio_survival(file: &[u8]) -> Result<Vec<(Channel, Verdict)>> {
     let pcm = sound::decode(file)?;
-    read_audio(&pcm)?;
+    let (found, layout) = read_audio_with(&pcm, &audio::LAYOUTS)?;
+    let margin = audio::CHUNK_BLOCKS * layout.block_len(pcm.rate);
+    let head = pcm.head(layout.frames_touched(found.report.bits_read, pcm.rate) + margin);
     survival::VOICE_PROFILES
         .iter()
-        .map(|&(channel, codec)| Ok((channel, survival::simulate_voice(&pcm, codec, |got| read_audio(got).is_ok())?)))
+        .map(|&(channel, codec)| Ok((channel, survival::simulate_voice(&head, codec, |got| read_audio(got).is_ok())?)))
         .collect()
 }
 
@@ -709,6 +721,28 @@ mod tests {
         }
 
         #[test]
+        fn a_ten_minute_clip_seals_only_its_start() {
+            // 10 minutes: the longest clip the app takes (8 kHz keeps the test quick).
+            let mut pcm = music(8_000, sound::MAX_SECONDS as f32, 1);
+            sound::quantize(&mut pcm);
+            let file = sound::encode_wav(&pcm);
+            let sealed = seal_audio(&file, "Diez minutos", &LockSpec::Open, None).unwrap();
+            assert_eq!(reveal_audio(&sealed, &Unlock::NONE).unwrap().message, "Diez minutos");
+            let back = sound::decode(&sealed).unwrap();
+            assert_eq!(back.frames(), pcm.frames());
+            // Past the part the bits touch, the clip is exactly what came in.
+            let bits = seal_bits("Diez minutos", &LockSpec::Open, None, frame::CODED).unwrap();
+            let touched = audio::ROBUST.frames_touched(bits.len(), 8_000);
+            assert!(touched < pcm.frames() / 4, "{touched}");
+            let tail_moved =
+                pcm.samples[touched..].iter().zip(&back.samples[touched..]).any(|(a, b)| (a - b).abs() > 1e-4);
+            assert!(!tail_moved);
+            let v = verdicts(&sealed);
+            assert_eq!(v.len(), 3);
+            assert!(v.contains(&(Channel::Direct, Verdict::Survives)));
+        }
+
+        #[test]
         fn a_clip_that_cannot_carry_the_message_is_refused() {
             let pcm = music(16_000, 60.0, 1);
             let bits = seal_bits("hola", &LockSpec::Open, None, frame::CODED).unwrap();
@@ -720,10 +754,10 @@ mod tests {
                 pilot_every: 4,
             };
             assert_eq!(
-                seal_pcm(&pcm, &bits, &[DEAF]).unwrap_err(),
+                seal_pcm(pcm.clone(), &bits, &[DEAF]).unwrap_err(),
                 Error::Unsupported("this clip cannot carry the message")
             );
-            assert!(seal_pcm(&pcm, &bits, &[DEAF, audio::ROBUST]).is_ok(), "falls back to the next layout");
+            assert!(seal_pcm(pcm.clone(), &bits, &[DEAF, audio::ROBUST]).is_ok(), "falls back to the next layout");
         }
 
         #[test]

@@ -81,5 +81,5 @@ void main() {
 
 class _LongAudio extends FakeEngine {
   @override
-  Future<Inspection> inspectAudio(Uint8List file) => throw const EngineFailure(EngineFailureKind.tooLong, '180');
+  Future<Inspection> inspectAudio(Uint8List file) => throw const EngineFailure(EngineFailureKind.tooLong, '600');
 }

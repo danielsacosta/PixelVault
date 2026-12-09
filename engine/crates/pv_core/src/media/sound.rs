@@ -24,9 +24,9 @@ use symphonia::core::probe::Hint;
 use super::audio::Pcm;
 use crate::error::{Error, Result};
 
-/// Longest clip the app opens. Keeps a phone's memory safe (3 min of 48 kHz
-/// stereo is about 70 MB of samples).
-pub const MAX_SECONDS: u32 = 180;
+/// Longest clip the app opens: 10 minutes. Keeps a phone's memory safe
+/// (10 min of 48 kHz stereo is about 230 MB of samples, decoded once).
+pub const MAX_SECONDS: u32 = 600;
 /// Opus always decodes at 48 kHz.
 const OPUS_RATE: u32 = 48_000;
 /// Largest Opus frame (120 ms at 48 kHz), per channel.
@@ -58,7 +58,10 @@ pub fn decode(bytes: &[u8]) -> Result<Pcm> {
         let mut decoder = symphonia::default::get_codecs()
             .make(&params, &DecoderOptions::default())
             .map_err(|_| Error::UnreadableMedia)?;
-        let mut out = Vec::new();
+        // Reserve once when the length is known: growing a 10-minute buffer
+        // by doubling would copy it again and again and peak at twice its size.
+        let known = params.n_frames.unwrap_or(0).min(MAX_SECONDS as u64 * rate as u64 + rate as u64);
+        let mut out = Vec::with_capacity(known as usize * channels);
         while let Some(packet) = next_packet(format.as_mut(), id)? {
             match decoder.decode(&packet) {
                 Ok(buf) => {
@@ -150,31 +153,63 @@ pub fn quantize(pcm: &mut Pcm) {
     }
 }
 
-/// Band-limited (windowed sinc) resampling of a mono signal.
+/// Half the taps of the resampling kernel.
+const TAPS: usize = 24;
+
+fn gcd(a: u32, b: u32) -> u32 {
+    if b == 0 {
+        a
+    } else {
+        gcd(b, a % b)
+    }
+}
+
+/// Band-limited (Hann-windowed sinc) resampling of a mono signal.
+///
+/// Polyphase: output sample `j` sits at `j·from/to` input samples, so with
+/// `up = to/g` and `down = from/g` (g = gcd) only `up` distinct fractional
+/// offsets exist. Their kernels are computed once, and each output sample is
+/// a plain dot product (no trigonometry per sample): a 10-minute clip
+/// resamples in a fraction of a second.
 pub fn resample(mono: &[f32], from: u32, to: u32) -> Vec<f32> {
     if from == to {
         return mono.to_vec();
     }
-    const TAPS: isize = 24;
-    let ratio = to as f64 / from as f64;
-    let cutoff = ratio.min(1.0) * 0.95;
-    let len = (mono.len() as f64 * ratio).floor() as usize;
-    (0..len)
-        .map(|j| {
-            let centre = j as f64 / ratio;
-            let base = centre.floor() as isize;
-            let mut acc = 0.0;
-            for i in base - TAPS + 1..=base + TAPS {
-                if i < 0 || i as usize >= mono.len() {
-                    continue;
-                }
-                let x = (i as f64 - centre) * cutoff;
+    let g = gcd(from, to);
+    let (up, down) = ((to / g) as u64, (from / g) as u64);
+    let cutoff = (to as f64 / from as f64).min(1.0) * 0.95;
+    let kernels: Vec<[f32; 2 * TAPS]> = (0..up)
+        .map(|phase| {
+            let frac = phase as f64 / up as f64;
+            let mut k = [0f32; 2 * TAPS];
+            for (i, v) in k.iter_mut().enumerate() {
+                let d = i as f64 - (TAPS as f64 - 1.0) - frac;
+                let x = d * cutoff;
                 let sinc =
                     if x.abs() < 1e-9 { 1.0 } else { (std::f64::consts::PI * x).sin() / (std::f64::consts::PI * x) };
-                let w = 0.5 + 0.5 * (std::f64::consts::PI * (i as f64 - centre) / TAPS as f64).cos();
-                acc += mono[i as usize] as f64 * sinc * w * cutoff;
+                let w = 0.5 + 0.5 * (std::f64::consts::PI * d / TAPS as f64).cos();
+                *v = (sinc * w * cutoff) as f32;
             }
-            acc as f32
+            k
+        })
+        .collect();
+    let len = (mono.len() as u64 * up / down) as usize;
+    (0..len as u64)
+        .map(|j| {
+            let at = j * down;
+            let (base, kernel) = ((at / up) as usize, &kernels[(at % up) as usize]);
+            // First input sample under the kernel.
+            let first = base as isize - (TAPS as isize - 1);
+            if first >= 0 && first as usize + 2 * TAPS <= mono.len() {
+                let window = &mono[first as usize..first as usize + 2 * TAPS];
+                window.iter().zip(kernel).map(|(a, b)| a * b).sum()
+            } else {
+                kernel
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, b)| mono.get(usize::try_from(first + i as isize).ok()?).map(|a| a * b))
+                    .sum()
+            }
         })
         .collect()
 }
@@ -256,6 +291,43 @@ mod tests {
         let rms = (down[1_000..15_000].iter().map(|v| v * v).sum::<f32>() / 14_000.0).sqrt();
         assert!((rms - std::f32::consts::FRAC_1_SQRT_2).abs() < 0.02, "{rms}");
         assert_eq!(resample(&tone, 8, 8), tone);
+    }
+
+    #[test]
+    fn polyphase_resampling_matches_the_direct_kernel() {
+        // The kernel evaluated at each output sample, the slow way.
+        fn direct(mono: &[f32], from: u32, to: u32) -> Vec<f32> {
+            let ratio = to as f64 / from as f64;
+            let cutoff = ratio.min(1.0) * 0.95;
+            let len = (mono.len() as f64 * ratio).floor() as usize;
+            (0..len)
+                .map(|j| {
+                    let centre = j as f64 * from as f64 / to as f64;
+                    let base = centre.floor() as isize;
+                    let mut acc = 0.0;
+                    for i in base - TAPS as isize + 1..=base + TAPS as isize {
+                        let Some(&x) = usize::try_from(i).ok().and_then(|i| mono.get(i)) else { continue };
+                        let d = i as f64 - centre;
+                        let s = d * cutoff;
+                        let sinc = if s.abs() < 1e-9 {
+                            1.0
+                        } else {
+                            (std::f64::consts::PI * s).sin() / (std::f64::consts::PI * s)
+                        };
+                        acc += x as f64 * sinc * (0.5 + 0.5 * (std::f64::consts::PI * d / TAPS as f64).cos()) * cutoff;
+                    }
+                    acc as f32
+                })
+                .collect()
+        }
+        let clip = music(44_100, 0.2, 1).samples;
+        for (from, to) in [(44_100, 16_000), (44_100, 48_000), (16_000, 48_000), (48_000, 16_000)] {
+            let input = if from == 44_100 { clip.clone() } else { resample(&clip, 44_100, from) };
+            let (fast, slow) = (resample(&input, from, to), direct(&input, from, to));
+            assert_eq!(fast.len(), slow.len(), "{from}->{to}");
+            let worst = fast.iter().zip(&slow).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+            assert!(worst < 1e-4, "{from}->{to}: {worst}");
+        }
     }
 
     #[test]

@@ -98,6 +98,8 @@ void main() {
     expect(MediaFormat.image.tooLong('60'), MediaFormat.image.unreadable());
     expect(MediaFormat.video.tooLong('60'), 'Ese video dura más de 1 minuto. Recórtalo y vuelve a intentar.');
     expect(MediaFormat.audio.tooLong('180'), 'Ese audio dura más de 3 minutos. Recórtalo y vuelve a intentar.');
+    expect(MediaFormat.audio.tooLong('600'), 'Ese audio dura más de 10 minutos. Recórtalo y vuelve a intentar.');
+    expect(MediaFormat.video.tooLong('600'), 'Ese video dura más de 10 minutos. Recórtalo y vuelve a intentar.');
     expect(MediaFormat.audio.sameAsBefore, 'Suena igual que antes');
     expect(MediaFormat.video.sameAsBefore, 'Se ve igual que antes');
     expect(MediaFormat.image.sendAsFile, 'Donde no sobrevive, mándala como archivo.');

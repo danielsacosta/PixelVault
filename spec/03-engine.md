@@ -103,7 +103,7 @@ enc_s = AES-GCM(k1, S)   // la llave pública del remitente, cifrada
 ## Archivos de imagen ✅
 `media/codec.rs`: bytes de archivo ↔ píxeles. Es puro: no toca el sistema de archivos.
 - **Leer:** PNG, JPEG y WebP. Aplica la orientación EXIF (las fotos de celular suelen venir giradas). Rechaza más de 16 384 px por lado antes de reservar memoria. Lo ilegible da `UnreadableMedia`.
-- **Preparar la portada** (`prepare_cover`): el lado largo queda en máx. **1280 px** (Lanczos3), se recorta centrado a bloques 8×8 enteros y se vuelve opaca. 1280 cabe en WhatsApp (1600) y Telegram (1280), así que esas apps no la achican y la retícula de bloques no se rompe. Revelar **nunca** cambia el tamaño (`decode_image`).
+- **Preparar la portada** (`prepare_cover`): el lado largo queda en máx. **1280 px**, se recorta centrado a bloques 8×8 enteros y se vuelve opaca. Una foto grande (12–50 MP) primero se promedia por un factor entero (filtro de caja, barato y sin aliasing) y Lanczos3 solo da el último paso: se ve igual y tarda una fracción. 1280 cabe en WhatsApp (1600) y Telegram (1280), así que esas apps no la achican y la retícula de bloques no se rompe. Revelar **nunca** cambia el tamaño (`decode_image`).
 - **Exportar:** siempre PNG (sin pérdida). Es el archivo que se comparte y el que guarda la bóveda.
 
 ## Qué sobrevive ✅
@@ -142,17 +142,19 @@ enc_s = AES-GCM(k1, S)   // la llave pública del remitente, cifrada
 - **Suave.** Las ganancias se aplican con una STFT Hann de 40 ms y 75 % de solape, en lazo cerrado (4 pasadas) hasta que cada banda cae en su punto. No hay clics. Una banda en silencio recibe un piso de ruido inaudible (−70 dBFS).
 - **Independiente de la frecuencia de muestreo.** Bloques en ms y energías normalizadas por muestra: sobrevive el remuestreo de 44,1 kHz a 16 kHz.
 - **Repartido.** Los bits se entrelazan en grupos de 16 bloques: un tramo callado daña pocos bits de muchos bytes, no bytes enteros.
+- **Solo el tramo que lleva el mensaje.** Los bits ocupan el comienzo del clip (`frames_touched`: los grupos que tocan sus celdas, el piloto que cierra el último y el solape de la STFT). Sellar copia, escribe y verifica solo ese tramo y luego lo pega en el clip; lo demás no se toca ni se copia. Un clip de 10 minutos nunca se duplica en memoria.
 - **Verificado al sellar.** Después de escribir, se vuelve a leer. Si ninguna disposición que cabe se puede leer (p. ej. un tono puro sin energía en las bandas), da `Unsupported("this clip cannot carry the message")`.
-- **Archivos.** Lee WAV, MP3, AAC/M4A, FLAC, Ogg Vorbis (symphonia) y Ogg Opus (ropus, port exacto de libopus). Escribe siempre WAV PCM de 16 bits, sin pérdida. Más de **180 s** da `TooLong { max_seconds: 180 }` antes de llenar la memoria.
+- **Archivos.** Lee WAV, MP3, AAC/M4A, FLAC, Ogg Vorbis (symphonia) y Ogg Opus (ropus, port exacto de libopus). Escribe siempre WAV PCM de 16 bits, sin pérdida. Más de **600 s** (10 minutos) da `TooLong { max_seconds: 600 }` antes de llenar la memoria. Si el archivo dice cuánto dura, la memoria se reserva una sola vez.
+- **Remuestreo polifásico.** `resample` (sinc con ventana Hann, 48 coeficientes) calcula de antemano un núcleo por cada desfase fraccionario (`to/mcd` de ellos) y cada muestra de salida es un producto punto, sin trigonometría por muestra.
 - **Espectrograma.** `audio_info` devuelve 64 × 16 niveles (0–255) para que la app lo dibuje.
 - Verificado por tests: `pv_core/tests/voice_notes.rs` pasa voz y música sintéticas por el Opus real de cada app y revela lo que sale. Los tonos fijos en el borde de una banda y el clip que no puede llevar el mensaje se prueban en `media/audio.rs` y `api.rs`.
 
 ## Portador video ✅
 `media/video.rs` (portador, puro) y el crate `pv_video` (MP4/H.264).
 - **DCT-QIM sobre la luminancia (Y)** de **1 de cada 3 cuadros**, el mismo portador de la foto. La trama se reparte entre esos cuadros en orden y se junta antes del RS.
-- **Sellar recodifica:** lado largo máx. **1280 px**, macrobloques enteros, derecho (se aplica la rotación con que graban los celulares), cada cuadro portador es **intra** y se codifica a **QP 16** (con QP ≥ 18 los fondos planos pierden bits en la zona muerta del cuantizador). La pista de audio AAC se copia sin tocar. Antes de devolver el archivo, se vuelve a leer.
-- **Decodificar:** OpenH264 sin vaciado automático (`Flush::NoFlush`), así que lee H.264 High con cuadros B. Los cuadros pasan de a uno (decodificar → escribir bits → codificar): un minuto de video nunca está entero en memoria.
-- Más de **60 s** da `TooLong { max_seconds: 60 }`. Lo ilegible da `UnreadableMedia`.
+- **Sellar recodifica:** lado largo máx. **1280 px**, macrobloques enteros, derecho (se aplica la rotación con que graban los celulares), a **QP 16** (con QP ≥ 18 los fondos planos pierden bits en la zona muerta del cuantizador). Cada cuadro portador **que lleva bits** es **intra**; los demás cuadros, también los portadores que quedan después del mensaje, son **predichos**. Así sellar es más rápido y el archivo pesa una fracción (un clip de prueba de 10 s en 720p: de 9,3 MB a 1,9 MB). La pista de audio AAC se copia sin tocar. Antes de devolver el archivo, se vuelve a leer.
+- **Decodificar:** OpenH264 sin vaciado automático (`Flush::NoFlush`), así que lee H.264 High con cuadros B. Los cuadros pasan de a uno (decodificar → escribir bits → codificar) y cada muestra se lee del archivo cuando el decodificador la pide (`Source::unit`; al abrir solo se guardan los tiempos): un video largo nunca está entero decodificado ni copiado en memoria.
+- Más de **600 s** (10 minutos) da `TooLong { max_seconds: 600 }`. Lo ilegible da `UnreadableMedia`.
 - **Póster:** `video_info` devuelve el primer cuadro (lado largo ≤ 640 px) para la vista previa.
 - Verificado por tests: `pv_video/tests/real_files.rs` usa un MP4 de x264 High con cuadros B, rotación 90° y AAC (lo lee derecho, con su audio, y sella y revela). La rotación y la decodificación se compararon a mano contra ffmpeg (PSNR ≈ 31 dB).
 
@@ -165,7 +167,7 @@ Igual que con la foto, se mide de verdad:
 | Telegram | Opus mono 48 kHz, 32 kbps | lado máx. 1280 px, 2,5 Mbps |
 | Correo, AirDrop o archivo | intacto | intacto |
 
-- Audio: el clip pasa por el códec Opus real y se vuelve a buscar la trama (`VOICE_PROFILES`). Con `ROBUST` sobrevive; con `DENSE`, no.
+- Audio: el tramo del clip que lleva el mensaje (más un grupo de margen) pasa por el códec Opus real y se vuelve a buscar la trama (`VOICE_PROFILES`). El resto no cambia el veredicto: medir un clip de 10 minutos pasó de ~64 s a ~3 s. Con `ROBUST` sobrevive; con `DENSE`, no.
 - Video: los cuadros portadores se recodifican como lo haría la app (control de tasa) y se vuelve a leer. Si la app lo achica, es `Resized`. Hoy el video sobrevive solo como archivo (`VIDEO_PROFILES`).
 
 ## Candado Tiempo ✅

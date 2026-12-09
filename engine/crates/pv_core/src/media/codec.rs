@@ -43,6 +43,11 @@ pub fn decode(bytes: &[u8]) -> Result<RgbaImage> {
 /// 8×8 blocks (centred) and makes it opaque, so what you see is what survives.
 pub fn fit(img: RgbaImage, max_side: u32) -> Result<RgbaImage> {
     let long = img.width.max(img.height);
+    // A big photo (12–50 MP) is first averaged down by a whole factor, which
+    // is cheap and alias-free, so the slow Lanczos filter only has a small
+    // step left to do. Same look, a fraction of the time.
+    let img = shrink_by(img, long / max_side.max(1));
+    let long = img.width.max(img.height);
     let scaled = if long > max_side {
         let ratio = max_side as f64 / long as f64;
         let w = ((img.width as f64 * ratio).round() as u32).max(1);
@@ -58,6 +63,35 @@ pub fn fit(img: RgbaImage, max_side: u32) -> Result<RgbaImage> {
         px[3] = 255;
     }
     Ok(out)
+}
+
+/// Averages each `k`×`k` square of pixels into one (box filter). `k` < 2 or
+/// an image smaller than `k` comes back as it is. Leftover edge pixels that
+/// do not fill a square are dropped (at most `k` − 1 per side).
+fn shrink_by(img: RgbaImage, k: u32) -> RgbaImage {
+    if k < 2 || img.width < k || img.height < k {
+        return img;
+    }
+    let (w, h) = (img.width / k, img.height / k);
+    let (k, src_w) = (k as usize, img.width as usize);
+    let mut pixels = Vec::with_capacity(w as usize * h as usize * 4);
+    let mut sums = vec![0u32; w as usize * 4];
+    for oy in 0..h as usize {
+        sums.fill(0);
+        for y in oy * k..(oy + 1) * k {
+            let row = &img.pixels[y * src_w * 4..(y * src_w + w as usize * k) * 4];
+            for (ox, square) in row.chunks_exact(k * 4).enumerate() {
+                for px in square.chunks_exact(4) {
+                    for c in 0..4 {
+                        sums[ox * 4 + c] += px[c] as u32;
+                    }
+                }
+            }
+        }
+        let n = (k * k) as u32;
+        pixels.extend(sums.iter().map(|&v| ((v + n / 2) / n) as u8));
+    }
+    RgbaImage { width: w, height: h, pixels }
 }
 
 fn crop_to_blocks(img: RgbaImage) -> RgbaImage {
@@ -143,6 +177,22 @@ mod tests {
         let out = fit(img, COVER_MAX_SIDE).unwrap();
         assert_eq!((out.width, out.height), (96, 48));
         assert!(out.pixels.chunks(4).all(|p| p[3] == 255));
+    }
+
+    #[test]
+    fn big_photos_are_averaged_down_before_the_fine_filter() {
+        let flat = RgbaImage::new(9, 6, [10u8, 20, 30, 255].repeat(54)).unwrap();
+        let out = shrink_by(flat.clone(), 3);
+        assert_eq!((out.width, out.height), (3, 2));
+        assert!(out.pixels.chunks(4).all(|p| p == [10, 20, 30, 255]));
+        // A 2×2 checker of black and white averages to mid grey.
+        let checker =
+            RgbaImage::new(2, 2, vec![0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255]).unwrap();
+        assert_eq!(shrink_by(checker, 2).pixels, vec![128, 128, 128, 255]);
+        assert_eq!(shrink_by(flat.clone(), 1), flat);
+        assert_eq!(shrink_by(flat.clone(), 10), flat, "smaller than the square");
+        let big = fit(sample(5000, 3750), COVER_MAX_SIDE).unwrap();
+        assert_eq!((big.width, big.height), (1280, 960));
     }
 
     #[test]

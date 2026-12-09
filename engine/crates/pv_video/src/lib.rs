@@ -5,10 +5,12 @@
 //! lives in `pv_core::media::video`; this crate only decodes and encodes.
 //!
 //! Frames stream through one at a time (decode → write bits → encode), so a
-//! minute of video never sits whole in memory. Sealing re-encodes the clip:
+//! long video never sits decoded in memory. Sealing re-encodes the clip:
 //! long side at most 1280 px, whole macroblocks, upright (the rotation phones
-//! record is applied), every carrier frame a key frame, the audio track
-//! copied untouched. Before returning, the sealed file is read back.
+//! record is applied), every carrier frame that holds bits a key frame, the
+//! rest predicted (once the message is written, the remaining frames only
+//! need to look the same), the audio track copied untouched. Before
+//! returning, the sealed file is read back.
 
 pub mod container;
 pub mod h264;
@@ -42,25 +44,25 @@ pub struct VideoInfo {
 }
 
 /// Decoded frames in display order, upright, optionally fitted to the cover size.
-struct Frames<'a> {
-    src: &'a Source,
+struct Frames<'s, 'f> {
+    src: &'s Source<'f>,
     decoder: FrameDecoder,
     next: usize,
     ready: std::collections::VecDeque<Yuv>,
     fit: bool,
 }
 
-impl<'a> Frames<'a> {
-    fn new(src: &'a Source, fit: bool) -> Result<Self> {
+impl<'s, 'f> Frames<'s, 'f> {
+    fn new(src: &'s Source<'f>, fit: bool) -> Result<Self> {
         Ok(Self { src, decoder: FrameDecoder::new()?, next: 0, ready: Default::default(), fit })
     }
 
     fn next_frame(&mut self) -> Result<Option<Yuv>> {
         while self.ready.is_empty() {
             if self.next < self.src.units.len() {
-                let unit = &self.src.units[self.next].data;
+                let unit = self.src.unit(self.next)?;
                 self.next += 1;
-                if let Some(f) = self.decoder.push(unit)? {
+                if let Some(f) = self.decoder.push(&unit)? {
                     self.ready.push_back(f);
                 }
             } else if self.next == self.src.units.len() {
@@ -138,14 +140,18 @@ fn encode(src: &Source, fit: bool, bits: &[u8], q: Quality, limit: usize) -> Res
         } else if (f.width, f.height) != size {
             return Err(Error::UnreadableMedia);
         }
-        if i % EVERY == 0 && !rest.is_empty() {
+        // Carrier frames that hold bits are key frames: intra coding keeps
+        // them with the most care. Past the message, frames are predicted,
+        // which is much faster to encode and far smaller.
+        let carries = i % EVERY == 0 && !rest.is_empty();
+        if carries {
             let mut plane = f.plane();
             let n = qim::capacity_of(&plane).min(rest.len());
             qim::embed(&mut plane, &rest[..n]);
             rest = &rest[n..];
             f.y = plane.y;
         }
-        let packet = h264::packetize(&encoder.push(&f, false)?);
+        let packet = h264::packetize(&encoder.push(&f, carries && i > 0)?);
         sps = sps.or(packet.sps);
         pps = pps.or(packet.pps);
         if packet.sample.is_empty() {
@@ -344,5 +350,47 @@ pub(crate) mod tests {
         assert_eq!(verdicts.len(), 3);
         assert!(verdicts.contains(&(Channel::Direct, Verdict::Survives)));
         eprintln!("{verdicts:?}");
+    }
+
+    /// Which samples of a sealed MP4 are key frames.
+    fn key_frames(file: &[u8]) -> Vec<bool> {
+        let mut mp4 = mp4::Mp4Reader::read_header(std::io::Cursor::new(file), file.len() as u64).unwrap();
+        let id = *mp4.tracks().keys().next().unwrap();
+        (1..=mp4.sample_count(id).unwrap()).map(|n| mp4.read_sample(id, n).unwrap().unwrap().is_sync).collect()
+    }
+
+    #[test]
+    fn only_the_frames_that_hold_bits_are_key_frames() {
+        let file = sample_mp4(60, 320, 240);
+        let sealed = seal_video(&file, "hola", &LockSpec::Open, None).unwrap();
+        let bits = api::seal_bits("hola", &LockSpec::Open, None, PLAIN).unwrap();
+        let carried = video::frames_touched(bits.len(), 320, 240);
+        let keys = key_frames(&sealed);
+        assert_eq!(keys.len(), 60);
+        let expected: Vec<bool> = (0..60).map(|i| i % EVERY == 0 && i / EVERY < carried).collect();
+        assert_eq!(keys, expected, "{carried} carrier frames");
+        assert!(carried < 20, "a short message leaves most frames predicted");
+        assert_eq!(reveal_video(&sealed, &Unlock::NONE).unwrap().message, "hola");
+    }
+
+    #[test]
+    fn ten_minutes_is_the_longest_video() {
+        let clip = |seconds: u64| {
+            let file = sample_mp4(2, 64, 64);
+            let src = container::read(&file).unwrap();
+            let written: Vec<Written> = (0..2)
+                .map(|i| Written {
+                    sample: h264::packetize(&src.unit(i).unwrap()).sample,
+                    key: i == 0,
+                    pts: i as u64 * seconds * 15_360 / 2,
+                    duration: (seconds * 15_360 / 2) as u32,
+                })
+                .collect();
+            let header = h264::nal_units(&src.unit(0).unwrap()).into_iter().map(|n| n.to_vec()).collect::<Vec<_>>();
+            container::write(64, 64, 15_360, &header[0], &header[1], &written, None).unwrap()
+        };
+        assert!(video_info(&clip(600)).is_ok());
+        assert_eq!(video_info(&clip(602)).unwrap_err(), Error::TooLong { max_seconds: container::MAX_SECONDS });
+        assert_eq!(container::MAX_SECONDS, 600);
     }
 }

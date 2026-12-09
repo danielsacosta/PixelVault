@@ -56,10 +56,10 @@ class FakeEngine implements EngineGateway {
   /// Overhead of the "Tiempo" lock, like the real one.
   static const timeOverhead = 282;
 
-  /// A fake audio file, [seconds] long at [rate]. Over 180 s it reads as too long.
+  /// A fake audio file, [seconds] long at [rate]. Over 600 s (10 minutes) it reads as too long, like the real engine.
   static Uint8List audio({int seconds = 20, int rate = 44100}) => _clip(_audioMagic, [rate, seconds * rate, seconds * 1000, 0]);
 
-  /// A fake video file of [width]×[height], [frames] frames at 30 fps. Over 60 s it reads as too long.
+  /// A fake video file of [width]×[height], [frames] frames at 30 fps. Over 600 s it reads as too long.
   static Uint8List video({int width = 640, int height = 352, int frames = 90}) => _clip(_videoMagic, [width, height, frames, frames * 1000 ~/ 30]);
 
   static Uint8List _clip(List<int> magic, List<int> fields) {
@@ -289,7 +289,7 @@ class FakeEngine implements EngineGateway {
   Future<AudioClip> audioInfo(Uint8List file) async {
     await _wait();
     final [rate, frames, ms, _] = _fields(file, _audioMagic);
-    if (ms > 180000) throw const EngineFailure(EngineFailureKind.tooLong, '180');
+    if (ms > 600000) throw const EngineFailure(EngineFailureKind.tooLong, '600');
     const columns = 8, rows = 4;
     return AudioClip(
       rate: rate,
@@ -358,7 +358,7 @@ class FakeEngine implements EngineGateway {
   Future<VideoClip> videoInfo(Uint8List file) async {
     await _wait();
     final [w, h, frames, ms] = _fields(file, _videoMagic);
-    if (ms > 60000) throw const EngineFailure(EngineFailureKind.tooLong, '60');
+    if (ms > 600000) throw const EngineFailure(EngineFailureKind.tooLong, '600');
     return VideoClip(
       width: w,
       height: h,
