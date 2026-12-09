@@ -31,6 +31,7 @@ abstract final class PvKeys {
   static const hide = Key('hide');
   static const hideMessage = Key('hide-message');
   static const hideNext = Key('hide-next');
+  static const hideLoading = Key('hide-loading');
   static const lockPrev = Key('lock-prev');
   static const lockNext = Key('lock-next');
   static const lockName = Key('lock-name');

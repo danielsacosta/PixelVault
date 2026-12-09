@@ -104,6 +104,12 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
                     child: CarrierView(
                       photo: s.picture?.photo,
                       backdrop: clip == null ? null : Spectrogram(levels: clip.spectrum, columns: clip.columns, rows: clip.rows),
+                      kind: switch (format) {
+                        MediaFormat.audio => CarrierKind.audio,
+                        MediaFormat.video => CarrierKind.video,
+                        _ => CarrierKind.photo,
+                      },
+                      spectrum: clip == null ? null : SpectrumLevels(clip.spectrum, clip.columns, clip.rows),
                       mode: CarrierMode.reveal,
                       progress: p,
                       working: time != null || (!ready && _p >= revealWaitCap),

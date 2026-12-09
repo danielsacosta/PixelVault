@@ -133,6 +133,21 @@ PY
     # Index it so the system picker lists it. The scanner wants the real path, not /sdcard.
     timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/$f/pv-photo.png" >/dev/null 2>&1
   done
+  # A 5-minute voice-like WAV and a 2-minute H.264 video: both longer than
+  # the old limits (3 min and 1 min), well inside the 10-minute one.
+  if command -v ffmpeg >/dev/null; then
+    # Voice-like: a gliding pitch with harmonics, a syllable rhythm and a little noise.
+    local voice="(sin(2*PI*(140+30*sin(2*PI*0.7*t))*t)+sin(4*PI*(140+30*sin(2*PI*0.7*t))*t)/2+sin(6*PI*(140+30*sin(2*PI*0.7*t))*t)/3+sin(10*PI*(140+30*sin(2*PI*0.7*t))*t)/5+sin(16*PI*(140+30*sin(2*PI*0.7*t))*t)/8)*0.15*(0.5+0.5*sin(2*PI*3.1*t)^2)+0.02*(random(0)*2-1)"
+    ffmpeg -loglevel error -y -f lavfi -i "aevalsrc=$voice:s=16000:d=300" -c:a pcm_s16le /tmp/pv-audio.wav
+    ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=640x360:rate=24 -t 120 -c:v libx264 -profile:v high -pix_fmt yuv420p /tmp/pv-video.mp4
+    local item
+    for item in Music/pv-audio.wav Download/pv-audio.wav Movies/pv-video.mp4 Download/pv-video.mp4; do
+      timeout 60 adb push "/tmp/${item##*/}" "/storage/emulated/0/$item" >/dev/null
+      timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/$item" >/dev/null 2>&1
+    done
+  else
+    line "media: no ffmpeg on the runner, hide-audio and hide-video have no clips"
+  fi
   sleep 3
 }
 

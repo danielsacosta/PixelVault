@@ -5,7 +5,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/tokens.dart';
+import 'film_painter.dart';
 import 'motion.dart';
+import 'sound_painter.dart';
 
 /// What the carrier is doing.
 enum CarrierMode {
@@ -19,7 +21,31 @@ enum CarrierMode {
   reveal,
 }
 
-/// The photo with the message moving through its 8×8 blocks
+/// What carries the message. Each one has its own animation, drawn from
+/// what the engine really does with it.
+enum CarrierKind {
+  /// 8×8 blocks of a photo ([CarrierPainter]).
+  photo,
+
+  /// Voice bands of a sound, over its spectrogram ([SoundPainter]).
+  audio,
+
+  /// Carrier frames of a film strip ([FilmPainter]).
+  video,
+}
+
+/// A spectrogram to align the sound animation with: [columns] × [rows]
+/// levels (0–255), column by column, low band first.
+class SpectrumLevels {
+  const SpectrumLevels(this.levels, this.columns, this.rows);
+
+  final Uint8List levels;
+  final int columns;
+  final int rows;
+}
+
+/// The carrier with the message moving through it: the blocks of a photo,
+/// the bands of a sound or the frames of a video
 /// (spec/05-design-system.md § Movimiento).
 ///
 /// Everything is a function of the hold progress [progress] **and** a clock:
@@ -27,13 +53,29 @@ enum CarrierMode {
 /// works, so the animation never freezes or cuts. When [done] turns true the
 /// overlay settles out with one last pulse instead of disappearing at once.
 class CarrierView extends StatefulWidget {
-  const CarrierView({super.key, required this.photo, this.backdrop, this.mode = CarrierMode.still, this.progress = 0, this.working = false, this.done = false});
+  const CarrierView({
+    super.key,
+    required this.photo,
+    this.backdrop,
+    this.kind = CarrierKind.photo,
+    this.spectrum,
+    this.mode = CarrierMode.still,
+    this.progress = 0,
+    this.working = false,
+    this.done = false,
+  });
 
   /// Encoded image file (PNG/JPEG). Null shows [backdrop] or the empty frame.
   final Uint8List? photo;
 
   /// What to show when there is no photo (an audio clip's spectrogram).
   final Widget? backdrop;
+
+  /// Which animation plays over it.
+  final CarrierKind kind;
+
+  /// The clip's spectrogram, so the sound animation lights its own cells.
+  final SpectrumLevels? spectrum;
   final CarrierMode mode;
   final double progress;
 
@@ -87,6 +129,25 @@ class _CarrierViewState extends State<CarrierView> with TickerProviderStateMixin
     super.dispose();
   }
 
+  CustomPainter _painter(double finish) {
+    final (mode, p, working) = (widget.mode, widget.progress, widget.working ? 1.0 : 0.0);
+    final s = widget.spectrum;
+    return switch (widget.kind) {
+      CarrierKind.photo => CarrierPainter(mode: mode, p: p, t: _t, working: working, finish: finish),
+      CarrierKind.audio => SoundPainter(
+        mode: mode,
+        p: p,
+        t: _t,
+        working: working,
+        finish: finish,
+        levels: s?.levels,
+        columns: s?.columns ?? 0,
+        rows: s?.rows ?? 0,
+      ),
+      CarrierKind.video => FilmPainter(mode: mode, p: p, t: _t, working: working, finish: finish),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final photo = widget.photo;
@@ -98,9 +159,7 @@ class _CarrierViewState extends State<CarrierView> with TickerProviderStateMixin
           if (photo != null) Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => empty) else widget.backdrop ?? empty,
           AnimatedBuilder(
             animation: _finish,
-            builder: (_, _) => CustomPaint(
-              painter: CarrierPainter(mode: widget.mode, p: widget.progress, t: _t, working: widget.working ? 1 : 0, finish: widget.done ? _finish.value : 0),
-            ),
+            builder: (_, _) => CustomPaint(painter: _painter(widget.done ? _finish.value : 0)),
           ),
         ],
       ),

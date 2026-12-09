@@ -50,6 +50,12 @@ extension FormatWords on MediaFormat {
 
   String get the => this == MediaFormat.image ? 'la $noun' : 'el $noun';
 
+  /// "de la foto", "del audio".
+  String get ofThe => this == MediaFormat.image ? 'de la $noun' : 'del $noun';
+
+  /// What the loader says while the picked file is opened.
+  String get preparing => this == MediaFormat.image ? 'Preparando la foto' : 'Leyendo $the';
+
   /// "Elegir foto", "Cambiar audio".
   String pickLabel({required bool chosen}) => '${chosen ? 'Cambiar' : 'Elegir'} $noun';
 

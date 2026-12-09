@@ -1,0 +1,42 @@
+# Hide in a 2-minute video (longer than the old 1-minute limit) chosen with
+# Android's Photo Picker. The runner puts pv-video.mp4 in Movies and Download.
+appId: dev.pixelvault.pixelvault
+name: hide-video
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/skip-onboarding.yaml
+- tapOn:
+    id: prism
+- tapOn:
+    id: petal-video
+- tapOn:
+    id: hide-pick
+- extendedWaitUntil:
+    visible: Video.*
+    timeout: 20000
+- tapOn:
+    text: Video.*
+    index: 0
+- extendedWaitUntil:
+    visible: Te quedan.*
+    timeout: 120000
+- tapOn:
+    id: hide-message
+- inputText: Hola desde Maestro
+- hideKeyboard
+- tapOn:
+    id: hide-next
+- tapOn:
+    id: hide-next
+- swipe:
+    from:
+      id: seal-hold
+    direction: LEFT
+    duration: 9000
+- extendedWaitUntil:
+    visible: Sellado.
+    timeout: 420000
+- extendedWaitUntil:
+    visible: Llega intacto
+    timeout: 120000

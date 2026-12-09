@@ -15,6 +15,7 @@ import '../../../core/design/widgets/pv_page.dart';
 import '../../../core/design/widgets/spectrogram.dart';
 import '../../../core/motion/carrier_view.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/motion/preparing_view.dart';
 import '../../../core/testing/keys.dart';
 import '../../../data/connections_repository.dart';
 import '../../../data/settings_repository.dart';
@@ -23,6 +24,9 @@ import '../application/hide_controller.dart';
 import '../domain/hide_flow.dart';
 
 const _formatIcons = {MediaFormat.image: PixelIcons.image, MediaFormat.audio: PixelIcons.audio, MediaFormat.video: PixelIcons.video};
+
+/// Each format has its own animation: photo blocks, sound bands, film frames.
+const carrierKinds = {MediaFormat.image: CarrierKind.photo, MediaFormat.audio: CarrierKind.audio, MediaFormat.video: CarrierKind.video};
 
 const _lockIcons = {
   LockType.open: PixelIcons.lockOpen,
@@ -134,7 +138,11 @@ class _HideScreenState extends ConsumerState<HideScreen> {
           child: Text(scrambleSeal(s.message, _seal), style: PvType.body),
         ),
         const SizedBox(height: PvSpace.s),
-        Text(s.busy ? 'Guardando el mensaje dentro de ${s.format.the}…' : 'Si sueltas, se pausa.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+        Text(s.busy ? 'Guardando el mensaje dentro ${s.format.ofThe}…' : 'Si sueltas, se pausa.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+        if (s.busy && s.format == MediaFormat.video) ...[
+          const SizedBox(height: PvSpace.xs),
+          Text('Si el video es largo, tarda un poco más.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+        ],
       ],
     ),
     HideStep.done => _DoneStep(state: s),
@@ -217,6 +225,7 @@ class _Photo extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final sealing = s.step == HideStep.seal || s.step == HideStep.done;
+    final preparing = s.busy && s.step == HideStep.message;
     final clip = s.clip;
     final label = s.format.pickLabel(chosen: s.hasPhoto);
     return Semantics(
@@ -234,12 +243,16 @@ class _Photo extends StatelessWidget {
               CarrierView(
                 photo: s.preview,
                 backdrop: clip == null ? null : Spectrogram(levels: clip.spectrum, columns: clip.columns, rows: clip.rows),
+                kind: carrierKinds[s.format]!,
+                spectrum: clip == null ? null : SpectrumLevels(clip.spectrum, clip.columns, clip.rows),
                 mode: sealing ? CarrierMode.seal : CarrierMode.still,
                 progress: s.step == HideStep.done ? 1 : seal,
                 working: s.busy && s.step == HideStep.seal,
                 done: s.step == HideStep.done,
               ),
-              if (onPick != null)
+              if (preparing)
+                PreparingView(key: PvKeys.hideLoading, kind: carrierKinds[s.format]!, label: s.format.preparing)
+              else if (onPick != null)
                 Align(
                   alignment: s.hasPhoto ? Alignment.bottomLeft : Alignment.center,
                   child: Container(
@@ -251,7 +264,7 @@ class _Photo extends StatelessWidget {
                       children: [
                         PixelIcon(_formatIcons[s.format]!, size: 14, color: PvColors.accent),
                         const SizedBox(width: PvSpace.s),
-                        Text(s.busy ? 'Abriendo…' : label, style: PvType.label),
+                        Text(label, style: PvType.label),
                       ],
                     ),
                   ),

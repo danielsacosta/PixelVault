@@ -92,6 +92,7 @@ Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verific
 ### Maestro
 - Un flujo por funcionalidad que toque la plataforma, corto: selecciona por `id:` y afirma por texto. `subflows/skip-onboarding.yaml` espera el primer frame y salta la bienvenida.
 - Los `id` son los valores de `PvKeys`: los widgets base (`PvButton`, `IconSquare`, `BackSquare`, `HoldButton`, `PvField`) los exponen con `Semantics(identifier: semanticsId(key))`, que Android publica como resource-id.
+- **Archivos sembrados** (`seed_media` en `tool/device-steps.sh`): `pv-photo.png` (galería), un audio de voz sintética de **5 minutos** (`pv-audio.wav`, ffmpeg `aevalsrc`) y un video H.264 High de **2 minutos** (`pv-video.mp4`, ffmpeg `testsrc2`). Son más largos que los límites anteriores (3 min y 1 min) a propósito: `hide-audio` y `hide-video` sellan con ellos en el APK real, desde el selector del sistema hasta "qué sobrevive".
 - `HoldButton` se mantiene con un `swipe` lento desde el botón (`from: id:`, `direction: LEFT`, `duration` mayor que el tiempo de sellado): moverse no lo suelta y no depende del tamaño de pantalla.
 
 ## <a id="apk"></a>APK
