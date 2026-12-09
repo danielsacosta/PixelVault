@@ -12,21 +12,20 @@ name: hide-audio
     id: petal-audio
 - tapOn:
     id: hide-pick
-# The system file picker opens on Recent; if the clip is not there, browse Audio.
+# The system file picker opens on Recent, which may be empty: open its menu
+# (top-left) and browse Downloads, where the runner put the clip.
 - extendedWaitUntil:
     visible: pv-audio.*
-    timeout: 8000
+    timeout: 6000
     optional: true
 - runFlow:
     when:
       notVisible: pv-audio.*
     commands:
       - tapOn:
-          text: Show roots
-          optional: true
+          point: 8%,7%
       - tapOn:
-          text: Audio
-          optional: true
+          text: Downloads
       - extendedWaitUntil:
           visible: pv-audio.*
           timeout: 15000

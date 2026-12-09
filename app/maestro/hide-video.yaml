@@ -13,10 +13,10 @@ name: hide-video
 - tapOn:
     id: hide-pick
 - extendedWaitUntil:
-    visible: Video.*
+    visible: Video taken on.*
     timeout: 20000
 - tapOn:
-    text: Video.*
+    text: Video taken on.*
     index: 0
 - extendedWaitUntil:
     visible: Te quedan.*
