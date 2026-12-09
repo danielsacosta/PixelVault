@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../testing/keys.dart';
 import '../tokens.dart';
 import 'pixel_box.dart';
 
@@ -19,6 +20,7 @@ class PvButton extends StatelessWidget {
     final primary = tone == PvButtonTone.primary;
     final enabled = onPressed != null;
     return Semantics(
+      identifier: semanticsId(key),
       button: true,
       enabled: enabled,
       label: label,

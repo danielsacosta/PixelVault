@@ -1,0 +1,11 @@
+# From a fresh install: waits for the first frame (the engine loaded) and skips onboarding.
+appId: dev.pixelvault.pixelvault
+---
+- extendedWaitUntil:
+    visible:
+      id: onboarding-skip
+    timeout: 60000
+- tapOn:
+    id: onboarding-skip
+- assertVisible:
+    id: home-reveal

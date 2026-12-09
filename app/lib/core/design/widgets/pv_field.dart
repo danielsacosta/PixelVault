@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../testing/keys.dart';
 import '../tokens.dart';
 import 'pixel_box.dart';
 
@@ -30,20 +31,23 @@ class PvField extends StatelessWidget {
   Widget build(BuildContext context) => PixelBox(
     color: PvColors.surface1,
     padding: const EdgeInsets.symmetric(horizontal: PvSpace.m + 2, vertical: PvSpace.xs),
-    child: TextField(
-      controller: controller,
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
-      obscureText: obscure,
-      autofocus: autofocus,
-      minLines: multiline ? 3 : 1,
-      maxLines: multiline ? null : 1,
-      style: PvType.body,
-      cursorColor: PvColors.accent,
-      decoration: InputDecoration(
-        border: InputBorder.none,
-        hintText: hint,
-        hintStyle: PvType.body.copyWith(color: PvColors.inkMuted),
+    child: Semantics(
+      identifier: semanticsId(key),
+      child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        obscureText: obscure,
+        autofocus: autofocus,
+        minLines: multiline ? 3 : 1,
+        maxLines: multiline ? null : 1,
+        style: PvType.body,
+        cursorColor: PvColors.accent,
+        decoration: InputDecoration(
+          border: InputBorder.none,
+          hintText: hint,
+          hintStyle: PvType.body.copyWith(color: PvColors.inkMuted),
+        ),
       ),
     ),
   );

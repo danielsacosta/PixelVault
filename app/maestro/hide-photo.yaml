@@ -1,0 +1,37 @@
+# Hide in a real photo chosen with Android's own picker. The runner puts
+# pv-photo.png in Pictures before the flows run.
+appId: dev.pixelvault.pixelvault
+name: hide-photo
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/skip-onboarding.yaml
+- tapOn:
+    id: prism
+- tapOn:
+    id: petal-image
+- tapOn:
+    id: hide-pick
+- extendedWaitUntil:
+    visible: pv-photo.png
+    timeout: 20000
+- tapOn: pv-photo.png
+- extendedWaitUntil:
+    visible: Te quedan.*
+    timeout: 60000
+- tapOn:
+    id: hide-message
+- inputText: Hola desde Maestro
+- hideKeyboard
+- tapOn:
+    id: hide-next
+- tapOn:
+    id: hide-next
+# HoldButton: keep pressing longer than PvMotion.sealSeconds (3.2 s).
+- swipe:
+    start: 50%, 93%
+    end: 50%, 93%
+    duration: 5000
+- extendedWaitUntil:
+    visible: Sellado.
+    timeout: 60000

@@ -71,14 +71,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ],
         ),
         trailing: [
-          GestureDetector(
-            key: PvKeys.onboardingSkip,
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _finish(Routes.home),
-            child: SizedBox(
-              height: PvSpace.touch,
-              child: Center(
-                child: Text('Saltar', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+          Semantics(
+            identifier: semanticsId(PvKeys.onboardingSkip),
+            button: true,
+            child: GestureDetector(
+              key: PvKeys.onboardingSkip,
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _finish(Routes.home),
+              child: SizedBox(
+                height: PvSpace.touch,
+                child: Center(
+                  child: Text('Saltar', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+                ),
               ),
             ),
           ),

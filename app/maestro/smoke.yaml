@@ -1,0 +1,9 @@
+# The real APK starts: native libraries load, the engine answers, the first
+# frame replaces the splash.
+appId: dev.pixelvault.pixelvault
+name: smoke
+tags: [smoke]
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/skip-onboarding.yaml

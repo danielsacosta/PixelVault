@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../testing/keys.dart';
 import '../tokens.dart';
 import 'pixel_box.dart';
 import 'pixel_icon.dart';
@@ -17,6 +18,7 @@ class IconSquare extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      identifier: semanticsId(key),
       button: true,
       label: label,
       child: GestureDetector(

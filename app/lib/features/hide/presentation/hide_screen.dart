@@ -220,6 +220,7 @@ class _Photo extends StatelessWidget {
     final clip = s.clip;
     final label = s.format.pickLabel(chosen: s.hasPhoto);
     return Semantics(
+      identifier: semanticsId(PvKeys.hidePick),
       button: onPick != null,
       label: label,
       child: GestureDetector(

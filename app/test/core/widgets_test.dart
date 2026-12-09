@@ -1,7 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pixelvault/core/design/theme.dart';
+import 'package:pixelvault/core/design/widgets/back_square.dart';
+import 'package:pixelvault/core/design/widgets/icon_square.dart';
 import 'package:pixelvault/core/design/widgets/info_sheet.dart';
+import 'package:pixelvault/core/design/widgets/pixel_icon.dart';
+import 'package:pixelvault/core/design/widgets/pv_button.dart';
+import 'package:pixelvault/core/design/widgets/pv_field.dart';
 import 'package:pixelvault/core/testing/keys.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
@@ -10,6 +15,28 @@ Widget _wrap(Widget child) => MaterialApp(
 );
 
 void main() {
+  testWidgets('interactive widgets expose their PvKeys value as the semantics identifier (Maestro id)', (t) async {
+    final h = t.ensureSemantics();
+    await t.pumpWidget(
+      _wrap(
+        Column(
+          children: [
+            PvButton(key: const Key('a-button'), label: 'Uno', onPressed: () {}),
+            IconSquare(key: const Key('a-square'), icon: PixelIcons.info, label: 'Info', onPressed: () {}),
+            BackSquare(onPressed: () {}),
+            const PvField(key: Key('a-field'), hint: 'Nombre'),
+          ],
+        ),
+      ),
+    );
+    for (final id in ['a-button', 'a-square', 'back', 'a-field']) {
+      expect(find.bySemanticsIdentifier(id), findsOneWidget, reason: id);
+    }
+    expect(semanticsId(const Key('x')), 'x');
+    expect(semanticsId(null), isNull);
+    h.dispose();
+  });
+
   testWidgets('info sheet opens and closes', (t) async {
     await t.pumpWidget(_wrap(const InfoButton(title: 'Cómo funciona', items: [InfoItem('Paso', 'Detalle', active: true), InfoItem('Otro', 'Más')])));
     await t.tap(find.byKey(PvKeys.infoButton));

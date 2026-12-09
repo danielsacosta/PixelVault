@@ -1,0 +1,16 @@
+# Conectar: the name is saved and the engine draws this phone's QR.
+appId: dev.pixelvault.pixelvault
+name: connect
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/skip-onboarding.yaml
+- tapOn:
+    id: home-connect
+- tapOn:
+    id: connect-name
+- inputText: Ana
+- hideKeyboard
+- tapOn:
+    id: connect-name-save
+- assertVisible: Que escanee este código

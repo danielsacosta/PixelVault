@@ -70,6 +70,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStat
               Text('PIXELVAULT', style: PvType.heading.copyWith(letterSpacing: 3.6)),
               const Spacer(),
               Semantics(
+                identifier: semanticsId(PvKeys.homeConnect),
                 button: true,
                 label: 'Conectar con amigos',
                 child: GestureDetector(
@@ -199,6 +200,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with TickerProviderStat
         Positioned.fromRect(
           rect: Rect.fromCircle(center: c, radius: 75),
           child: Semantics(
+            identifier: semanticsId(PvKeys.prism),
             button: true,
             label: _open ? 'Cerrar' : 'Esconder algo',
             child: GestureDetector(
@@ -347,6 +349,7 @@ class _Petal extends StatelessWidget {
       MediaFormat.video => 'Video',
     };
     return Semantics(
+      identifier: semanticsId(PvKeys.petal(format.name)),
       button: true,
       label: name,
       child: GestureDetector(
@@ -378,6 +381,7 @@ class _BottomButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      identifier: semanticsId(key),
       button: true,
       label: label,
       excludeSemantics: true,

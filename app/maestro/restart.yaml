@@ -1,0 +1,15 @@
+# Android keystore + encrypted vault on disk survive closing the app.
+appId: dev.pixelvault.pixelvault
+name: restart
+---
+- launchApp:
+    clearState: true
+- runFlow: subflows/skip-onboarding.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-reveal
+    timeout: 60000
+- assertNotVisible:
+    id: onboarding-skip

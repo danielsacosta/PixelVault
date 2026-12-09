@@ -14,6 +14,7 @@ class BackSquare extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      identifier: semanticsId(PvKeys.back),
       button: true,
       label: 'Volver',
       child: GestureDetector(

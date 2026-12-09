@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Every interactive element E2E tests touch has a stable key here.
 /// Rule (spec/07-testing.md): add the key when you add the widget.
+/// The key as a semantics identifier. Android exposes it as the view's
+/// resource-id, which is what Maestro selects with `id:` on the real APK.
+String? semanticsId(Key? key) => key is ValueKey<String> ? key.value : null;
+
 abstract final class PvKeys {
   // shared
   static const back = Key('back');

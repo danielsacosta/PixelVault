@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../motion/motion.dart';
+import '../../testing/keys.dart';
 import '../tokens.dart';
 import 'pixel_box.dart';
 
@@ -71,6 +72,7 @@ class HoldButtonState extends State<HoldButton> with SingleTickerProviderStateMi
     final p = _driver.progress;
     final label = widget.labelFor(p, _holding);
     return Semantics(
+      identifier: semanticsId(widget.key),
       button: true,
       label: label,
       child: Listener(

@@ -13,25 +13,11 @@ part 'engine.freezed.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// Maximum message bytes (open lock) for an image of this size.
-int capacityImage({required int width, required int height}) => RustLib
-    .instance
-    .api
-    .crateApiEngineCapacityImage(width: width, height: height);
+int capacityImage({required int width, required int height}) => RustLib.instance.api.crateApiEngineCapacityImage(width: width, height: height);
 
 /// Maximum message bytes (UTF-8) for this image, lock, hint and sender name.
-int messageCapacity({
-  required int width,
-  required int height,
-  required FoundLock lock,
-  required int hintBytes,
-  int? senderNameBytes,
-}) => RustLib.instance.api.crateApiEngineMessageCapacity(
-  width: width,
-  height: height,
-  lock: lock,
-  hintBytes: hintBytes,
-  senderNameBytes: senderNameBytes,
-);
+int messageCapacity({required int width, required int height, required FoundLock lock, required int hintBytes, int? senderNameBytes}) =>
+    RustLib.instance.api.crateApiEngineMessageCapacity(width: width, height: height, lock: lock, hintBytes: hintBytes, senderNameBytes: senderNameBytes);
 
 /// Hides `message` in the image and returns the new RGBA pixels. With
 /// `sender`, the secret carries your card; "Solo para" requires it.
@@ -42,123 +28,56 @@ Future<Uint8List> sealImage({
   required String message,
   required SealLock lock,
   SealSender? sender,
-}) => RustLib.instance.api.crateApiEngineSealImage(
-  width: width,
-  height: height,
-  rgba: rgba,
-  message: message,
-  lock: lock,
-  sender: sender,
-);
+}) => RustLib.instance.api.crateApiEngineSealImage(width: width, height: height, rgba: rgba, message: message, lock: lock, sender: sender);
 
 /// Reads lock kind and hint without opening the message.
-Future<InspectResult> inspectImage({
-  required int width,
-  required int height,
-  required List<int> rgba,
-}) => RustLib.instance.api.crateApiEngineInspectImage(
-  width: width,
-  height: height,
-  rgba: rgba,
-);
+Future<InspectResult> inspectImage({required int width, required int height, required List<int> rgba}) =>
+    RustLib.instance.api.crateApiEngineInspectImage(width: width, height: height, rgba: rgba);
 
 /// Finds and opens the hidden message.
-Future<RevealResult> revealImage({
-  required int width,
-  required int height,
-  required List<int> rgba,
-  required UnlockWith unlock,
-}) => RustLib.instance.api.crateApiEngineRevealImage(
-  width: width,
-  height: height,
-  rgba: rgba,
-  unlock: unlock,
-);
+Future<RevealResult> revealImage({required int width, required int height, required List<int> rgba, required UnlockWith unlock}) =>
+    RustLib.instance.api.crateApiEngineRevealImage(width: width, height: height, rgba: rgba, unlock: unlock);
 
 /// Decodes a picked photo and prepares it as a cover (oriented, ≤ 1280 px, whole 8×8 blocks).
-Future<ImageData> prepareCover({required List<int> file}) =>
-    RustLib.instance.api.crateApiEnginePrepareCover(file: file);
+Future<ImageData> prepareCover({required List<int> file}) => RustLib.instance.api.crateApiEnginePrepareCover(file: file);
 
 /// Decodes a received file into its exact pixels.
-Future<ImageData> decodeImage({required List<int> file}) =>
-    RustLib.instance.api.crateApiEngineDecodeImage(file: file);
+Future<ImageData> decodeImage({required List<int> file}) => RustLib.instance.api.crateApiEngineDecodeImage(file: file);
 
 /// Encodes pixels as a lossless PNG file.
-Future<Uint8List> encodePng({
-  required int width,
-  required int height,
-  required List<int> rgba,
-}) => RustLib.instance.api.crateApiEngineEncodePng(
-  width: width,
-  height: height,
-  rgba: rgba,
-);
+Future<Uint8List> encodePng({required int width, required int height, required List<int> rgba}) =>
+    RustLib.instance.api.crateApiEngineEncodePng(width: width, height: height, rgba: rgba);
 
 /// Measures whether the hidden message survives each sharing channel.
-Future<List<ChannelSurvival>> survival({
-  required int width,
-  required int height,
-  required List<int> rgba,
-}) => RustLib.instance.api.crateApiEngineSurvival(
-  width: width,
-  height: height,
-  rgba: rgba,
-);
+Future<List<ChannelSurvival>> survival({required int width, required int height, required List<int> rgba}) =>
+    RustLib.instance.api.crateApiEngineSurvival(width: width, height: height, rgba: rgba);
 
 /// Whether a file is an image, an audio clip or a video; `None` if PixelVault cannot read it.
-FileKind? mediaKind({required List<int> file}) =>
-    RustLib.instance.api.crateApiEngineMediaKind(file: file);
+FileKind? mediaKind({required List<int> file}) => RustLib.instance.api.crateApiEngineMediaKind(file: file);
 
 /// Decodes a picked audio file and describes it (length, spectrogram).
-Future<AudioClip> audioInfo({required List<int> file}) =>
-    RustLib.instance.api.crateApiEngineAudioInfo(file: file);
+Future<AudioClip> audioInfo({required List<int> file}) => RustLib.instance.api.crateApiEngineAudioInfo(file: file);
 
 /// Maximum message bytes (UTF-8) for a clip of `frames` samples at `rate`.
-int audioMessageCapacity({
-  required BigInt frames,
-  required int rate,
-  required FoundLock lock,
-  required int hintBytes,
-  int? senderNameBytes,
-}) => RustLib.instance.api.crateApiEngineAudioMessageCapacity(
-  frames: frames,
-  rate: rate,
-  lock: lock,
-  hintBytes: hintBytes,
-  senderNameBytes: senderNameBytes,
-);
+int audioMessageCapacity({required BigInt frames, required int rate, required FoundLock lock, required int hintBytes, int? senderNameBytes}) =>
+    RustLib.instance.api.crateApiEngineAudioMessageCapacity(frames: frames, rate: rate, lock: lock, hintBytes: hintBytes, senderNameBytes: senderNameBytes);
 
 /// Hides `message` in an audio file; returns the sealed clip as WAV.
-Future<Uint8List> sealAudio({
-  required List<int> file,
-  required String message,
-  required SealLock lock,
-  SealSender? sender,
-}) => RustLib.instance.api.crateApiEngineSealAudio(
-  file: file,
-  message: message,
-  lock: lock,
-  sender: sender,
-);
+Future<Uint8List> sealAudio({required List<int> file, required String message, required SealLock lock, SealSender? sender}) =>
+    RustLib.instance.api.crateApiEngineSealAudio(file: file, message: message, lock: lock, sender: sender);
 
 /// Lock and hint of the secret in an audio file.
-Future<InspectResult> inspectAudio({required List<int> file}) =>
-    RustLib.instance.api.crateApiEngineInspectAudio(file: file);
+Future<InspectResult> inspectAudio({required List<int> file}) => RustLib.instance.api.crateApiEngineInspectAudio(file: file);
 
 /// Finds and opens the message in an audio file.
-Future<RevealResult> revealAudio({
-  required List<int> file,
-  required UnlockWith unlock,
-}) =>
+Future<RevealResult> revealAudio({required List<int> file, required UnlockWith unlock}) =>
     RustLib.instance.api.crateApiEngineRevealAudio(file: file, unlock: unlock);
 
 /// Whether the message in a sealed audio file survives each app's voice notes.
-Future<List<ChannelSurvival>> audioSurvival({required List<int> file}) =>
-    RustLib.instance.api.crateApiEngineAudioSurvival(file: file);
+Future<List<ChannelSurvival>> audioSurvival({required List<int> file}) => RustLib.instance.api.crateApiEngineAudioSurvival(file: file);
 
 /// Reads a picked video: sealed size, length, sound and a poster frame.
-Future<VideoClip> videoInfo({required List<int> file}) =>
-    RustLib.instance.api.crateApiEngineVideoInfo(file: file);
+Future<VideoClip> videoInfo({required List<int> file}) => RustLib.instance.api.crateApiEngineVideoInfo(file: file);
 
 /// Maximum message bytes (UTF-8) for a sealed video of `frames` frames of `width`×`height`.
 int videoMessageCapacity({
@@ -178,88 +97,52 @@ int videoMessageCapacity({
 );
 
 /// Hides `message` in a video; returns the sealed MP4.
-Future<Uint8List> sealVideo({
-  required List<int> file,
-  required String message,
-  required SealLock lock,
-  SealSender? sender,
-}) => RustLib.instance.api.crateApiEngineSealVideo(
-  file: file,
-  message: message,
-  lock: lock,
-  sender: sender,
-);
+Future<Uint8List> sealVideo({required List<int> file, required String message, required SealLock lock, SealSender? sender}) =>
+    RustLib.instance.api.crateApiEngineSealVideo(file: file, message: message, lock: lock, sender: sender);
 
 /// Lock and hint of the secret in a video.
-Future<InspectResult> inspectVideo({required List<int> file}) =>
-    RustLib.instance.api.crateApiEngineInspectVideo(file: file);
+Future<InspectResult> inspectVideo({required List<int> file}) => RustLib.instance.api.crateApiEngineInspectVideo(file: file);
 
 /// Finds and opens the message in a video.
-Future<RevealResult> revealVideo({
-  required List<int> file,
-  required UnlockWith unlock,
-}) =>
+Future<RevealResult> revealVideo({required List<int> file, required UnlockWith unlock}) =>
     RustLib.instance.api.crateApiEngineRevealVideo(file: file, unlock: unlock);
 
 /// Whether the message in a sealed video survives each app.
-Future<List<ChannelSurvival>> videoSurvival({required List<int> file}) =>
-    RustLib.instance.api.crateApiEngineVideoSurvival(file: file);
+Future<List<ChannelSurvival>> videoSurvival({required List<int> file}) => RustLib.instance.api.crateApiEngineVideoSurvival(file: file);
 
 /// Squarings that take about `seconds` on this phone (measured now).
-Future<BigInt> timeLockSquarings({required int seconds}) =>
-    RustLib.instance.api.crateApiEngineTimeLockSquarings(seconds: seconds);
+Future<BigInt> timeLockSquarings({required int seconds}) => RustLib.instance.api.crateApiEngineTimeLockSquarings(seconds: seconds);
 
 /// Advances a "Tiempo" puzzle by `steps` squarings; `x` is `None` at the start.
-Future<Uint8List> timeLockStep({
-  required List<int> modulus,
-  Uint8List? x,
-  required BigInt steps,
-}) => RustLib.instance.api.crateApiEngineTimeLockStep(
-  modulus: modulus,
-  x: x,
-  steps: steps,
-);
+Future<Uint8List> timeLockStep({required List<int> modulus, Uint8List? x, required BigInt steps}) =>
+    RustLib.instance.api.crateApiEngineTimeLockStep(modulus: modulus, x: x, steps: steps);
 
 /// A fresh random 32-byte vault key, to be kept in the platform keystore.
 Uint8List vaultNewKey() => RustLib.instance.api.crateApiEngineVaultNewKey();
 
 /// Encrypts bytes for the on-device vault.
-Future<Uint8List> vaultSeal({
-  required List<int> key,
-  required List<int> plain,
-}) => RustLib.instance.api.crateApiEngineVaultSeal(key: key, plain: plain);
+Future<Uint8List> vaultSeal({required List<int> key, required List<int> plain}) => RustLib.instance.api.crateApiEngineVaultSeal(key: key, plain: plain);
 
 /// Decrypts a vault blob.
-Future<Uint8List> vaultOpen({
-  required List<int> key,
-  required List<int> blob,
-}) => RustLib.instance.api.crateApiEngineVaultOpen(key: key, blob: blob);
+Future<Uint8List> vaultOpen({required List<int> key, required List<int> blob}) => RustLib.instance.api.crateApiEngineVaultOpen(key: key, blob: blob);
 
 /// A fresh identity secret for this phone, to be kept in the keystore.
 Uint8List identityNew() => RustLib.instance.api.crateApiEngineIdentityNew();
 
 /// The public key of an identity secret.
-Uint8List identityPublic({required List<int> secret}) =>
-    RustLib.instance.api.crateApiEngineIdentityPublic(secret: secret);
+Uint8List identityPublic({required List<int> secret}) => RustLib.instance.api.crateApiEngineIdentityPublic(secret: secret);
 
 /// The text your QR code carries.
-String connectionCode({required List<int> public, required String name}) =>
-    RustLib.instance.api.crateApiEngineConnectionCode(
-      public: public,
-      name: name,
-    );
+String connectionCode({required List<int> public, required String name}) => RustLib.instance.api.crateApiEngineConnectionCode(public: public, name: name);
 
 /// Reads a scanned connection code.
-ConnectionCard parseConnectionCode({required String code}) =>
-    RustLib.instance.api.crateApiEngineParseConnectionCode(code: code);
+ConnectionCard parseConnectionCode({required String code}) => RustLib.instance.api.crateApiEngineParseConnectionCode(code: code);
 
 /// 12 digits both phones show to check nobody swapped a key.
-String safetyCode({required List<int> a, required List<int> b}) =>
-    RustLib.instance.api.crateApiEngineSafetyCode(a: a, b: b);
+String safetyCode({required List<int> a, required List<int> b}) => RustLib.instance.api.crateApiEngineSafetyCode(a: a, b: b);
 
 /// QR modules for `text`, drawn by the app in pixel style.
-QrMatrix qrMatrix({required String text}) =>
-    RustLib.instance.api.crateApiEngineQrMatrix(text: text);
+QrMatrix qrMatrix({required String text}) => RustLib.instance.api.crateApiEngineQrMatrix(text: text);
 
 /// A picked audio clip, described for the hide screen.
 class AudioClip {
@@ -284,14 +167,7 @@ class AudioClip {
   });
 
   @override
-  int get hashCode =>
-      rate.hashCode ^
-      channels.hashCode ^
-      frames.hashCode ^
-      durationMs.hashCode ^
-      spectrum.hashCode ^
-      columns.hashCode ^
-      rows.hashCode;
+  int get hashCode => rate.hashCode ^ channels.hashCode ^ frames.hashCode ^ durationMs.hashCode ^ spectrum.hashCode ^ columns.hashCode ^ rows.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -319,11 +195,7 @@ class ChannelSurvival {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ChannelSurvival &&
-          runtimeType == other.runtimeType &&
-          channel == other.channel &&
-          verdict == other.verdict;
+      identical(this, other) || other is ChannelSurvival && runtimeType == other.runtimeType && channel == other.channel && verdict == other.verdict;
 }
 
 /// What a connection code (QR) carries.
@@ -338,34 +210,23 @@ class ConnectionCard {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ConnectionCard &&
-          runtimeType == other.runtimeType &&
-          public == other.public &&
-          name == other.name;
+      identical(this, other) || other is ConnectionCard && runtimeType == other.runtimeType && public == other.public && name == other.name;
 }
 
 @freezed
 sealed class EngineError with _$EngineError implements FrbException {
   const EngineError._();
 
-  const factory EngineError.capacityExceeded({
-    required int needed,
-    required int available,
-  }) = EngineError_CapacityExceeded;
+  const factory EngineError.capacityExceeded({required int needed, required int available}) = EngineError_CapacityExceeded;
   const factory EngineError.notFound() = EngineError_NotFound;
   const factory EngineError.corrupted() = EngineError_Corrupted;
   const factory EngineError.wrongKey() = EngineError_WrongKey;
   const factory EngineError.notForYou() = EngineError_NotForYou;
-  const factory EngineError.unsupportedVersion({required int version}) =
-      EngineError_UnsupportedVersion;
-  const factory EngineError.unsupported({required String feature}) =
-      EngineError_Unsupported;
-  const factory EngineError.invalidInput({required String reason}) =
-      EngineError_InvalidInput;
+  const factory EngineError.unsupportedVersion({required int version}) = EngineError_UnsupportedVersion;
+  const factory EngineError.unsupported({required String feature}) = EngineError_Unsupported;
+  const factory EngineError.invalidInput({required String reason}) = EngineError_InvalidInput;
   const factory EngineError.unreadableMedia() = EngineError_UnreadableMedia;
-  const factory EngineError.tooLong({required int maxSeconds}) =
-      EngineError_TooLong;
+  const factory EngineError.tooLong({required int maxSeconds}) = EngineError_TooLong;
 }
 
 /// What a file holds.
@@ -380,23 +241,14 @@ class ImageData {
   final int height;
   final Uint8List rgba;
 
-  const ImageData({
-    required this.width,
-    required this.height,
-    required this.rgba,
-  });
+  const ImageData({required this.width, required this.height, required this.rgba});
 
   @override
   int get hashCode => width.hashCode ^ height.hashCode ^ rgba.hashCode;
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ImageData &&
-          runtimeType == other.runtimeType &&
-          width == other.width &&
-          height == other.height &&
-          rgba == other.rgba;
+      identical(this, other) || other is ImageData && runtimeType == other.runtimeType && width == other.width && height == other.height && rgba == other.rgba;
 }
 
 /// Lock and hint, read without opening; a "Tiempo" lock adds its puzzle.
@@ -412,12 +264,7 @@ class InspectResult {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is InspectResult &&
-          runtimeType == other.runtimeType &&
-          lock == other.lock &&
-          hint == other.hint &&
-          time == other.time;
+      identical(this, other) || other is InspectResult && runtimeType == other.runtimeType && lock == other.lock && hint == other.hint && time == other.time;
 }
 
 /// A QR code: side length and row-major modules (1 = dark).
@@ -432,11 +279,7 @@ class QrMatrix {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is QrMatrix &&
-          runtimeType == other.runtimeType &&
-          size == other.size &&
-          modules == other.modules;
+      identical(this, other) || other is QrMatrix && runtimeType == other.runtimeType && size == other.size && modules == other.modules;
 }
 
 /// Result of a reveal, with the data that drives the reveal animation.
@@ -460,14 +303,7 @@ class RevealResult {
   });
 
   @override
-  int get hashCode =>
-      message.hashCode ^
-      hint.hashCode ^
-      lock.hashCode ^
-      sender.hashCode ^
-      blocksRead.hashCode ^
-      bitsRead.hashCode ^
-      bytesCorrected.hashCode;
+  int get hashCode => message.hashCode ^ hint.hashCode ^ lock.hashCode ^ sender.hashCode ^ blocksRead.hashCode ^ bitsRead.hashCode ^ bytesCorrected.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -489,11 +325,7 @@ class RevealSender {
   final String name;
   final bool verified;
 
-  const RevealSender({
-    required this.public,
-    required this.name,
-    required this.verified,
-  });
+  const RevealSender({required this.public, required this.name, required this.verified});
 
   @override
   int get hashCode => public.hashCode ^ name.hashCode ^ verified.hashCode;
@@ -501,11 +333,7 @@ class RevealSender {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RevealSender &&
-          runtimeType == other.runtimeType &&
-          public == other.public &&
-          name == other.name &&
-          verified == other.verified;
+      other is RevealSender && runtimeType == other.runtimeType && public == other.public && name == other.name && verified == other.verified;
 }
 
 @freezed
@@ -513,14 +341,10 @@ sealed class SealLock with _$SealLock {
   const SealLock._();
 
   const factory SealLock.open() = SealLock_Open;
-  const factory SealLock.password({
-    required String password,
-    required String hint,
-  }) = SealLock_Password;
+  const factory SealLock.password({required String password, required String hint}) = SealLock_Password;
 
   /// "Solo para": the connection's X25519 public key.
-  const factory SealLock.recipient({required Uint8List public}) =
-      SealLock_Recipient;
+  const factory SealLock.recipient({required Uint8List public}) = SealLock_Recipient;
 
   /// "Tiempo": opening takes this many sequential squarings
   /// (see [`time_lock_squarings`]).
@@ -539,11 +363,7 @@ class SealSender {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is SealSender &&
-          runtimeType == other.runtimeType &&
-          secret == other.secret &&
-          name == other.name;
+      identical(this, other) || other is SealSender && runtimeType == other.runtimeType && secret == other.secret && name == other.name;
 }
 
 /// A way people send photos.
@@ -564,11 +384,7 @@ class TimePuzzle {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is TimePuzzle &&
-          runtimeType == other.runtimeType &&
-          modulus == other.modulus &&
-          squarings == other.squarings;
+      identical(this, other) || other is TimePuzzle && runtimeType == other.runtimeType && modulus == other.modulus && squarings == other.squarings;
 }
 
 /// What the opener brings: the answer ("Clave"), this phone's identity
@@ -580,8 +396,7 @@ class UnlockWith {
 
   const UnlockWith({this.password, this.identity, this.time});
 
-  static Future<UnlockWith> default_() =>
-      RustLib.instance.api.crateApiEngineUnlockWithDefault();
+  static Future<UnlockWith> default_() => RustLib.instance.api.crateApiEngineUnlockWithDefault();
 
   @override
   int get hashCode => password.hashCode ^ identity.hashCode ^ time.hashCode;
@@ -589,11 +404,7 @@ class UnlockWith {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is UnlockWith &&
-          runtimeType == other.runtimeType &&
-          password == other.password &&
-          identity == other.identity &&
-          time == other.time;
+      other is UnlockWith && runtimeType == other.runtimeType && password == other.password && identity == other.identity && time == other.time;
 }
 
 /// A picked video, described for the hide screen. Size is the sealed one.
@@ -605,23 +416,10 @@ class VideoClip {
   final bool hasAudio;
   final ImageData poster;
 
-  const VideoClip({
-    required this.width,
-    required this.height,
-    required this.frames,
-    required this.durationMs,
-    required this.hasAudio,
-    required this.poster,
-  });
+  const VideoClip({required this.width, required this.height, required this.frames, required this.durationMs, required this.hasAudio, required this.poster});
 
   @override
-  int get hashCode =>
-      width.hashCode ^
-      height.hashCode ^
-      frames.hashCode ^
-      durationMs.hashCode ^
-      hasAudio.hashCode ^
-      poster.hashCode;
+  int get hashCode => width.hashCode ^ height.hashCode ^ frames.hashCode ^ durationMs.hashCode ^ hasAudio.hashCode ^ poster.hashCode;
 
   @override
   bool operator ==(Object other) =>
