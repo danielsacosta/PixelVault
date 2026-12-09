@@ -40,7 +40,7 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 - `PV_FAST_MOTION=true` acelera el movimiento 8× y apaga los bucles ambientales.
 - `PV_FAST_TIME=true` hace que cada minuto de Tiempo sea un segundo de trabajo: el rompecabezas es el real, solo más corto.
 - Dependencias del sistema: `xvfb clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev (`libsecret` lo pide `flutter_secure_storage` en Linux)`.
-- En CI (GitHub Actions, con KVM) se suma el emulador Android (⏳).
+- Lo propio del móvil (permisos, recepción nativa, selectores) se prueba a mano en un dispositivo.
 
 ### E2E amigable desde el diseño
 1. **Keys estables:** todo elemento interactivo tiene una key en `PvKeys` desde que se crea. Nunca se busca por texto para actuar; el texto solo se usa para afirmar.
@@ -65,7 +65,8 @@ Los contenedores en la nube no tienen `/dev/kvm`, así que no corre un emulador 
 - Nombres que dicen qué hacen; comentarios que dicen **por qué**.
 - Sin código muerto ni TODO sin hito en [08-roadmap](08-roadmap.md).
 
-## CI
-`.github/workflows/ci.yml` corre en cada push y PR: Rust (fmt, clippy, test, cobertura) → Dart (format, analyze, test, cobertura) → E2E `full` en Xvfb, y en paralelo un `flutter build apk --debug` (job `android`) que compila Kotlin, el manifiesto y el motor Rust para Android.
+## Sin CI remoto
+No hay GitHub Actions ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verifica en local antes del commit, según el tamaño del cambio (skill `implement-skill`).
 
-Compilar el APK en local: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, más `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`. Luego `cd app && flutter build apk --debug`.
+## <a id="apk"></a>APK
+Compilar el APK en local: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, más `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`. Luego `cd app && flutter build apk --release` (firmado con la clave de debug mientras no haya una de release). Si falla por `integration_test` en `GeneratedPluginRegistrant.java`, borra ese archivo y compila de nuevo: Flutter lo regenera sin las dependencias de desarrollo.

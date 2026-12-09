@@ -8,9 +8,9 @@ Las sesiones de desarrollo corren en contenedores sin `/dev/kvm`, así que un em
 ## Decisión
 - Los E2E (`integration_test`) corren sobre el target **Linux desktop** dentro de **Xvfb**, con el motor Rust real, ventana tamaño teléfono y `PV_FAST_MOTION`.
 - Los tests usan keys estables, robots y esperas por condición. Al fallar, imprimen una línea con lo visible.
-- El emulador Android se añade en CI, donde hay KVM.
+- Lo propio del móvil se prueba a mano en un dispositivo ([ADR 0007](0007-sin-ci-remoto.md): no hay CI).
 
 ## Consecuencias
 - ➕ E2E reproducibles en cualquier contenedor Linux en ~1 min con build caliente.
 - ➕ Mismo Dart y mismo Rust que en móvil.
-- ➖ No cubre detalles de plataforma móvil (permisos, share intents): esos van al emulador en CI.
+- ➖ No cubre detalles de plataforma móvil (permisos, share intents): esos se prueban a mano en un dispositivo.

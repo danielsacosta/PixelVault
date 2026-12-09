@@ -56,7 +56,7 @@ Si dudas, toma el tamaño siguiente. Es mejor partir un L o XL en pasos M que se
 | **S** | `tool/check.sh <mitad>` | `tool/e2e.sh smoke` si toca UI |
 | **M** | `tool/check.sh` | `tool/e2e.sh full "<test afectado>"`; si el flujo es nuevo, agrega un paso al robot |
 | **L** | `tool/check.sh` | Test E2E nuevo para la funcionalidad (robot + test de 5–10 líneas) + `tool/e2e.sh full` |
-| **XL** | `tool/check.sh` | `tool/e2e.sh full` + revisar todo `integration_test/` + CI en verde |
+| **XL** | `tool/check.sh` | `tool/e2e.sh full` + revisar todo `integration_test/` + `flutter build apk` en local |
 
 Los E2E corren en este entorno sin emulador: Linux desktop + Xvfb + motor Rust real (`spec/07-testing.md#e2e`). El primer build tarda unos 40 s; los siguientes son más rápidos.
 

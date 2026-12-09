@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E2E on a virtual display: Linux desktop build + Xvfb + the real Rust engine.
-# Works in headless containers (no KVM needed). Android emulator runs live in CI.
+# Works in headless containers (no KVM needed). Mobile-only behaviour is tested by hand on a device.
 #   tool/e2e.sh smoke          launch + navigation          (~1 min with a warm build)
 #   tool/e2e.sh full           every flow                   (default)
 #   tool/e2e.sh full "name"    only tests whose name matches
