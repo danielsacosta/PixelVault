@@ -44,6 +44,9 @@ class AppRobot {
     // submit, and enterText would type into the previous client.
     FocusManager.instance.primaryFocus?.unfocus();
     await t.pump();
+    // On a real device the integration binding talks to the system keyboard;
+    // enterText only reaches the field through the test text input.
+    if (!t.testTextInput.isRegistered) t.testTextInput.register();
     await t.tap(find.byKey(key));
     await t.pump();
     await t.enterText(find.byKey(key), text);
