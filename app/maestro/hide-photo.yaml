@@ -12,22 +12,13 @@ name: hide-photo
     id: petal-image
 - tapOn:
     id: hide-pick
-# Android's picker. Internal storage reads the file system, so the photo is
-# there even if the gallery has not indexed it yet.
-- tapOn: More options
+# Android's picker opens on Recent; Downloads is the fallback.
 - runFlow:
     when:
-      visible: Show internal storage
+      notVisible: pv-photo.png
     commands:
-      - tapOn: Show internal storage
-- runFlow:
-    when:
-      visible: Hide internal storage
-    commands:
-      - back
-- tapOn: Show roots
-- tapOn: .*SDK.*|Internal storage
-- tapOn: Download
+      - tapOn: Show roots
+      - tapOn: Downloads
 - extendedWaitUntil:
     visible: pv-photo.png
     timeout: 20000
