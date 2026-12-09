@@ -36,6 +36,7 @@ Escala: **28 · 24 · 20 · 17 · 15 · 14** (`display`, `title`, `heading`, `bo
 - **Esquinas en escalón** de 4 px (`PixelClipper`, `PixelBox`). Nada de radios curvos.
 - **Íconos** en retícula 8×8, sin curvas ni contornos (`PixelIcons`).
 - **Logo:** prisma 5×5 en escalera; la diagonal de luz es el mensaje que se separa de la imagen.
+  - **Ícono de Android:** el mismo prisma (blanco `ink` + escalones `accent`) sobre `bg`, ícono adaptativo vectorial (API 26+) y PNG por densidad. Se genera con `tool/gen_launcher_icon.py`; `test/core/launcher_icon_test.dart` verifica la geometría.
 
 ## Widgets atómicos (`core/design/widgets/`)
 | Widget | Para qué |
