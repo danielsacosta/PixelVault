@@ -27,6 +27,13 @@ import 'support/audio.dart';
 import 'support/photo.dart';
 
 const _tier = String.fromEnvironment('PV_E2E', defaultValue: 'full');
+
+/// Only tests whose name contains this (`flutter drive` has no --plain-name).
+const _only = String.fromEnvironment('PV_E2E_ONLY');
+
+/// A test of the `full` tier, or of both tiers with [smoke].
+void e2e(String name, WidgetTesterCallback body, {bool smoke = false}) =>
+    testWidgets(name, body, skip: (!smoke && _tier == 'smoke') || (_only.isNotEmpty && !name.contains(_only)));
 const _engine = RustEngine();
 
 void main() {
@@ -62,22 +69,22 @@ void main() {
     return r;
   }
 
-  testWidgets('smoke: onboarding → home → vault', (t) async {
+  e2e('smoke: onboarding → home → vault', smoke: true, (t) async {
     final r = await launch(t, onboardingDone: false);
     await r.tap(PvKeys.onboardingSkip);
     await r.tap(PvKeys.homeVault);
     await r.waitFor(PvKeys.vaultEmpty);
   });
 
-  testWidgets('hide in a real photo + reveal, open lock', (t) async {
+  e2e('hide in a real photo + reveal, open lock', (t) async {
     final r = await launch(t, media: MemoryMediaPort(picks: [photo]));
     await r.hideImage('hola desde rust');
     await r.openNewest();
     await r.revealAll();
     r.seesText('hola desde rust');
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('hide + reveal with password, wrong key first', (t) async {
+  e2e('hide + reveal with password, wrong key first', (t) async {
     final r = await launch(t, media: MemoryMediaPort(picks: [photo]));
     await r.hideImage('clave secreta', password: 'michi', hint: 'mi gato');
     await r.openNewest();
@@ -88,9 +95,9 @@ void main() {
     await r.unlock('michi');
     await r.revealAll();
     r.seesText('clave secreta');
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('measured survival, then the shared PNG opens on the other side', (t) async {
+  e2e('measured survival, then the shared PNG opens on the other side', (t) async {
     final sender = MemoryMediaPort(picks: [photo]);
     final r = await launch(t, media: sender);
     await r.hideImage('nos vemos el sábado', password: 'parche', hint: 'el grupo');
@@ -112,9 +119,9 @@ void main() {
     await r2.unlock('parche');
     await r2.revealAll();
     r2.seesText('nos vemos el sábado');
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('the encrypted vault survives a restart', (t) async {
+  e2e('the encrypted vault survives a restart', (t) async {
     final r = await launch(t, media: MemoryMediaPort(picks: [photo]));
     await r.hideImage('sigue aquí');
     await r.tap(PvKeys.sealedHome);
@@ -124,16 +131,16 @@ void main() {
     await again.tap(PvKeys.vaultItem(0));
     await again.revealAll();
     again.seesText('sigue aquí');
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('Revelar: a photo without secret is turned away', (t) async {
+  e2e('Revelar: a photo without secret is turned away', (t) async {
     final r = await launch(t, media: MemoryMediaPort(picks: [photo]));
     await r.tap(PvKeys.homeReveal);
     await r.waitFor(PvKeys.inboxError);
     r.seesText('Este archivo no guarda ningún secreto.');
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('Conectar: name, QR, scan a friend, a foreign code is refused', (t) async {
+  e2e('Conectar: name, QR, scan a friend, a foreign code is refused', (t) async {
     final scanner = MemoryCodeScanner();
     final r = await launch(t, scanner: scanner);
     await r.tap(PvKeys.homeConnect);
@@ -147,9 +154,9 @@ void main() {
     await r.scan(scanner, _engine.connectionCode(bea, 'Bea'));
     r.seesText('Listo: ya puedes mandarle secretos a Bea. Que escanee tu código también.');
     await r.waitFor(PvKeys.connectItem(0));
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('Solo para: only Bea opens it, sees it is from Ana, and accepts her', (t) async {
+  e2e('Solo para: only Bea opens it, sees it is from Ana, and accepts her', (t) async {
     // Bea's phone exists first: her identity lives in her keystore.
     final beaRoot = await Directory.systemTemp.createTemp('pv_e2e_bea_');
     final beaKeys = MemoryKeyStore();
@@ -196,9 +203,9 @@ void main() {
     await r3.tap(PvKeys.homeConnect);
     await r3.waitFor(PvKeys.connectItem(0));
     r3.seesText('Ana', times: 1);
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('audio: hide in a real WAV with a key, then it opens on another phone', (t) async {
+  e2e('audio: hide in a real WAV with a key, then it opens on another phone', (t) async {
     final sender = MemoryMediaPort(picks: [song()]);
     final r = await launch(t, media: sender);
     await r.hide(MediaFormat.audio, 'suena igual', password: 'nota', hint: 'la clave');
@@ -219,9 +226,9 @@ void main() {
     await r2.unlock('nota');
     await r2.revealAll();
     r2.seesText('suena igual');
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('video: hide in a real MP4 (H.264 with B-frames, rotated), then reveal it', (t) async {
+  e2e('video: hide in a real MP4 (H.264 with B-frames, rotated), then reveal it', (t) async {
     final video = File('../engine/crates/pv_video/tests/fixtures/high_bframes_rotated.mp4').readAsBytesSync();
     final sender = MemoryMediaPort(picks: [video]);
     final r = await launch(t, media: sender);
@@ -232,9 +239,9 @@ void main() {
     await r.openNewest();
     await r.revealAll();
     r.seesText('se ve igual');
-  }, skip: _tier == 'smoke');
+  });
 
-  testWidgets('Tiempo: sealed for a minute, opens after the work (fast: a second)', (t) async {
+  e2e('Tiempo: sealed for a minute, opens after the work (fast: a second)', (t) async {
     final r = await launch(t, media: MemoryMediaPort(picks: [photo]));
     await r.hide(MediaFormat.image, 'valió la espera', time: 0);
     await r.openNewest();
@@ -242,5 +249,5 @@ void main() {
     await r.waitGone(PvKeys.revealTime, timeout: const Duration(seconds: 60));
     await r.revealAll();
     r.seesText('valió la espera');
-  }, skip: _tier == 'smoke');
+  });
 }
