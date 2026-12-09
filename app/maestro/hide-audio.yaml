@@ -22,9 +22,6 @@ name: hide-audio
       notVisible: pv-audio.*
     commands:
       - tapOn:
-          id: .*toolbar.*
-          optional: true
-      - tapOn:
           text: Show roots
           optional: true
       - tapOn:

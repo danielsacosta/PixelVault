@@ -135,6 +135,7 @@ PY
   done
   # A 5-minute voice-like WAV and a 2-minute H.264 video: both longer than
   # the old limits (3 min and 1 min), well inside the 10-minute one.
+  command -v ffmpeg >/dev/null || timeout 300 sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
   if command -v ffmpeg >/dev/null; then
     # Voice-like: a gliding pitch with harmonics, a syllable rhythm and a little noise.
     local voice="(sin(2*PI*(140+30*sin(2*PI*0.7*t))*t)+sin(4*PI*(140+30*sin(2*PI*0.7*t))*t)/2+sin(6*PI*(140+30*sin(2*PI*0.7*t))*t)/3+sin(10*PI*(140+30*sin(2*PI*0.7*t))*t)/5+sin(16*PI*(140+30*sin(2*PI*0.7*t))*t)/8)*0.15*(0.5+0.5*sin(2*PI*3.1*t)^2)+0.02*(random(0)*2-1)"
@@ -146,12 +147,12 @@ PY
       timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/$item" >/dev/null 2>&1
     done
   else
-    line "media: no ffmpeg on the runner, hide-audio and hide-video have no clips"
+    line "media: ffmpeg could not be installed, hide-audio and hide-video have no clips"
   fi
   sleep 3
 }
 
-media_line() { line "media: $(timeout 30 adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -oE '_display_name=[^,]+' | cut -d= -f2 | tr '\n' ' ')"; }
+media_line() { line "media: $(timeout 30 adb shell content query --uri content://media/external/file --projection _display_name 2>/dev/null | grep -oE '_display_name=[^,]+' | cut -d= -f2 | tr '\n' ' ')"; }
 
 run_request() { # run_request <id> <words...>
   local id="$1"; shift
