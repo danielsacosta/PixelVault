@@ -6,6 +6,7 @@
 Writes into .github/assets/:
   logo.svg     the brand prism (same geometry as PrismPainter and the launcher icon)
   banner.png   prism + PIXELVAULT wordmark in Pixelify Sans, on the app background
+  social.png   the same at 1280x640, for GitHub's social preview (Settings)
 And app/maestro/readme/photo.png: the pixel-art photo the screenshot flow hides
 a message in (made here, so it carries no third-party rights).
 """
@@ -57,8 +58,7 @@ def hex_rgb(h):
     return tuple(int(h[i : i + 2], 16) for i in (1, 3, 5))
 
 
-def banner():
-    w, h = 1280, 400
+def banner(w=1280, h=400):
     img = Image.new("RGB", (w, h), BG)
     d = ImageDraw.Draw(img)
     # The app's background grid, faint.
@@ -71,7 +71,7 @@ def banner():
     for _ in range(70):
         x = rnd.randrange(0, w // 24) * 24
         y = rnd.randrange(0, h // 24) * 24
-        if 150 < x < 1150 and 90 < y < 310:
+        if 150 < x < 1150 and h / 2 - 110 < y < h / 2 + 110:
             continue
         d.rectangle([x + 8, y + 8, x + 15, y + 15], fill=rnd.choice([ACCENT_DIM, ACCENT_DIM, ACCENT, SURFACE2]))
     u = 36
@@ -84,9 +84,9 @@ def banner():
     text, spacing = "PIXELVAULT", 10
     x = tx
     for ch in text:
-        d.text((x, 118), ch, font=title, fill=INK)
+        d.text((x, h / 2 - 82), ch, font=title, fill=INK)
         x += d.textlength(ch, font=title) + spacing
-    d.text((tx + 4, 254), "Esconde lo que importa dentro de lo cotidiano.", font=sub, fill=MUTED)
+    d.text((tx + 4, h / 2 + 54), "Esconde lo que importa dentro de lo cotidiano.", font=sub, fill=MUTED)
     return img
 
 
@@ -148,6 +148,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "logo.svg").write_text(logo_svg())
     banner().save(OUT / "banner.png", optimize=True)
+    banner(h=640).save(OUT / "social.png", optimize=True)
     dest = ROOT / "app/maestro/readme"
     dest.mkdir(parents=True, exist_ok=True)
     photo().save(dest / "photo.png", optimize=True)
