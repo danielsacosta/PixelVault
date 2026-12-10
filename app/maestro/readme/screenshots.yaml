@@ -77,12 +77,16 @@ name: readme-screenshots
 - tapOn:
     id: sealed-vault
 - extendedWaitUntil:
-    visible:
-      id: vault-item-0
+    visible: Tuyo.*
     timeout: 20000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 1500
+    optional: true
 - takeScreenshot: readme-06-vault
 - tapOn:
-    id: vault-item-0
+    text: Tuyo.*
+    index: 0
 - extendedWaitUntil:
     visible:
       id: reveal-hold
