@@ -105,8 +105,7 @@ name: readme-screenshots
 # Letting go pauses the reveal: hold again until the message is there.
 - runFlow:
     when:
-      notVisible:
-        id: reveal-message
+      notVisible: Mensaje completo
     commands:
       - swipe:
           from:
@@ -114,8 +113,7 @@ name: readme-screenshots
           direction: LEFT
           duration: 18000
 - extendedWaitUntil:
-    visible:
-      id: reveal-message
+    visible: Mensaje completo
     timeout: 60000
 - extendedWaitUntil:
     visible: "__pause__"
