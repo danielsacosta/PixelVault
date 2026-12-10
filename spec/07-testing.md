@@ -78,6 +78,8 @@ Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verific
 
 `android-device.yml` ([ADR 0008](adr/0008-dispositivo-android-en-actions.md)) es un emulador Android 16 (API 36) con KVM en un runner de Actions. Se maneja desde la sesión con `tool/device.sh` y prueba el commit ya empujado.
 
+`android-apk.yml` también se lanza solo a pedido: compila el APK release para arm64, arm y x64 (firmado con la clave de depuración) y lo deja en la rama `apk`, de donde la sesión lo baja con git.
+
 | Comando | Qué hace |
 |---|---|
 | `tool/device.sh run "<palabras>"` | Lanza un runner, corre lo pedido y lo apaga (6–10 min) |

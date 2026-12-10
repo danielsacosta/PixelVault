@@ -1,0 +1,63 @@
+# Release APK on demand: not CI. Builds every ABI a phone may have and leaves
+# the file on the apk branch, so a session can fetch it with plain git.
+name: android-apk
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to build
+        default: main
+permissions:
+  contents: write
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          cache: true
+      - name: Restore build caches (Rust engine, Gradle)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cargo/registry
+          key: apk-${{ hashFiles('engine/Cargo.lock', 'app/pubspec.lock') }}
+          restore-keys: |
+            apk-
+            device-
+      - name: NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null
+          cd app && flutter pub get > /dev/null
+      - name: Build
+        run: bash tool/apk.sh release
+      - name: Publish to the apk branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          mkdir -p /tmp/apk && cp app/build/app/outputs/flutter-apk/app-release.apk "/tmp/apk/PixelVault-$sha.apk"
+          cd /tmp/apk
+          printf 'sha: %s\nactions: %s\n' "$sha" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > build.txt
+          git init -q && git checkout -q -b apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "apk $sha"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" apk
