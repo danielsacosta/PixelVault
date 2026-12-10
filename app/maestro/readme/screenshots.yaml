@@ -101,7 +101,18 @@ name: readme-screenshots
     from:
       id: reveal-hold
     direction: LEFT
-    duration: 9000
+    duration: 18000
+# Letting go pauses the reveal: hold again until the message is there.
+- runFlow:
+    when:
+      notVisible:
+        id: reveal-message
+    commands:
+      - swipe:
+          from:
+            id: reveal-hold
+          direction: LEFT
+          duration: 18000
 - extendedWaitUntil:
     visible:
       id: reveal-message
