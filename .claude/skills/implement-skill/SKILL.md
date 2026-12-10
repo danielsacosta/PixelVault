@@ -52,6 +52,10 @@ Si dudas, toma el tamaño siguiente. Es mejor partir un L o XL en pasos M que se
 
 Dos capas y nada más:
 - **Código → siempre en local** (la sesión): tests unitarios y de widget, cobertura, formato y lint con `tool/check.sh`. Nunca se corren en Actions ni se crean workflows para eso. **El hook `pre-push` (`.githooks/pre-push`) lo corre solo en cada `git push`**: si algo falla, el push se rechaza; corrige lo que dice y vuelve a hacer push. Nunca uses `--no-verify`. Mientras iteras, corre `tool/check.sh <mitad>` para no esperar al push.
+- **Las pruebas no se debilitan.** Si una prueba falla, se arregla el código, no la prueba. Dos defensas lo hacen cumplir:
+  - El hook de Claude (`.claude/hooks/protect_tests.py`) pide aprobación a la persona antes de editar una prueba existente, un módulo `#[cfg(test)]`, un flujo Maestro o un archivo que corre las pruebas (`check.sh`, `coverage.sh`, los hooks, la configuración de lint). Crear pruebas nuevas es libre y los comandos de Bash nunca piden aprobación.
+  - El guardia del pre-push (`tool/guard.sh`) mira el resultado final, sin importar cómo se hizo el cambio, y rechaza el push solo si las pruebas se debilitan: menos pruebas o asserts, más `skip`/`#[ignore]`/supresiones, un archivo de prueba borrado, una meta de cobertura más baja, un paso menos en `check.sh`, un pre-push que ya no corre el guardia o un cambio al guardia mismo. Agregar o mejorar verificaciones pasa solo: los push siguen siendo automáticos. Juzga el guardia que ya estaba subido, no el del commit.
+  - Solo si la persona lo aprobó en la conversación (la prueba estaba mal), el commit lleva `Pruebas-aprobadas: <motivo>`. Nunca lo agregues por tu cuenta.
 - **La app → siempre en Actions**: emular, instalar el APK y probar las funcionalidades de punta a punta (Maestro y E2E) solo con `tool/device.sh` (§7b). En la sesión no hay E2E ni emulador.
 
 | Tamaño | Código (`tool/check.sh`) | Funcionalidad en Android (`tool/device.sh`, §7b) |
@@ -109,7 +113,7 @@ Palabras: `smoke` · `maestro` (todos los flujos) · `maestro:<flujo>` · `e2e[:
 - **XL:** todo lo anterior + un ADR.
 
 ## 9 · Definición de hecho
-- [ ] Push a `main` aceptado por el hook `pre-push` (`tool/check.sh` completo ✓)
+- [ ] Push a `main` aceptado por el hook `pre-push` (guardia de pruebas ✓ y `tool/check.sh` completo ✓)
 - [ ] Android real según el tamaño ✓ (y la sesión cerrada)
 - [ ] El comportamiento nuevo tiene un test que fallaría sin el cambio
 - [ ] Keys en `PvKeys` para cada elemento interactivo nuevo

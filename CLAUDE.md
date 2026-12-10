@@ -24,7 +24,7 @@ App móvil que esconde mensajes cifrados dentro de imágenes, audios y videos. S
 ## Comandos (salida corta; úsalos en vez de las herramientas directas)
 ```bash
 export PATH=/opt/flutter/bin:$HOME/.cargo/bin:$PATH
-tool/check.sh [rust|dart]       # formato + lint + tests + metas de cobertura (el pre-push lo corre completo)
+tool/check.sh [rust|dart|tool]  # formato + lint + tests + metas de cobertura (el pre-push lo corre completo, tras tool/guard.sh)
 tool/device.sh run|start|send|stop # funcionalidades: Android 16 en Actions, Maestro + E2E (skill §7b)
 tool/release.sh [get]           # APK para el teléfono: Release `apk` de GitHub, baja a .logs/apk/
 ```
@@ -33,6 +33,7 @@ El hook `pre-push` (`.githooks/`) rechaza el push si `tool/check.sh` falla: corr
 
 ## Reglas innegociables
 - La lógica de negocio, el cifrado y el procesamiento de señal van solo en Rust. Dart solo ve `EngineGateway`.
+- Si una prueba falla se arregla el código, nunca la prueba. Editar una prueba existente pide aprobación (hook) y el pre-push rechaza solo pruebas debilitadas (`tool/guard.sh`; el resto sube automático); `Pruebas-aprobadas: <motivo>` solo con aprobación explícita de la persona.
 - Todo código lleva tests. Una funcionalidad está hecha solo cuando se verificó funcionando en Android (`tool/device.sh`, según su tamaño). No hay E2E ni emulador en la sesión.
 - Todo widget interactivo tiene una key en `PvKeys`. El movimiento pasa por `PvMotion`. Los valores visuales salen de `PvColors`, `PvType` y `PvSpace`.
 - Textos de la UI en español, en segunda persona y cortos. Nada por debajo de 14 px.

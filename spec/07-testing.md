@@ -25,6 +25,9 @@ No hay E2E ni emulador en la sesión: todo lo que prueba una funcionalidad de pu
 - Se activa por clon con `git config core.hooksPath .githooks`. En las sesiones de Claude lo hace solo el `SessionStart` de `.claude/settings.json`.
 - Prueba exactamente lo que se sube: exige que lo empujado sea `HEAD` y que no haya cambios sin commit.
 - Corre en cualquier rama; el trabajo se hace siempre en `main`.
+- Antes de `tool/check.sh` corre `tool/guard.sh`, que siempre se ejecuta, aunque el commit ya haya pasado. Compara lo que se sube con lo que ya estaba en el remoto y rechaza el push si bajó el número de pruebas o asserts en los archivos de prueba tocados, si subieron los `skip`, `#[ignore]` o las supresiones de lint y cobertura, si se borró una prueba o si se debilitó lo que corre las pruebas: un paso menos en `check.sh`, una meta de `coverage.sh` más baja, un pre-push que ya no llama al guardia o a `check.sh`, una configuración de Claude sin el hook o sin la prohibición de sub-agentes, reglas de lint más laxas, menos casos en las pruebas del guardia o del hook, o un cambio al guardia mismo. Agregar o mejorar verificaciones pasa solo. El pre-push corre el guardia tal como está en el remoto, así que un commit no puede aflojarlo y usarlo en el mismo push. Solo pasa con el trailer `Pruebas-aprobadas: <motivo>`, que exige la aprobación explícita de la persona.
+- Las metas de cobertura son constantes en `coverage.sh`: ninguna variable de entorno las baja.
+- En la sesión, el hook `PreToolUse` `.claude/hooks/protect_tests.py` pide aprobación antes de editar pruebas existentes o esos archivos con el editor. Los comandos de Bash no piden aprobación: lo que cambien lo atrapa el guardia. `tool/check.sh tool` prueba el guardia y el hook.
 - Un commit que ya pasó no se vuelve a probar (por ejemplo, al empujarlo de nuevo).
 - Ignora las ramas de control del dispositivo (`device-*`) y el borrado de ramas.
 - `--no-verify` no se usa.

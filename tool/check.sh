@@ -3,8 +3,14 @@
 #   tool/check.sh          everything (Rust + Dart)
 #   tool/check.sh rust     only the engine
 #   tool/check.sh dart     only the app
+#   tool/check.sh tool     only the test guard and the protect hook
 source "$(dirname "$0")/_lib.sh"
 what="${1:-all}"
+
+if [[ "$what" == all || "$what" == tool ]]; then
+  step "guard test"   bash "$ROOT/tool/guard_test.sh"
+  step "protect test" bash "$ROOT/tool/protect_test.sh"
+fi
 
 if [[ "$what" == all || "$what" == rust ]]; then
   cd "$ROOT/engine"

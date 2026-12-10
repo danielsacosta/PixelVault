@@ -3,9 +3,10 @@
 #   tool/coverage.sh          Dart (reads app/coverage/lcov.info)
 #   tool/coverage.sh rust     Rust (installs cargo-llvm-cov if missing)
 source "$(dirname "$0")/_lib.sh"
-DART_MIN="${DART_MIN:-85}"   # whole app
-FILE_MIN="${FILE_MIN:-70}"   # any single file
-RUST_MIN="${RUST_MIN:-90}"   # pv_core
+# Fixed on purpose: no environment variable can lower them (tool/guard.sh).
+readonly DART_MIN=85   # whole app
+readonly FILE_MIN=70   # any single file
+readonly RUST_MIN=90   # pv_core
 
 if [[ "${1:-dart}" == rust ]]; then
   cd "$ROOT/engine"

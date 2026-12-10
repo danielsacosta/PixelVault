@@ -2,7 +2,8 @@
 # Pre-push: no code goes up without the code checks (tool/check.sh: format,
 # lint, Rust and Dart tests, coverage). If anything fails, the push is
 # refused: fix it and push again. Never skip it with --no-verify.
-# The app itself is tested afterwards on the Android device in Actions
+# Before that, tool/guard.sh refuses weaker tests (fewer asserts, new skips,
+# edits to the files that run the checks). The app itself is tested afterwards on the Android device in Actions
 # (tool/device.sh), which needs the commit already pushed.
 # Enabled per clone with: git config core.hooksPath .githooks
 set -uo pipefail
@@ -11,7 +12,8 @@ cache="$(git rev-parse --git-dir)/pv-checked"
 head=$(git rev-parse HEAD)
 
 check=0
-while read -r _ lsha rref _; do
+base=""
+while read -r _ lsha rref rsha; do
   [[ "$lsha" =~ ^0+$ ]] && continue             # deleting a branch
   [[ "$rref" == refs/heads/device-* ]] && continue # device-request: control branch, not code
   if [[ "$lsha" != "$head" ]]; then
@@ -19,8 +21,18 @@ while read -r _ lsha rref _; do
     exit 1
   fi
   check=1
+  [[ ! "$rsha" =~ ^0+$ ]] && git cat-file -e "$rsha^{commit}" 2>/dev/null && base="$rsha"
 done
 ((check)) || exit 0
+
+# The tests may not get weaker (tool/guard.sh), even if the checks pass. The
+# guard that judges is the one already pushed (base), so a commit cannot loosen
+# the guard and use it in the same push; with no guard in base, the current one.
+if [[ -n "$base" ]] && git cat-file -e "$base:tool/guard.sh" 2>/dev/null; then
+  bash <(git show "$base:tool/guard.sh") "$base" || exit 1
+else
+  "$root/tool/guard.sh" $base || exit 1
+fi
 
 if [[ -f "$cache" && "$(cat "$cache")" == "$head" ]]; then
   echo "✓ pre-push: ${head:0:7} already passed tool/check.sh"
