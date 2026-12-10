@@ -62,8 +62,12 @@ name: readme-screenshots
     visible: Sellado.
     timeout: 60000
 - extendedWaitUntil:
-    visible: Llega intacta
+    notVisible: Probando cada app.*
     timeout: 120000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 1200
+    optional: true
 - takeScreenshot: readme-05-sealed
 # The vault, then reveal what was just sealed.
 - scrollUntilVisible:

@@ -105,12 +105,21 @@ readme_shots() {
   timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/Pictures/pv-readme.png" >/dev/null 2>&1
   sleep 3
   rm -rf "$frames"; mkdir -p "$frames" "$dir" "$OUT/shots/readme" "$OUT/shots/frames"
+  # A phone-sized screen and a clean status bar (demo mode) for the pictures.
+  adb shell wm size 1080x2280; adb shell wm density 440
+  adb shell settings put global sysui_demo_allowed 1
+  local demo="adb shell am broadcast -a com.android.systemui.demo -e command"
+  $demo enter >/dev/null; $demo clock -e hhmm 0941 >/dev/null
+  $demo battery -e level 100 -e plugged false >/dev/null
+  $demo network -e wifi show -e level 4 -e mobile show -e level 4 -e datatype none >/dev/null
+  $demo notifications -e visible false >/dev/null
   touch "$frames/.rec"
   ( while [[ -f "$frames/.rec" ]]; do timeout 10 adb exec-out screencap -p >"$frames/$(printf %04d $i).png"; i=$((i + 1)); sleep 0.3; done ) &
   progress "screenshots"
   local ok=0
   (cd "$dir" && timeout 1500 maestro test "$flow" --test-output-dir "$dir") >"$OUT/logs/screenshots.log" 2>&1 || ok=1
   rm -f "$frames/.rec"; wait
+  $demo exit >/dev/null; adb shell wm size reset; adb shell wm density reset
   find "$dir" "$PWD" "$HOME" -maxdepth 5 -name 'readme-*.png' -newer "$OUT/result.md" 2>/dev/null | while read -r f; do mv "$f" "$OUT/shots/readme/"; done
   for f in "$frames"/*.png; do
     [[ -s "$f" ]] && ffmpeg -loglevel error -y -i "$f" -vf scale=540:-1 -q:v 3 "$OUT/shots/frames/$(basename "$f" .png).jpg"
