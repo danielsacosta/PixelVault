@@ -90,7 +90,7 @@ Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verific
 | `tool/device.sh start [min]` / `send "<palabras>"` / `stop` | Sesión: el dispositivo queda prendido; cada `send` recompila solo lo cambiado (1–3 min) |
 | `tool/device.sh shot <ruta>` | Baja una captura del reporte a `.logs/device/` |
 
-- **Palabras:** `smoke` (el APK pasa del splash) · `maestro` / `maestro:<flujo>` · `e2e[:tier[:nombre]]` (`integration_test` con `flutter drive --profile`; espacios del nombre como `_`).
+- **Palabras:** `smoke` (el APK pasa del splash) · `maestro` / `maestro:<flujo>` · `e2e[:tier[:nombre]]` (`integration_test` con `flutter drive --profile`; espacios del nombre como `_`). · `screenshots`: no es una prueba. Recorre la app con `app/maestro/readme/screenshots.yaml` en pantalla de teléfono (1080×2280) y con la barra de estado limpia, y deja las capturas en `shots/readme/` y los cuadros de las animaciones en `shots/frames/`. Son las del README (`.github/assets/screens/`). El logo, el banner y la foto del faro los genera `tool/gen_readme_assets.py` con los colores y la fuente de la app.
 - **Reporte** (rama `device-results`, `result.md`): una línea ✓/✗ por paso con su tiempo y, si falla, el paso de Maestro, el error, los textos visibles (`screen:`), los errores de Flutter (`log:`) y la captura. Mientras corre, `now:` dice en qué paso va. Cada paso tiene un tiempo límite.
 - **Galería:** antes de cada pedido se copia `pv-photo.png` a `Pictures/` y `Download/`.
 - **Piezas:** `tool/device.sh` (sesión) · `tool/device-runner.sh` (bucle del runner) · `tool/device-steps.sh` (pasos; se recargan en cada pedido) · `app/maestro/*.yaml` (flujos).

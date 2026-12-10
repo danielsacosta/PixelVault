@@ -32,9 +32,9 @@
 </p>
 
 <img src=".github/assets/screens/home.png" width="23%" alt="El prisma: elige foto, audio o video">
-<img src=".github/assets/screens/write.png" width="23%" alt="Escribe tu secreto">
+<img src=".github/assets/screens/seal.png" width="23%" alt="Sellando el mensaje dentro de la foto">
 <img src=".github/assets/screens/sealed.png" width="23%" alt="Sellado y qué sobrevive en cada app">
-<img src=".github/assets/screens/reveal.png" width="23%" alt="Revelar el mensaje">
+<img src=".github/assets/screens/reveal.png" width="23%" alt="El mensaje revelado">
 
 </div>
 
@@ -42,19 +42,33 @@
 
 Tres gestos, sin formularios.
 
-| | | |
-|:---:|:---:|:---:|
-| <img src=".github/assets/screens/write.png" width="240" alt="Escribir"> | <img src=".github/assets/screens/lock.png" width="240" alt="Girar el candado"> | <img src=".github/assets/screens/seal.png" width="240" alt="Mantener para sellar"> |
-| **1 · Escribe** tu secreto. La app te dice cuántas letras caben en ese archivo. | **2 · Gira el candado:** libre, con clave, solo para alguien o con tiempo. | **3 · Mantén para sellar.** El mensaje se cifra y se reparte dentro del archivo. |
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/write.png" width="240" alt="Escribir"><br><br><b>1 · Escribe</b> tu secreto. La app te dice cuántas letras caben en ese archivo.</td>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/lock.png" width="240" alt="Girar el candado"><br><br><b>2 · Gira el candado:</b> libre, con clave, solo para alguien o con tiempo.</td>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/seal.png" width="240" alt="Mantener para sellar"><br><br><b>3 · Mantén para sellar.</b> El mensaje se cifra y se reparte dentro del archivo.</td>
+  </tr>
+</table>
 
 Quien lo recibe lo abre desde **Revelar** y mantiene el dedo: ve cómo se escanea, se extrae, se repara y se descifra letra por letra. **La animación es la explicación:** cada fase es real, con los contadores del motor.
 
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/sealed.png" width="240" alt="Qué sobrevive"><br><br><b>Qué sobrevive.</b> Antes de compartir, la app mide si el mensaje resiste a WhatsApp, Telegram e Instagram.</td>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/decrypt.png" width="240" alt="Descifrando"><br><br><b>Revelar.</b> Los bits se extraen, se reparan y vuelven a ser palabras.</td>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/reveal.png" width="240" alt="Revelado"><br><br><b>Listo.</b> El archivo sigue igual y el secreto ya es tuyo.</td>
+  </tr>
+</table>
+
 ### Foto, audio y video
 
-| | | |
-|:---:|:---:|:---:|
-| <img src=".github/assets/screens/sealed.png" width="240" alt="Foto sellada"> | <img src=".github/assets/screens/audio.png" width="240" alt="Audio con su espectrograma"> | <img src=".github/assets/screens/video.png" width="240" alt="Video con su primer cuadro"> |
-| **Foto.** El mensaje vive en las frecuencias de la imagen. Antes de compartir, la app mide si sobrevive a WhatsApp, Telegram e Instagram. | **Audio** de hasta 10 minutos, con su espectrograma. Sobrevive a las notas de voz de WhatsApp y Telegram. | **Video** MP4 (H.264) de hasta 10 minutos. El mensaje viaja en los cuadros clave. |
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/seal.png" width="240" alt="Sellando una foto"><br><br><b>Foto.</b> El mensaje vive en las frecuencias de la imagen y sobrevive a la recompresión.</td>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/audio-seal.png" width="240" alt="Sellando un audio sobre su espectrograma"><br><br><b>Audio</b> de hasta 10 minutos. Se escribe en las bandas de la voz, sobre su espectrograma, y sobrevive a las notas de voz de WhatsApp y Telegram.</td>
+    <td width="33%" align="center" valign="top"><img src=".github/assets/screens/video-seal.png" width="240" alt="Sellando un video en sus cuadros clave"><br><br><b>Video</b> MP4 (H.264) de hasta 10 minutos. El mensaje viaja en los cuadros clave.</td>
+  </tr>
+</table>
 
 Cada formato tiene su propia animación de sellado y revelado, y todo lo sellado queda en tu **Bóveda**, cifrada en el celular.
 
