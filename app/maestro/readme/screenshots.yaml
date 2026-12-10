@@ -1,0 +1,187 @@
+# README screenshots (tool/device.sh run "screenshots"): walks the real app and
+# takes a picture of each screen. Not a test: it lives outside app/maestro/*.yaml
+# so "maestro" never runs it. The runner puts photo.png (pv-readme.png) in the
+# gallery, newest, and records frames in the background for the animations.
+appId: dev.pixelvault.pixelvault
+name: readme-screenshots
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-skip
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2500
+    optional: true
+- takeScreenshot: readme-01-welcome
+- tapOn:
+    id: onboarding-skip
+- tapOn:
+    id: prism
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 1800
+    optional: true
+- takeScreenshot: readme-02-home
+# Photo: write, lock, seal, what survives.
+- tapOn:
+    id: petal-image
+- tapOn:
+    id: hide-pick
+- extendedWaitUntil:
+    visible: Photo taken on.*
+    timeout: 20000
+- tapOn:
+    text: Photo taken on.*
+    index: 0
+- extendedWaitUntil:
+    visible: Te quedan.*
+    timeout: 60000
+- tapOn:
+    id: hide-message
+- inputText: Nos vemos en el faro a las 8.
+- hideKeyboard
+- takeScreenshot: readme-03-write
+- tapOn:
+    id: hide-next
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 1200
+    optional: true
+- takeScreenshot: readme-04-lock
+- tapOn:
+    id: hide-next
+- swipe:
+    from:
+      id: seal-hold
+    direction: LEFT
+    duration: 9000
+- extendedWaitUntil:
+    visible: Sellado.
+    timeout: 60000
+- extendedWaitUntil:
+    visible: Llega intacta
+    timeout: 120000
+- takeScreenshot: readme-05-sealed
+# The vault, then reveal what was just sealed.
+- scrollUntilVisible:
+    element:
+      id: sealed-vault
+    direction: DOWN
+- tapOn:
+    id: sealed-vault
+- extendedWaitUntil:
+    visible:
+      id: vault-item-0
+    timeout: 20000
+- takeScreenshot: readme-06-vault
+- tapOn:
+    id: vault-item-0
+- extendedWaitUntil:
+    visible:
+      id: reveal-hold
+    timeout: 30000
+- swipe:
+    from:
+      id: reveal-hold
+    direction: LEFT
+    duration: 9000
+- extendedWaitUntil:
+    visible:
+      id: reveal-message
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 1500
+    optional: true
+- takeScreenshot: readme-07-reveal
+# Audio: its spectrogram, then the seal.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: prism
+    timeout: 30000
+- tapOn:
+    id: prism
+- tapOn:
+    id: petal-audio
+- tapOn:
+    id: hide-pick
+- extendedWaitUntil:
+    visible: pv-audio.*
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      notVisible: pv-audio.*
+    commands:
+      - tapOn:
+          point: 8%,7%
+      - tapOn:
+          text: Downloads
+      - extendedWaitUntil:
+          visible: pv-audio.*
+          timeout: 15000
+- tapOn:
+    text: pv-audio.*
+    index: 0
+- extendedWaitUntil:
+    visible: Te quedan.*
+    timeout: 120000
+- tapOn:
+    id: hide-message
+- inputText: Te dejé la clave en la canción.
+- hideKeyboard
+- takeScreenshot: readme-08-audio
+- tapOn:
+    id: hide-next
+- tapOn:
+    id: hide-next
+- swipe:
+    from:
+      id: seal-hold
+    direction: LEFT
+    duration: 9000
+- extendedWaitUntil:
+    visible: Sellado.
+    timeout: 120000
+# Video: its first frame, then the seal.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: prism
+    timeout: 30000
+- tapOn:
+    id: prism
+- tapOn:
+    id: petal-video
+- tapOn:
+    id: hide-pick
+- extendedWaitUntil:
+    visible: Video taken on.*
+    timeout: 20000
+- tapOn:
+    text: Video taken on.*
+    index: 0
+- extendedWaitUntil:
+    visible: Te quedan.*
+    timeout: 120000
+- tapOn:
+    id: hide-message
+- inputText: Mira el segundo 42.
+- hideKeyboard
+- takeScreenshot: readme-09-video
+- tapOn:
+    id: hide-next
+- tapOn:
+    id: hide-next
+- swipe:
+    from:
+      id: seal-hold
+    direction: LEFT
+    duration: 9000
+- extendedWaitUntil:
+    visible: Sellado.
+    timeout: 420000

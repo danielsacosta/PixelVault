@@ -96,6 +96,37 @@ maestro_flow() { # maestro_flow <name>
   return 1
 }
 
+# README screenshots: runs app/maestro/readme/screenshots.yaml with the
+# README photo in the gallery and records frames in the background (for the
+# animations). Pictures land in shots/readme/, frames in shots/frames/.
+readme_shots() {
+  local dir="$OUT/maestro/readme" t=$SECONDS frames=/tmp/pv-frames flow="$PWD/app/maestro/readme/screenshots.yaml" i=0 f
+  timeout 30 adb push app/maestro/readme/photo.png /storage/emulated/0/Pictures/pv-readme.png >/dev/null
+  timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/Pictures/pv-readme.png" >/dev/null 2>&1
+  sleep 3
+  rm -rf "$frames"; mkdir -p "$frames" "$dir" "$OUT/shots/readme" "$OUT/shots/frames"
+  touch "$frames/.rec"
+  ( while [[ -f "$frames/.rec" ]]; do timeout 10 adb exec-out screencap -p >"$frames/$(printf %04d $i).png"; i=$((i + 1)); sleep 0.3; done ) &
+  progress "screenshots"
+  local ok=0
+  (cd "$dir" && timeout 1500 maestro test "$flow" --test-output-dir "$dir") >"$OUT/logs/screenshots.log" 2>&1 || ok=1
+  rm -f "$frames/.rec"; wait
+  find "$dir" "$PWD" "$HOME" -maxdepth 5 -name 'readme-*.png' -newer "$OUT/result.md" 2>/dev/null | while read -r f; do mv "$f" "$OUT/shots/readme/"; done
+  for f in "$frames"/*.png; do
+    [[ -s "$f" ]] && ffmpeg -loglevel error -y -i "$f" -vf scale=540:-1 -q:v 3 "$OUT/shots/frames/$(basename "$f" .png).jpg"
+  done
+  local n; n=$(ls "$OUT/shots/readme" | wc -l)
+  if ((ok == 0)); then
+    line "✓ screenshots: $n pictures, $(ls "$OUT/shots/frames" | wc -l) frames ($((SECONDS - t))s)"
+  else
+    line "✗ screenshots ($((SECONDS - t))s, $n pictures) · logs/screenshots.log"
+    maestro_failure "$dir" >>"$OUT/result.md"
+    line "  screen: $(screen_texts)"
+    shot "screenshots"
+  fi
+  return $ok
+}
+
 maestro_all() {
   local ok=0 f
   for f in app/maestro/*.yaml; do maestro_flow "$(basename "$f" .yaml)" || ok=1; done
@@ -182,6 +213,7 @@ EOF
         smoke) smoke || fail=1 ;;
         maestro) maestro_all || fail=1 ;;
         maestro:*) maestro_flow "${word#maestro:}" || fail=1 ;;
+        screenshots) readme_shots || fail=1 ;;
         e2e | e2e:*) IFS=: read -r _ tier only <<<"$word"; e2e "${tier:-smoke}" "${only//_/ }" || fail=1 ;;
         stop) ;;
         *) line "✗ unknown request word: $word"; fail=1 ;;

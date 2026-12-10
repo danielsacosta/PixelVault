@@ -7,7 +7,7 @@
 #   tool/device.sh stop               ends the session
 #   tool/device.sh result             prints the last report again
 #   tool/device.sh shot <path>        downloads a screenshot from the report to .logs/device/
-# Words: smoke · maestro · maestro:<flow> · e2e[:tier[:name_with_underscores]]
+# Words: smoke · maestro · maestro:<flow> · e2e[:tier[:name_with_underscores]] · screenshots (README)
 source "$(dirname "$0")/_lib.sh"
 cd "$ROOT"
 REPO=$(git remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')
