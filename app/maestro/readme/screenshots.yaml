@@ -15,6 +15,12 @@ name: readme-screenshots
     visible: "__pause__"
     timeout: 2500
     optional: true
+- tapOn:
+    id: onboarding-next
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2500
+    optional: true
 - takeScreenshot: readme-01-welcome
 - tapOn:
     id: onboarding-skip

@@ -101,7 +101,9 @@ maestro_flow() { # maestro_flow <name>
 # animations). Pictures land in shots/readme/, frames in shots/frames/.
 readme_shots() {
   local dir="$OUT/maestro/readme" t=$SECONDS frames=/tmp/pv-frames flow="$PWD/app/maestro/readme/screenshots.yaml" i=0 f
-  timeout 30 adb push app/maestro/readme/photo.png /storage/emulated/0/Pictures/pv-readme.png >/dev/null
+  # A fresh copy: adb push keeps the file's date, and the picker lists the newest first.
+  cp app/maestro/readme/photo.png /tmp/pv-readme.png && touch /tmp/pv-readme.png
+  timeout 30 adb push /tmp/pv-readme.png /storage/emulated/0/Pictures/pv-readme.png >/dev/null
   timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///storage/emulated/0/Pictures/pv-readme.png" >/dev/null 2>&1
   sleep 3
   rm -rf "$frames"; mkdir -p "$frames" "$dir" "$OUT/shots/readme" "$OUT/shots/frames"
