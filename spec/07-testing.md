@@ -24,7 +24,8 @@ No hay E2E ni emulador en la sesión: todo lo que prueba una funcionalidad de pu
 `.githooks/pre-push` corre `tool/check.sh` completo antes de cada `git push` y rechaza el push si algo falla. Así nada llega a la rama (ni al dispositivo de Actions) sin pasar las pruebas de código.
 - Se activa por clon con `git config core.hooksPath .githooks`. En las sesiones de Claude lo hace solo el `SessionStart` de `.claude/settings.json`.
 - Prueba exactamente lo que se sube: exige que lo empujado sea `HEAD` y que no haya cambios sin commit.
-- Un commit que ya pasó no se vuelve a probar (por ejemplo, al subirlo a la rama y luego a `main`).
+- Corre en cualquier rama; el trabajo se hace siempre en `main`.
+- Un commit que ya pasó no se vuelve a probar (por ejemplo, al empujarlo de nuevo).
 - Ignora las ramas de control del dispositivo (`device-*`) y el borrado de ramas.
 - `--no-verify` no se usa.
 
@@ -78,7 +79,7 @@ Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verific
 
 `android-device.yml` ([ADR 0008](adr/0008-dispositivo-android-en-actions.md)) es un emulador Android 16 (API 36) con KVM en un runner de Actions. Se maneja desde la sesión con `tool/device.sh` y prueba el commit ya empujado.
 
-`android-apk.yml` también se lanza solo a pedido: compila el APK release para arm64, arm y x64 (firmado con la clave de depuración) y lo deja en la rama `apk`, de donde la sesión lo baja con git.
+`android-apk.yml` también se lanza solo a pedido, con `tool/release.sh`: compila el APK release para arm64, arm y x64 (firmado con la clave de depuración) y lo publica en el Release `apk` de GitHub. Hay un solo Release: cada build lo reemplaza. `tool/release.sh get` baja el actual a `.logs/apk/`. Los APK nunca se guardan en ramas.
 
 | Comando | Qué hace |
 |---|---|

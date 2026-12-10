@@ -1,5 +1,6 @@
-# Release APK on demand: not CI. Builds every ABI a phone may have and leaves
-# the file on the apk branch, so a session can fetch it with plain git.
+# Release APK on demand: not CI. Builds every ABI a phone may have and
+# publishes it as the single "apk" GitHub Release, which each build replaces.
+# From the session: tool/release.sh.
 name: android-apk
 on:
   workflow_dispatch:
@@ -48,16 +49,15 @@ jobs:
           cd app && flutter pub get > /dev/null
       - name: Build
         run: bash tool/apk.sh release
-      - name: Publish to the apk branch
+      - name: Publish the apk release (replaces the previous one)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha=$(git rev-parse --short HEAD)
-          mkdir -p /tmp/apk && cp app/build/app/outputs/flutter-apk/app-release.apk "/tmp/apk/PixelVault-$sha.apk"
-          cd /tmp/apk
-          printf 'sha: %s\nactions: %s\n' "$sha" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > build.txt
-          git init -q && git checkout -q -b apk
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -qm "apk $sha"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" apk
+          sha=$(git rev-parse HEAD); short=${sha:0:7}
+          file="/tmp/PixelVault-$short.apk"
+          cp app/build/app/outputs/flutter-apk/app-release.apk "$file"
+          gh release delete apk --cleanup-tag --yes 2>/dev/null || true
+          # The apk branch held the file before releases did: drop it if it is left.
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/apk" 2>/dev/null || true
+          gh release create apk "$file" --target "$sha" --title "PixelVault $short" --notes \
+            "APK release de \`$short\` para arm64, arm y x64, firmado con la clave de depuración. Build: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
