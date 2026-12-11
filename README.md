@@ -19,7 +19,7 @@
   <img alt="Android e iOS" src="https://img.shields.io/badge/plataformas-Android%20·%20iOS-A493FF?style=flat-square&logo=android&logoColor=white&labelColor=1F1C29">
   <img alt="Cifrado AES-256-GCM" src="https://img.shields.io/badge/cifrado-AES--256--GCM-C6BCFF?style=flat-square&labelColor=1F1C29">
   <img alt="Sin servidor" src="https://img.shields.io/badge/servidor-ninguno-C6BCFF?style=flat-square&labelColor=1F1C29">
-  <a href="LICENSE"><img alt="Licencia Apache 2.0" src="https://img.shields.io/badge/licencia-Apache%202.0-C9C2B0?style=flat-square&labelColor=1F1C29"></a>
+  <a href="LICENSE"><img alt="Licencia GPL 3.0" src="https://img.shields.io/badge/licencia-GPL%203.0-C9C2B0?style=flat-square&labelColor=1F1C29"></a>
   <a href="https://github.com/danielsacosta/PixelVault/stargazers"><img alt="Estrellas" src="https://img.shields.io/github/stars/danielsacosta/PixelVault?style=flat-square&color=C9C2B0&labelColor=1F1C29"></a>
 </p>
 
@@ -149,6 +149,6 @@ Todo código lleva tests. Ninguna funcionalidad se da por hecha sin verificarla 
 
 ## Licencia
 
-[Apache 2.0](LICENSE). La fuente Pixelify Sans se distribuye bajo la [SIL Open Font License 1.1](app/assets/fonts/OFL.txt). El motor usa OpenH264, Symphonia, ropus y otras bibliotecas con licencias compatibles. Ver [`NOTICE`](NOTICE).
+[GNU GPL 3.0](LICENSE): puedes usar, estudiar, cambiar y compartir PixelVault, y toda versión modificada que distribuyas debe publicarse con su código bajo la misma licencia. La fuente Pixelify Sans se distribuye bajo la [SIL Open Font License 1.1](app/assets/fonts/OFL.txt). El motor usa OpenH264, Symphonia, ropus y otras bibliotecas con licencias compatibles. Ver [`NOTICE`](NOTICE).
 
 <div align="center"><sub>Hecho con Rust y Flutter.</sub></div>

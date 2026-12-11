@@ -43,4 +43,4 @@ El hook `pre-push` (`.githooks/`) rechaza el push si `tool/check.sh` falla: corr
 - **Prohibido usar sub-agentes** en este proyecto (la herramienta `Agent`/`Task` está denegada en `.claude/settings.json`). Todo el trabajo se hace directamente.
 - Material se importa desde `package:material_ui/material_ui.dart` (no `flutter/material.dart`).
 - Commits a nombre del autor del proyecto (`Daniel-Santiago-Acosta-1013`), sin líneas `Co-Authored-By`, `Claude-Session` ni ninguna mención a Claude.
-- Licencia Apache 2.0: los archivos nuevos no necesitan cabecera, pero el código de terceros debe tener una licencia compatible y declararse en `NOTICE`.
+- Licencia GNU GPL 3.0 (`GPL-3.0-only`): los archivos nuevos no necesitan cabecera, pero el código de terceros debe tener una licencia compatible con la GPL 3.0 y declararse en `NOTICE`.
