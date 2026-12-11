@@ -28,6 +28,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  CarrierLayout dco_decode_box_autoadd_carrier_layout(dynamic raw);
+
+  @protected
   FileKind dco_decode_box_autoadd_file_kind(dynamic raw);
 
   @protected
@@ -47,6 +50,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnlockWith dco_decode_box_autoadd_unlock_with(dynamic raw);
+
+  @protected
+  CarrierLayout dco_decode_carrier_layout(dynamic raw);
 
   @protected
   ChannelSurvival dco_decode_channel_survival(dynamic raw);
@@ -76,6 +82,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ChannelSurvival> dco_decode_list_channel_survival(dynamic raw);
 
   @protected
+  List<ImageData> dco_decode_list_image_data(dynamic raw);
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -83,6 +95,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  CarrierLayout? dco_decode_opt_box_autoadd_carrier_layout(dynamic raw);
 
   @protected
   FileKind? dco_decode_opt_box_autoadd_file_kind(dynamic raw);
@@ -100,6 +115,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
+  List<ImageData>? dco_decode_opt_list_image_data(dynamic raw);
+
+  @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -113,6 +131,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SealLock dco_decode_seal_lock(dynamic raw);
+
+  @protected
+  SealPlan dco_decode_seal_plan(dynamic raw);
 
   @protected
   SealSender dco_decode_seal_sender(dynamic raw);
@@ -157,6 +178,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  CarrierLayout sse_decode_box_autoadd_carrier_layout(SseDeserializer deserializer);
+
+  @protected
   FileKind sse_decode_box_autoadd_file_kind(SseDeserializer deserializer);
 
   @protected
@@ -176,6 +200,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnlockWith sse_decode_box_autoadd_unlock_with(SseDeserializer deserializer);
+
+  @protected
+  CarrierLayout sse_decode_carrier_layout(SseDeserializer deserializer);
 
   @protected
   ChannelSurvival sse_decode_channel_survival(SseDeserializer deserializer);
@@ -205,6 +232,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ChannelSurvival> sse_decode_list_channel_survival(SseDeserializer deserializer);
 
   @protected
+  List<ImageData> sse_decode_list_image_data(SseDeserializer deserializer);
+
+  @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
@@ -212,6 +245,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  CarrierLayout? sse_decode_opt_box_autoadd_carrier_layout(SseDeserializer deserializer);
 
   @protected
   FileKind? sse_decode_opt_box_autoadd_file_kind(SseDeserializer deserializer);
@@ -229,6 +265,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  List<ImageData>? sse_decode_opt_list_image_data(SseDeserializer deserializer);
+
+  @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -242,6 +281,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SealLock sse_decode_seal_lock(SseDeserializer deserializer);
+
+  @protected
+  SealPlan sse_decode_seal_plan(SseDeserializer deserializer);
 
   @protected
   SealSender sse_decode_seal_sender(SseDeserializer deserializer);
@@ -286,6 +328,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_carrier_layout(CarrierLayout self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_file_kind(FileKind self, SseSerializer serializer);
 
   @protected
@@ -305,6 +350,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_unlock_with(UnlockWith self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_carrier_layout(CarrierLayout self, SseSerializer serializer);
 
   @protected
   void sse_encode_channel_survival(ChannelSurvival self, SseSerializer serializer);
@@ -334,6 +382,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_channel_survival(List<ChannelSurvival> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_image_data(List<ImageData> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_u_32_strict(Uint32List self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
@@ -341,6 +395,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_carrier_layout(CarrierLayout? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_file_kind(FileKind? self, SseSerializer serializer);
@@ -358,6 +415,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_image_data(List<ImageData>? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
 
   @protected
@@ -371,6 +431,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_seal_lock(SealLock self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_seal_plan(SealPlan self, SseSerializer serializer);
 
   @protected
   void sse_encode_seal_sender(SealSender self, SseSerializer serializer);

@@ -9,6 +9,7 @@
 | **M4 · Audio** | Portador audio (QIM en energía de bandas de la STFT + código convolucional), revelación con espectrograma, sobrevive notas de voz Opus de WhatsApp y Telegram (medido con el códec real) ([ADR 0006](adr/0006-audio-video-y-tiempo.md)) | ✅ |
 | **M5 · Video y Tiempo** | Portador video (DCT-QIM en 1 de cada 3 cuadros, MP4/H.264 con OpenH264), candado *Tiempo* (rompecabezas RSW de 2048 bits, reanudable) | ✅ |
 | **M5.1 · Clips largos y animación por formato** | Audio y video de hasta 10 minutos; sellar y medir solo sobre el tramo que lleva el mensaje, remuestreo polifásico, cuadros clave solo donde hay bits y cola a QP 24; cargador por formato; animación propia de audio (bandas, pilotos, cabezal) y video (cinta, ventanilla, cuadros clave) ([ADR 0009](adr/0009-clips-largos-y-animacion-por-formato.md)) | ✅ |
+| **M5.2 · Animación fiel al motor** | El motor calcula el plan antes de escribir (`SealPlan`, `CarrierMap`) y escribe exactamente esos bits; al revelar devuelve lo leído y de dónde. Las animaciones dibujan esos bits en su lugar: la foto con sus bloques 8×8, la onda y el espectrograma reales del audio, los cuadros reales del video, y el texto conectado al medio por una cinta de bits ([ADR 0010](adr/0010-animacion-fiel-al-motor.md)) | ✅ |
 | **M6 · Partes** | Flujo de juntar partes Shamir entre amigos | ⏳ (`shamir.rs` ✅) |
 | **M7 · Pulido** | Vibración y sonido por fase, exportar la revelación como clip, accesibilidad, i18n | ⏳ |
 

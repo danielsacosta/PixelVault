@@ -15,6 +15,7 @@ use crate::lock::{LockKind, LockSpec};
 use crate::media::audio::{self, Layout, Pcm};
 use crate::media::{codec, image, sound, RgbaImage};
 use crate::payload::{self, Card};
+use crate::plan::CarrierMap;
 use crate::survival::{self, Channel, Verdict};
 use crate::timelock::{self, Puzzle};
 
@@ -26,6 +27,10 @@ pub struct RevealReport {
     pub blocks_read: usize,
     pub bits_read: usize,
     pub bytes_corrected: usize,
+    /// The framed bits read, before Reed-Solomon repaired them.
+    pub bits: Vec<u8>,
+    /// Where they were read from; set by each carrier.
+    pub map: Option<CarrierMap>,
 }
 
 /// Who sent a secret. `verified` is true only when the engine proved it
@@ -161,7 +166,7 @@ pub fn seal_bits(message: &str, lock: &LockSpec, sender: Option<&Sender>, spec: 
     Ok(spec.build(&container))
 }
 
-fn check_room(bits: &[u8], available: usize) -> Result<()> {
+pub(crate) fn check_room(bits: &[u8], available: usize) -> Result<()> {
     if bits.len() > available {
         return Err(Error::CapacityExceeded { needed: bits.len().div_ceil(8), available: available / 8 });
     }
@@ -176,13 +181,16 @@ pub fn read_bits(spec: Spec, available: usize, mut read: impl FnMut(usize) -> Ve
     if need > available {
         return Err(Error::NotFound);
     }
-    let parsed = spec.parse(&read(need))?;
+    let bits = read(need);
+    let parsed = spec.parse(&bits)?;
     let container = Container::decode(&parsed.container)?;
     let report = RevealReport {
         lock: container.lock,
         blocks_read: need,
         bits_read: need,
         bytes_corrected: parsed.bytes_corrected,
+        bits,
+        map: None,
     };
     Ok(Found { container, report })
 }
@@ -225,15 +233,22 @@ pub fn open(found: Found, unlock: &Unlock) -> Result<RevealOutput> {
 
 /// Hides `message` in a copy of `cover`.
 pub fn seal_image(cover: &RgbaImage, message: &str, lock: &LockSpec, sender: Option<&Sender>) -> Result<RgbaImage> {
-    let bits = seal_bits(message, lock, sender, frame::PLAIN)?;
-    check_room(&bits, image::capacity_bits(cover.width, cover.height))?;
+    seal_image_with(cover, &seal_bits(message, lock, sender, frame::PLAIN)?)
+}
+
+/// Writes the bits of a [`crate::plan::plan_image`] into a copy of `cover`.
+pub fn seal_image_with(cover: &RgbaImage, bits: &[u8]) -> Result<RgbaImage> {
+    check_room(bits, image::capacity_bits(cover.width, cover.height))?;
     let mut out = cover.clone();
-    image::embed(&mut out, &bits);
+    image::embed(&mut out, bits);
     Ok(out)
 }
 
 fn read_image(img: &RgbaImage) -> Result<Found> {
-    read_bits(frame::PLAIN, image::capacity_bits(img.width, img.height), |n| image::extract(img, 0, n))
+    let mut found =
+        read_bits(frame::PLAIN, image::capacity_bits(img.width, img.height), |n| image::extract(img, 0, n))?;
+    found.report.map = Some(CarrierMap::image(img.width as usize, img.height as usize));
+    Ok(found)
 }
 
 /// Decodes a photo the user picked and prepares it as a cover: EXIF
@@ -280,7 +295,7 @@ pub const SPECTRUM_ROWS: usize = 16;
 /// Most columns of the spectrogram the app draws.
 pub const SPECTRUM_COLUMNS: usize = 64;
 const PREVIEW: Layout = Layout {
-    block_ms: 40,
+    block_ms: DETAIL_MS,
     bands: &[
         (60.0, 120.0),
         (120.0, 200.0),
@@ -313,10 +328,49 @@ pub struct AudioInfo {
     /// `columns` × [`SPECTRUM_ROWS`] levels (0–255), column by column, low band first.
     pub spectrum: Vec<u8>,
     pub columns: usize,
+    /// The whole clip block by block ([`DETAIL_MS`] each): [`SPECTRUM_ROWS`]
+    /// levels per block, low band first, on the same scale as `spectrum`.
+    pub detail: Vec<u8>,
+    /// The waveform: a (lowest, highest) sample pair per [`WAVE_MS`], 0–255 with 128 as silence.
+    pub wave: Vec<u8>,
 }
 
+/// Length of a block of [`AudioInfo::detail`], in ms.
+pub const DETAIL_MS: u32 = 40;
+/// Length of a pair of [`AudioInfo::wave`], in ms.
+pub const WAVE_MS: u32 = 20;
+
+/// dB to a 0–255 level, 60 dB below the loudest band being 0.
+fn level(v: f32, top: f32) -> u8 {
+    (((v - top + 60.0) / 60.0).clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+/// The waveform as (min, max) pairs per [`WAVE_MS`].
+fn waveform(pcm: &Pcm) -> Vec<u8> {
+    let per = (pcm.rate * WAVE_MS / 1000).max(1) as usize;
+    let byte = |v: f32| ((v.clamp(-1.0, 1.0) + 1.0) * 127.5).round() as u8;
+    pcm.mono()
+        .chunks(per)
+        .flat_map(|c| {
+            let (lo, hi) = c.iter().fold((f32::MAX, f32::MIN), |(lo, hi), &v| (lo.min(v), hi.max(v)));
+            [byte(lo), byte(hi)]
+        })
+        .collect()
+}
+
+/// Every block of the clip, [`SPECTRUM_ROWS`] levels each.
+fn detail(rows: &[Vec<f32>]) -> Vec<u8> {
+    let loudest = rows.iter().flatten().copied().fold(f32::MIN, f32::max);
+    rows.iter().flatten().map(|&v| level(v, loudest)).collect()
+}
+
+#[cfg(test)]
 fn spectrum(pcm: &Pcm) -> (Vec<u8>, usize) {
-    let rows = PREVIEW.spectrogram(pcm);
+    spectrum_of(&PREVIEW.spectrogram(pcm))
+}
+
+/// The spectrum the hide screen draws, from the clip's block rows.
+fn spectrum_of(rows: &[Vec<f32>]) -> (Vec<u8>, usize) {
     if rows.is_empty() {
         return (Vec::new(), 0);
     }
@@ -330,15 +384,16 @@ fn spectrum(pcm: &Pcm) -> (Vec<u8>, usize) {
         })
         .collect();
     let top = cols.iter().flatten().copied().fold(f32::MIN, f32::max);
-    let levels =
-        cols.iter().flatten().map(|&v| (((v - top + 60.0) / 60.0).clamp(0.0, 1.0) * 255.0).round() as u8).collect();
+    let levels = cols.iter().flatten().map(|&v| level(v, top)).collect();
     (levels, columns)
 }
 
 /// Decodes an audio file the user picked and describes it.
 pub fn audio_info(file: &[u8]) -> Result<AudioInfo> {
     let pcm = sound::decode(file)?;
-    let (spectrum, columns) = spectrum(&pcm);
+    let rows = PREVIEW.spectrogram(&pcm);
+    let (spectrum, columns) = spectrum_of(&rows);
+    let detail = detail(&rows);
     Ok(AudioInfo {
         rate: pcm.rate,
         channels: pcm.channels,
@@ -346,6 +401,8 @@ pub fn audio_info(file: &[u8]) -> Result<AudioInfo> {
         duration_ms: pcm.duration_ms(),
         spectrum,
         columns,
+        detail,
+        wave: waveform(&pcm),
     })
 }
 
@@ -378,6 +435,15 @@ pub fn seal_audio(file: &[u8], message: &str, lock: &LockSpec, sender: Option<&S
     let pcm = sound::decode(file)?;
     let bits = seal_bits(message, lock, sender, frame::CODED)?;
     Ok(sound::encode_wav(&seal_pcm(pcm, &bits, &audio::LAYOUTS)?))
+}
+
+/// Writes the bits of a [`crate::plan::plan_audio`] into an audio file,
+/// with its `layout` first (the other one only if that clip cannot read it back).
+pub fn seal_audio_with(file: &[u8], bits: &[u8], layout: usize) -> Result<Vec<u8>> {
+    let first = *audio::LAYOUTS.get(layout).ok_or(Error::InvalidInput("unknown audio layout"))?;
+    let order: Vec<Layout> =
+        std::iter::once(first).chain(audio::LAYOUTS.iter().copied().filter(|l| *l != first)).collect();
+    Ok(sound::encode_wav(&seal_pcm(sound::decode(file)?, bits, &order)?))
 }
 
 /// Writes `bits` with the first of `layouts` they fit in and that reads back;
@@ -418,6 +484,7 @@ fn read_audio_with(pcm: &Pcm, layouts: &[Layout]) -> Result<(Found, Layout)> {
         match read_bits(frame::CODED, available, |n| layout.extract(pcm, n)) {
             Ok(mut found) => {
                 found.report.blocks_read = pcm.frames() / layout.block_len(pcm.rate);
+                found.report.map = Some(CarrierMap::audio(layout, crate::plan::audio_written(found.report.bits_read)));
                 return Ok((found, *layout));
             }
             Err(Error::NotFound) => {}
@@ -798,6 +865,20 @@ mod tests {
             let err = seal_audio(&file, &"x".repeat(cap + 1), &LockSpec::Open, None).unwrap_err();
             assert!(matches!(err, Error::CapacityExceeded { .. }), "{err:?}");
             assert_eq!(audio_message_capacity(pcm.frames(), pcm.rate, LockKind::Shares, 0, None), 0);
+        }
+
+        #[test]
+        fn info_carries_the_real_waveform_and_block_detail() {
+            let pcm = Pcm::new(8_000, 1, (0..8_000).map(|i| if i < 4_000 { 0.0 } else { 0.5 }).collect()).unwrap();
+            let info = audio_info(&sound::encode_wav(&pcm)).unwrap();
+            // 1 s: 50 pairs of 20 ms; the silent half sits on 128, the loud half above it.
+            assert_eq!(info.wave.len(), 2 * 50);
+            assert_eq!(&info.wave[..2], &[128, 128]);
+            assert!(info.wave[98] < info.wave[99] || info.wave[99] >= 190, "{:?}", &info.wave[96..]);
+            assert!(info.wave[99] >= 190);
+            // 25 blocks of 40 ms, 16 bands each.
+            assert_eq!(info.detail.len(), 25 * SPECTRUM_ROWS);
+            assert!(info.detail.contains(&255));
         }
 
         #[test]

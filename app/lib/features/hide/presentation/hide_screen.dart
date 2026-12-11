@@ -13,9 +13,11 @@ import '../../../core/design/widgets/pv_button.dart';
 import '../../../core/design/widgets/pv_field.dart';
 import '../../../core/design/widgets/pv_page.dart';
 import '../../../core/design/widgets/spectrogram.dart';
+import '../../../core/motion/bit_stream.dart';
 import '../../../core/motion/carrier_view.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/preparing_view.dart';
+import '../../../core/motion/scene.dart';
 import '../../../core/testing/keys.dart';
 import '../../../data/connections_repository.dart';
 import '../../../data/settings_repository.dart';
@@ -54,6 +56,9 @@ class HideScreen extends ConsumerStatefulWidget {
 
 class _HideScreenState extends ConsumerState<HideScreen> {
   double _seal = 0;
+
+  /// Joins the bit tape and the carrier, so each bit flies between them.
+  final _link = BitLink();
 
   @override
   void initState() {
@@ -95,30 +100,36 @@ class _HideScreenState extends ConsumerState<HideScreen> {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: _frameHeight,
-            child: _Photo(state: s, seal: _seal, onPick: s.step == HideStep.message ? c.pickPhoto : null),
-          ),
-          const SizedBox(height: PvSpace.l),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
-            transitionBuilder: (child, a) => FadeTransition(
-              opacity: a,
-              child: SlideTransition(
-                position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a),
-                child: child,
-              ),
+      body: BitStage(
+        link: _link,
+        bits: s.step == HideStep.seal ? s.plan?.written ?? const [] : const [],
+        mode: BitDirection.seal,
+        p: _seal,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: _frameHeight,
+              child: _Photo(state: s, seal: _seal, link: _link, onPick: s.step == HideStep.message ? c.pickPhoto : null),
             ),
-            child: KeyedSubtree(key: ValueKey(s.step), child: _body(s, c)),
-          ),
-          if (s.error != null) ...[const SizedBox(height: PvSpace.m), Text(s.error!, style: PvType.label.copyWith(color: PvColors.sand))],
-        ],
+            const SizedBox(height: PvSpace.l),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 320),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              layoutBuilder: (current, previous) => Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+              transitionBuilder: (child, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a),
+                  child: child,
+                ),
+              ),
+              child: KeyedSubtree(key: ValueKey(s.step), child: _body(s, c)),
+            ),
+            if (s.error != null) ...[const SizedBox(height: PvSpace.m), Text(s.error!, style: PvType.label.copyWith(color: PvColors.sand))],
+          ],
+        ),
       ),
       footer: _actions(s, c),
     );
@@ -135,10 +146,21 @@ class _HideScreenState extends ConsumerState<HideScreen> {
         PixelBox(
           color: PvColors.surface1,
           padding: const EdgeInsets.all(PvSpace.m + 2),
-          child: Text(scrambleSeal(s.message, _seal), style: PvType.body),
+          child: BitTape(
+            key: PvKeys.sealTape,
+            bits: s.plan?.written ?? const [],
+            mode: BitDirection.seal,
+            p: _seal,
+            link: _link,
+            child: Text(s.message, style: PvType.body),
+          ),
         ),
         const SizedBox(height: PvSpace.s),
-        Text(s.busy ? 'Guardando el mensaje dentro ${s.format.ofThe}…' : 'Si sueltas, se pausa.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
+        Text(
+          sealCaption(s, _seal),
+          key: PvKeys.sealCount,
+          style: PvType.label.copyWith(color: PvColors.inkMuted),
+        ),
         if (s.busy && s.format == MediaFormat.video) ...[
           const SizedBox(height: PvSpace.xs),
           Text('Si el video es largo, tarda un poco más.', style: PvType.label.copyWith(color: PvColors.inkMuted)),
@@ -154,7 +176,10 @@ class _HideScreenState extends ConsumerState<HideScreen> {
       key: PvKeys.sealHold,
       seconds: PvMotion.sealSeconds,
       enabled: !s.busy,
-      onProgress: (p) => setState(() => _seal = p),
+      onProgress: (p) {
+        if (p > 0) c.startWriting();
+        setState(() => _seal = p);
+      },
       onComplete: c.seal,
       labelFor: (p, holding) => p == 0
           ? 'Mantén presionado'
@@ -193,32 +218,23 @@ class _HideScreenState extends ConsumerState<HideScreen> {
   };
 }
 
-/// The message as it is being written into the blocks: each letter turns
-/// into noise and then into a written dot, left to right.
-String scrambleSeal(String msg, double p) {
-  const junk = '01#%&\$?*<>/=+';
-  final b = StringBuffer();
-  for (var i = 0; i < msg.length; i++) {
-    final a = 0.04 + (i / msg.length) * 0.78;
-    final t = segment(p, a, a + 0.12);
-    b.write(
-      msg[i] == ' ' || msg[i] == '\n'
-          ? msg[i]
-          : t <= 0
-          ? msg[i]
-          : t < 1
-          ? junk[(i * 5 + (t * 10).floor()) % junk.length]
-          : '·',
-    );
-  }
-  return b.toString();
+/// What the seal is doing, in numbers the engine gave: how many bits the
+/// message became and how many are in.
+String sealCaption(HideState s, double p) {
+  if (s.busy) return 'Guardando el mensaje dentro ${s.format.ofThe}…';
+  final n = s.plan?.written.length;
+  if (n == null) return 'Si sueltas, se pausa.';
+  if (p <= 0) return 'Tu mensaje cifrado son $n bits. Mantén para escribirlos.';
+  final done = BitTimeline.sealClock(n).head(p).floor().clamp(0, n);
+  return done >= n ? 'Los $n bits están dentro.' : 'Bit $done de $n. Si sueltas, se pausa.';
 }
 
 class _Photo extends StatelessWidget {
-  const _Photo({required this.state, required this.seal, required this.onPick});
+  const _Photo({required this.state, required this.seal, required this.link, required this.onPick});
 
   final HideState state;
   final double seal;
+  final BitLink link;
   final VoidCallback? onPick;
 
   @override
@@ -249,6 +265,8 @@ class _Photo extends StatelessWidget {
                 progress: s.step == HideStep.done ? 1 : seal,
                 working: s.busy && s.step == HideStep.seal,
                 done: s.step == HideStep.done,
+                scene: CarrierScene(map: s.plan?.map, written: s.plan?.written, width: s.mediaWidth, height: s.mediaHeight, frames: s.frames, clip: clip),
+                link: link,
               ),
               if (preparing)
                 PreparingView(key: PvKeys.hideLoading, kind: carrierKinds[s.format]!, label: s.format.preparing)

@@ -206,6 +206,15 @@ audio_message_capacity(&AudioInfo, LockKind, hint_bytes, sender_name_bytes) -> u
 seal_audio · inspect_audio · reveal_audio · audio_survival
 // Video (pv_video: archivo → archivo MP4)
 video_info · video_message_capacity · seal_video · inspect_video · reveal_video · video_survival
+// Plan: lo que se escribe, antes de escribirlo (plan.rs)
+plan_image(w, h, …) · plan_audio(&AudioInfo, …) · pv_video::plan_video(file, …) -> Result<SealPlan>
+  // SealPlan { bits (trama), written (lo que va al portador: la trama, o su código convolucional en audio), map, layout }
+  // CarrierMap::Blocks { columns, rows, frames } (foto: un bit por bloque 8×8 en orden de lectura; video: los cuadros 0, 3, 6…)
+  // CarrierMap::Cells { block_ms, bands, pilot_every, chunk_blocks, cells } (audio: bloque y banda de cada bit escrito)
+seal_image_with · seal_audio_with · pv_video::seal_video_with  // escriben exactamente esos bits
+written_of(&CarrierMap, bits) -> Vec<u8>               // lo escrito a partir de lo leído
+// RevealOutput.report trae bits y map: lo que se leyó y de dónde.
+// AudioInfo trae además detail (40 ms × 16 bandas) y wave (mín/máx cada 20 ms); VideoInfo, strip (los 12 primeros cuadros, 160 px).
 // Tiempo
 time_lock_squarings(seconds) -> u64
 time_lock_step(modulus, Option<x>, steps) -> Result<Vec<u8>>
@@ -217,7 +226,7 @@ vault::{new_key, seal, open}
 Errores: `CapacityExceeded`, `NotFound`, `Corrupted`, `WrongKey`, `NotForYou`, `UnsupportedVersion`, `Unsupported`, `InvalidInput`, `UnreadableMedia`, `TooLong { max_seconds }`.
 
 ## Puente (`pv_bridge::api::engine`)
-Tipos planos (`Vec<u8>`, `u32`, `u64` → `BigInt` en Dart, `ImageData`, `AudioClip`, `VideoClip`, `TimePuzzle`, `ChannelSurvival`, `SealLock` con `Time { squarings }`, `UnlockWith`, `SealSender`, `RevealSender`, `ConnectionCard`, `QrMatrix`, `FileKind`) y un `EngineError` con variantes con nombre. `message_capacity`, `audio_message_capacity`, `video_message_capacity`, `media_kind`, `vault_new_key`, `identity_new`, `identity_public`, `connection_code`, `parse_connection_code`, `safety_code` y `qr_matrix` son síncronas. El resto corre en el pool de hilos del puente y no bloquea la UI.
+Tipos planos (`Vec<u8>`, `u32`, `u64` → `BigInt` en Dart, `ImageData`, `AudioClip`, `VideoClip`, `TimePuzzle`, `ChannelSurvival`, `SealLock` con `Time { squarings }`, `UnlockWith`, `SealSender`, `RevealSender`, `ConnectionCard`, `QrMatrix`, `FileKind`, `SealPlan`, `CarrierLayout`; los campos nuevos de `AudioClip`, `VideoClip` y `RevealResult` son opcionales) y un `EngineError` con variantes con nombre. `message_capacity`, `audio_message_capacity`, `video_message_capacity`, `media_kind`, `vault_new_key`, `identity_new`, `identity_public`, `connection_code`, `parse_connection_code`, `safety_code` y `qr_matrix` son síncronas. El resto corre en el pool de hilos del puente y no bloquea la UI.
 
 ## Calidad
 - `cargo fmt`, `cargo clippy -D warnings`, `cargo test` en verde.

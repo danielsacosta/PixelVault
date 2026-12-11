@@ -103,6 +103,10 @@ class HideState {
     this.recipient,
     this.clip,
     this.timeIndex = 1,
+    this.plan,
+    this.frames = const [],
+    this.mediaWidth = 0,
+    this.mediaHeight = 0,
   });
 
   final MediaFormat format;
@@ -116,6 +120,16 @@ class HideState {
 
   /// The chosen audio clip: its spectrogram stands in for the photo.
   final AudioClip? clip;
+
+  /// The exact bits the seal writes and where, once the seal step is open.
+  final SealPlan? plan;
+
+  /// A video's first frames (PNG), for its film strip.
+  final List<Uint8List> frames;
+
+  /// Pixel size of the photo, or of the video as sealed.
+  final int mediaWidth;
+  final int mediaHeight;
 
   /// Chosen duration for "Tiempo" ([timeOptions]).
   final int timeIndex;
@@ -192,6 +206,10 @@ class HideState {
     Recipient? recipient,
     AudioClip? clip,
     int? timeIndex,
+    SealPlan? plan,
+    List<Uint8List>? frames,
+    int? mediaWidth,
+    int? mediaHeight,
   }) => HideState(
     format: format,
     capacities: capacities ?? this.capacities,
@@ -210,6 +228,10 @@ class HideState {
     recipient: recipient ?? this.recipient,
     clip: clip ?? this.clip,
     timeIndex: timeIndex ?? this.timeIndex,
+    plan: plan ?? this.plan,
+    frames: frames ?? this.frames,
+    mediaWidth: mediaWidth ?? this.mediaWidth,
+    mediaHeight: mediaHeight ?? this.mediaHeight,
   );
 
   HideState next() {

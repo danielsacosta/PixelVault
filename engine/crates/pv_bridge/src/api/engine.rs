@@ -1,6 +1,7 @@
 //! Dart-facing engine API. Mirrors `pv_core::api` with FFI-friendly types.
 
 use pv_core::api::{Inspection, RevealOutput, Unlock};
+use pv_core::plan::CarrierMap;
 use pv_core::survival::{Channel, Verdict};
 use pv_core::{LockKind, LockSpec, RgbaImage};
 
@@ -113,6 +114,29 @@ pub struct AudioClip {
     pub spectrum: Vec<u8>,
     pub columns: u32,
     pub rows: u32,
+    /// Real energy per 40 ms block × 16 bands (0–255), block by block, low
+    /// band first. Always set; optional so the Dart type takes it as a named extra.
+    pub detail: Option<Vec<u8>>,
+    /// Real waveform: (min, max) per 20 ms, 0–255, 128 is silence. Always set.
+    pub wave: Option<Vec<u8>>,
+}
+
+/// Where a carrier keeps each written bit, in order (see `pv_core::plan`).
+pub enum CarrierLayout {
+    /// One bit per 8×8 block, row by row from the top left, filling `frames` in order.
+    Blocks { columns: u32, rows: u32, frames: Vec<u32> },
+    /// Audio: written bit `i` lives in time block `cells[2i]`, band `cells[2i+1]`.
+    /// `bands` holds (low, high) Hz pairs; every `pilot_every`-th block is a pilot.
+    Cells { block_ms: u32, bands: Vec<u32>, pilot_every: u32, chunk_blocks: u32, cells: Vec<u32> },
+}
+
+/// The exact bits a seal will write and where; pass `bits` back to `seal_*_with`.
+pub struct SealPlan {
+    pub bits: Vec<u8>,
+    /// What lands in the carrier, in map order (the bits, or their code in audio).
+    pub written: Vec<u8>,
+    pub map: CarrierLayout,
+    pub layout: u32,
 }
 
 /// A picked video, described for the hide screen. Size is the sealed one.
@@ -123,6 +147,8 @@ pub struct VideoClip {
     pub duration_ms: u64,
     pub has_audio: bool,
     pub poster: ImageData,
+    /// The first frames of the clip, small (12 at most). Always set.
+    pub strip: Option<Vec<ImageData>>,
 }
 
 /// A way people send photos.
@@ -157,6 +183,10 @@ pub struct RevealResult {
     pub blocks_read: u32,
     pub bits_read: u32,
     pub bytes_corrected: u32,
+    /// The bits read from the carrier, in map order (the code, in audio).
+    /// Set whenever `map` is.
+    pub written: Option<Vec<u8>>,
+    pub map: Option<CarrierLayout>,
 }
 
 /// Lock and hint, read without opening; a "Tiempo" lock adds its puzzle.
@@ -186,7 +216,34 @@ impl From<RevealOutput> for RevealResult {
             blocks_read: out.report.blocks_read as u32,
             bits_read: out.report.bits_read as u32,
             bytes_corrected: out.report.bytes_corrected as u32,
+            written: out.report.map.as_ref().map(|m| pv_core::plan::written_of(m, &out.report.bits)),
+            map: out.report.map.map(Into::into),
         }
+    }
+}
+
+impl From<CarrierMap> for CarrierLayout {
+    fn from(m: CarrierMap) -> Self {
+        match m {
+            CarrierMap::Blocks { columns, rows, frames } => Self::Blocks {
+                columns: columns as u32,
+                rows: rows as u32,
+                frames: frames.into_iter().map(|f| f as u32).collect(),
+            },
+            CarrierMap::Cells { block_ms, bands, pilot_every, chunk_blocks, cells } => Self::Cells {
+                block_ms,
+                bands: bands.into_iter().flat_map(|(lo, hi)| [lo, hi]).collect(),
+                pilot_every: pilot_every as u32,
+                chunk_blocks: chunk_blocks as u32,
+                cells: cells.into_iter().flat_map(|(b, k)| [b as u32, k as u32]).collect(),
+            },
+        }
+    }
+}
+
+impl From<pv_core::plan::SealPlan> for SealPlan {
+    fn from(p: pv_core::plan::SealPlan) -> Self {
+        Self { bits: p.bits, written: p.written, map: p.map.into(), layout: p.layout as u32 }
     }
 }
 
@@ -326,6 +383,23 @@ pub fn seal_image(
     Ok(pv_core::seal_image(&image(width, height, rgba)?, &message, &spec, sender.as_ref())?.pixels)
 }
 
+/// The exact bits sealing `message` in a `width`×`height` photo writes, and where.
+pub fn plan_image(
+    width: u32,
+    height: u32,
+    message: String,
+    lock: SealLock,
+    sender: Option<SealSender>,
+) -> Result<SealPlan, EngineError> {
+    let (spec, sender) = sealing(lock, sender)?;
+    Ok(pv_core::plan::plan_image(width, height, &message, &spec, sender.as_ref())?.into())
+}
+
+/// Writes the bits of a [`plan_image`]; returns the new RGBA pixels.
+pub fn seal_image_with(width: u32, height: u32, rgba: Vec<u8>, bits: Vec<u8>) -> Result<Vec<u8>, EngineError> {
+    Ok(pv_core::api::seal_image_with(&image(width, height, rgba)?, &bits)?.pixels)
+}
+
 /// Reads lock kind and hint without opening the message.
 pub fn inspect_image(width: u32, height: u32, rgba: Vec<u8>) -> Result<InspectResult, EngineError> {
     Ok(pv_core::api::inspect_image(&image(width, height, rgba)?)?.into())
@@ -384,6 +458,8 @@ pub fn audio_info(file: Vec<u8>) -> Result<AudioClip, EngineError> {
         spectrum: i.spectrum,
         columns: i.columns as u32,
         rows: pv_core::api::SPECTRUM_ROWS as u32,
+        detail: Some(i.detail),
+        wave: Some(i.wave),
     })
 }
 
@@ -416,6 +492,23 @@ pub fn seal_audio(
     Ok(pv_core::api::seal_audio(&file, &message, &spec, sender.as_ref())?)
 }
 
+/// The exact bits sealing `message` in a clip of `frames` samples at `rate` writes, and where.
+pub fn plan_audio(
+    frames: u64,
+    rate: u32,
+    message: String,
+    lock: SealLock,
+    sender: Option<SealSender>,
+) -> Result<SealPlan, EngineError> {
+    let (spec, sender) = sealing(lock, sender)?;
+    Ok(pv_core::plan::plan_audio(frames as usize, rate, &message, &spec, sender.as_ref())?.into())
+}
+
+/// Writes the bits of a [`plan_audio`] with its layout; returns the sealed WAV.
+pub fn seal_audio_with(file: Vec<u8>, bits: Vec<u8>, layout: u32) -> Result<Vec<u8>, EngineError> {
+    Ok(pv_core::api::seal_audio_with(&file, &bits, layout as usize)?)
+}
+
 /// Lock and hint of the secret in an audio file.
 pub fn inspect_audio(file: Vec<u8>) -> Result<InspectResult, EngineError> {
     Ok(pv_core::api::inspect_audio(&file)?.into())
@@ -443,6 +536,7 @@ pub fn video_info(file: Vec<u8>) -> Result<VideoClip, EngineError> {
         duration_ms: i.duration_ms,
         has_audio: i.has_audio,
         poster: i.poster.into(),
+        strip: Some(i.strip.into_iter().map(Into::into).collect()),
     })
 }
 
@@ -475,6 +569,22 @@ pub fn seal_video(
 ) -> Result<Vec<u8>, EngineError> {
     let (spec, sender) = sealing(lock, sender)?;
     Ok(pv_video::seal_video(&file, &message, &spec, sender.as_ref())?)
+}
+
+/// The exact bits sealing `message` in a video writes, and where.
+pub fn plan_video(
+    file: Vec<u8>,
+    message: String,
+    lock: SealLock,
+    sender: Option<SealSender>,
+) -> Result<SealPlan, EngineError> {
+    let (spec, sender) = sealing(lock, sender)?;
+    Ok(pv_video::plan_video(&file, &message, &spec, sender.as_ref())?.into())
+}
+
+/// Writes the bits of a [`plan_video`]; returns the sealed MP4.
+pub fn seal_video_with(file: Vec<u8>, bits: Vec<u8>) -> Result<Vec<u8>, EngineError> {
+    Ok(pv_video::seal_video_with(&file, &bits)?)
 }
 
 /// Lock and hint of the secret in a video.
@@ -743,6 +853,48 @@ mod tests {
         assert!(matches!(video_info(vec![1, 2, 3]), Err(EngineError::UnreadableMedia)));
         assert_eq!(media_kind(file), Some(FileKind::Video));
         assert_eq!(media_kind(encode_png(8, 8, cover(8, 8)).unwrap()), Some(FileKind::Image));
+    }
+
+    #[test]
+    fn planned_seals_through_the_bridge() {
+        let (w, h) = (320, 240);
+        let plan = plan_image(w, h, "hola".into(), SealLock::Open, None).unwrap();
+        assert!(matches!(&plan.map, CarrierLayout::Blocks { columns: 40, rows: 30, frames } if frames == &[0]));
+        assert_eq!(plan.written, plan.bits);
+        let sealed = seal_image_with(w, h, cover(w, h), plan.bits.clone()).unwrap();
+        let out = reveal_image(w, h, sealed, UnlockWith::default()).unwrap();
+        assert_eq!((out.message.as_str(), out.written.as_ref()), ("hola", Some(&plan.bits)));
+        assert!(matches!(out.map, Some(CarrierLayout::Blocks { .. })));
+        assert!(matches!(
+            plan_image(16, 16, "x".repeat(50), SealLock::Open, None),
+            Err(EngineError::CapacityExceeded { .. })
+        ));
+
+        let file = song();
+        let clip = audio_info(file.clone()).unwrap();
+        assert_eq!(clip.wave.unwrap().len(), 2 * 40_000 / 20);
+        assert_eq!(clip.detail.unwrap().len(), 16 * 40_000 / 40);
+        let plan = plan_audio(clip.frames, clip.rate, "hola".into(), SealLock::Open, None).unwrap();
+        let CarrierLayout::Cells { bands, cells, .. } = &plan.map else { panic!("audio maps to cells") };
+        assert_eq!(cells.len(), 2 * plan.written.len());
+        assert_eq!(bands.len() % 2, 0);
+        let sealed = seal_audio_with(file, plan.bits.clone(), plan.layout).unwrap();
+        let out = reveal_audio(sealed, UnlockWith::default()).unwrap();
+        // What the cells held, as read: the same length, a few bits off that the code repairs.
+        let read = out.written.unwrap();
+        assert_eq!((out.message.as_str(), read.len()), ("hola", plan.written.len()));
+        let off = read.iter().zip(&plan.written).filter(|(a, b)| a != b).count();
+        assert!(off * 10 < plan.written.len(), "{off}");
+        assert!(matches!(out.map, Some(CarrierLayout::Cells { .. })));
+
+        let file = include_bytes!("../../../pv_video/tests/fixtures/high_bframes_rotated.mp4").to_vec();
+        let clip = video_info(file.clone()).unwrap();
+        let strip = clip.strip.unwrap();
+        assert!(!strip.is_empty() && strip.len() <= 12);
+        let plan = plan_video(file.clone(), "hola".into(), SealLock::Open, None).unwrap();
+        let sealed = seal_video_with(file, plan.bits.clone()).unwrap();
+        let out = reveal_video(sealed, UnlockWith::default()).unwrap();
+        assert_eq!((out.message.as_str(), out.written.as_ref()), ("hola", Some(&plan.bits)));
     }
 
     #[test]

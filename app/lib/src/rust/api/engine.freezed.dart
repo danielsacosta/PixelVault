@@ -13,6 +13,314 @@ part of 'engine.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$CarrierLayout {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CarrierLayout);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'CarrierLayout()';
+}
+
+
+}
+
+/// @nodoc
+class $CarrierLayoutCopyWith<$Res>  {
+$CarrierLayoutCopyWith(CarrierLayout _, $Res Function(CarrierLayout) __);
+}
+
+
+/// Adds pattern-matching-related methods to [CarrierLayout].
+extension CarrierLayoutPatterns on CarrierLayout {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CarrierLayout_Blocks value)?  blocks,TResult Function( CarrierLayout_Cells value)?  cells,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case CarrierLayout_Blocks() when blocks != null:
+return blocks(_that);case CarrierLayout_Cells() when cells != null:
+return cells(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CarrierLayout_Blocks value)  blocks,required TResult Function( CarrierLayout_Cells value)  cells,}){
+final _that = this;
+switch (_that) {
+case CarrierLayout_Blocks():
+return blocks(_that);case CarrierLayout_Cells():
+return cells(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CarrierLayout_Blocks value)?  blocks,TResult? Function( CarrierLayout_Cells value)?  cells,}){
+final _that = this;
+switch (_that) {
+case CarrierLayout_Blocks() when blocks != null:
+return blocks(_that);case CarrierLayout_Cells() when cells != null:
+return cells(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int columns,  int rows,  Uint32List frames)?  blocks,TResult Function( int blockMs,  Uint32List bands,  int pilotEvery,  int chunkBlocks,  Uint32List cells)?  cells,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case CarrierLayout_Blocks() when blocks != null:
+return blocks(_that.columns,_that.rows,_that.frames);case CarrierLayout_Cells() when cells != null:
+return cells(_that.blockMs,_that.bands,_that.pilotEvery,_that.chunkBlocks,_that.cells);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int columns,  int rows,  Uint32List frames)  blocks,required TResult Function( int blockMs,  Uint32List bands,  int pilotEvery,  int chunkBlocks,  Uint32List cells)  cells,}) {final _that = this;
+switch (_that) {
+case CarrierLayout_Blocks():
+return blocks(_that.columns,_that.rows,_that.frames);case CarrierLayout_Cells():
+return cells(_that.blockMs,_that.bands,_that.pilotEvery,_that.chunkBlocks,_that.cells);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int columns,  int rows,  Uint32List frames)?  blocks,TResult? Function( int blockMs,  Uint32List bands,  int pilotEvery,  int chunkBlocks,  Uint32List cells)?  cells,}) {final _that = this;
+switch (_that) {
+case CarrierLayout_Blocks() when blocks != null:
+return blocks(_that.columns,_that.rows,_that.frames);case CarrierLayout_Cells() when cells != null:
+return cells(_that.blockMs,_that.bands,_that.pilotEvery,_that.chunkBlocks,_that.cells);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class CarrierLayout_Blocks extends CarrierLayout {
+  const CarrierLayout_Blocks({required this.columns, required this.rows, required this.frames}): super._();
+  
+
+ final  int columns;
+ final  int rows;
+ final  Uint32List frames;
+
+/// Create a copy of CarrierLayout
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CarrierLayout_BlocksCopyWith<CarrierLayout_Blocks> get copyWith => _$CarrierLayout_BlocksCopyWithImpl<CarrierLayout_Blocks>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CarrierLayout_Blocks&&(identical(other.columns, columns) || other.columns == columns)&&(identical(other.rows, rows) || other.rows == rows)&&const DeepCollectionEquality().equals(other.frames, frames));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,columns,rows,const DeepCollectionEquality().hash(frames));
+}
+
+@override
+String toString() {
+    return 'CarrierLayout.blocks(columns: $columns, rows: $rows, frames: $frames)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CarrierLayout_BlocksCopyWith<$Res> implements $CarrierLayoutCopyWith<$Res> {
+  factory $CarrierLayout_BlocksCopyWith(CarrierLayout_Blocks value, $Res Function(CarrierLayout_Blocks) _then) = _$CarrierLayout_BlocksCopyWithImpl;
+@useResult
+$Res call({
+ int columns, int rows, Uint32List frames
+});
+
+
+
+
+}
+/// @nodoc
+class _$CarrierLayout_BlocksCopyWithImpl<$Res>
+    implements $CarrierLayout_BlocksCopyWith<$Res> {
+  _$CarrierLayout_BlocksCopyWithImpl(this._self, this._then);
+
+  final CarrierLayout_Blocks _self;
+  final $Res Function(CarrierLayout_Blocks) _then;
+
+/// Create a copy of CarrierLayout
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? columns = null,Object? rows = null,Object? frames = null,}) {
+  return _then(CarrierLayout_Blocks(
+columns: null == columns ? _self.columns : columns // ignore: cast_nullable_to_non_nullable
+as int,rows: null == rows ? _self.rows : rows // ignore: cast_nullable_to_non_nullable
+as int,frames: null == frames ? _self.frames : frames // ignore: cast_nullable_to_non_nullable
+as Uint32List,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class CarrierLayout_Cells extends CarrierLayout {
+  const CarrierLayout_Cells({required this.blockMs, required this.bands, required this.pilotEvery, required this.chunkBlocks, required this.cells}): super._();
+  
+
+ final  int blockMs;
+ final  Uint32List bands;
+ final  int pilotEvery;
+ final  int chunkBlocks;
+ final  Uint32List cells;
+
+/// Create a copy of CarrierLayout
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CarrierLayout_CellsCopyWith<CarrierLayout_Cells> get copyWith => _$CarrierLayout_CellsCopyWithImpl<CarrierLayout_Cells>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CarrierLayout_Cells&&(identical(other.blockMs, blockMs) || other.blockMs == blockMs)&&const DeepCollectionEquality().equals(other.bands, bands)&&(identical(other.pilotEvery, pilotEvery) || other.pilotEvery == pilotEvery)&&(identical(other.chunkBlocks, chunkBlocks) || other.chunkBlocks == chunkBlocks)&&const DeepCollectionEquality().equals(other.cells, cells));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,blockMs,const DeepCollectionEquality().hash(bands),pilotEvery,chunkBlocks,const DeepCollectionEquality().hash(cells));
+}
+
+@override
+String toString() {
+    return 'CarrierLayout.cells(blockMs: $blockMs, bands: $bands, pilotEvery: $pilotEvery, chunkBlocks: $chunkBlocks, cells: $cells)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CarrierLayout_CellsCopyWith<$Res> implements $CarrierLayoutCopyWith<$Res> {
+  factory $CarrierLayout_CellsCopyWith(CarrierLayout_Cells value, $Res Function(CarrierLayout_Cells) _then) = _$CarrierLayout_CellsCopyWithImpl;
+@useResult
+$Res call({
+ int blockMs, Uint32List bands, int pilotEvery, int chunkBlocks, Uint32List cells
+});
+
+
+
+
+}
+/// @nodoc
+class _$CarrierLayout_CellsCopyWithImpl<$Res>
+    implements $CarrierLayout_CellsCopyWith<$Res> {
+  _$CarrierLayout_CellsCopyWithImpl(this._self, this._then);
+
+  final CarrierLayout_Cells _self;
+  final $Res Function(CarrierLayout_Cells) _then;
+
+/// Create a copy of CarrierLayout
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? blockMs = null,Object? bands = null,Object? pilotEvery = null,Object? chunkBlocks = null,Object? cells = null,}) {
+  return _then(CarrierLayout_Cells(
+blockMs: null == blockMs ? _self.blockMs : blockMs // ignore: cast_nullable_to_non_nullable
+as int,bands: null == bands ? _self.bands : bands // ignore: cast_nullable_to_non_nullable
+as Uint32List,pilotEvery: null == pilotEvery ? _self.pilotEvery : pilotEvery // ignore: cast_nullable_to_non_nullable
+as int,chunkBlocks: null == chunkBlocks ? _self.chunkBlocks : chunkBlocks // ignore: cast_nullable_to_non_nullable
+as int,cells: null == cells ? _self.cells : cells // ignore: cast_nullable_to_non_nullable
+as Uint32List,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$EngineError {
 
 

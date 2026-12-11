@@ -25,6 +25,7 @@ pub mod identity;
 pub mod lock;
 pub mod media;
 pub mod payload;
+pub mod plan;
 pub mod shamir;
 pub mod survival;
 pub mod timelock;

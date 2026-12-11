@@ -1,4 +1,5 @@
 import '../../../core/motion/motion.dart';
+import '../../../core/motion/scene.dart';
 import '../../../engine/engine_gateway.dart';
 
 /// Phase windows over the reveal progress. They overlap on purpose.
@@ -71,7 +72,8 @@ RevealFrame revealFrame({required double p, required MediaFormat format, RevealD
   }
   if (p >= 0.96) step = 4;
   final fills = [for (final (a, b) in revealPhases) segment(p, a, b)];
-  final bits = data?.bitsRead ?? 0;
+  // The same clocks the carrier and the tape run on, over the bits read.
+  final bits = data?.written?.length ?? data?.bitsRead ?? 0;
   final fixed = data?.bytesCorrected ?? 0;
   final msg = data?.message ?? '';
   final letters = msg.replaceAll(' ', '').length;
@@ -93,8 +95,8 @@ RevealFrame revealFrame({required double p, required MediaFormat format, RevealD
     }
   }
   final counter = switch (step) {
-    0 => 'Bloque ${(segment(p, 0, 0.24) * bits).round()} de $bits',
-    1 => 'Bits ${(segment(p, 0.20, 0.48) * bits).round()} de $bits',
+    0 => '${format == MediaFormat.audio ? 'Celda' : 'Bloque'} ${BitTimeline.readClock(bits).head(p).round()} de $bits',
+    1 => 'Bits ${BitTimeline.liftClock(bits).head(p).round()} de $bits',
     2 => 'Bytes reparados ${(smooth(segment(p, 0.58, 0.66)) * fixed).round()} de $fixed',
     3 => 'Letras $shown de $letters',
     _ => 'Mensaje completo',

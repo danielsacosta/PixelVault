@@ -21,6 +21,7 @@ use pv_core::frame::PLAIN;
 use pv_core::lock::{LockKind, LockSpec};
 use pv_core::media::image as qim;
 use pv_core::media::video::{self, EVERY};
+use pv_core::plan::{self, CarrierMap, SealPlan};
 use pv_core::survival::{Channel, Verdict};
 use pv_core::{Error, Result, RgbaImage};
 
@@ -30,6 +31,10 @@ use yuv::Yuv;
 
 /// Long side of the poster the app shows.
 pub const POSTER_SIDE: usize = 640;
+/// Frames at the start of the clip the app shows as a film strip.
+pub const STRIP_FRAMES: usize = 12;
+/// Long side of each frame of the strip.
+pub const STRIP_SIDE: usize = 160;
 
 /// What the app shows of a video before sealing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +46,8 @@ pub struct VideoInfo {
     pub duration_ms: u64,
     pub has_audio: bool,
     pub poster: RgbaImage,
+    /// The first [`STRIP_FRAMES`] frames (fewer if the clip is shorter), small.
+    pub strip: Vec<RgbaImage>,
 }
 
 /// Decoded frames in display order, upright, optionally fitted to the cover size.
@@ -91,7 +98,15 @@ pub fn video_info(file: &[u8]) -> Result<VideoInfo> {
     let src = container::read(file)?;
     let (w, h) = upright(&src);
     let (width, height) = yuv::fitted(w, h).ok_or(Error::UnreadableMedia)?;
-    let first = Frames::new(&src, true)?.next_frame()?.ok_or(Error::UnreadableMedia)?;
+    let mut frames = Frames::new(&src, true)?;
+    let first = frames.next_frame()?.ok_or(Error::UnreadableMedia)?;
+    let mut strip = vec![first.poster(STRIP_SIDE)?];
+    while strip.len() < STRIP_FRAMES {
+        match frames.next_frame()? {
+            Some(f) => strip.push(f.poster(STRIP_SIDE)?),
+            None => break,
+        }
+    }
     Ok(VideoInfo {
         width,
         height,
@@ -99,6 +114,7 @@ pub fn video_info(file: &[u8]) -> Result<VideoInfo> {
         duration_ms: src.duration_ms(),
         has_audio: src.audio.is_some(),
         poster: first.poster(POSTER_SIDE)?,
+        strip,
     })
 }
 
@@ -189,15 +205,28 @@ fn encode(src: &Source, fit: bool, bits: &[u8], q: Quality, tail: Option<Quality
 
 /// Hides `message` in a video file. Returns the sealed MP4.
 pub fn seal_video(file: &[u8], message: &str, lock: &LockSpec, sender: Option<&Sender>) -> Result<Vec<u8>> {
+    seal_video_with(file, &api::seal_bits(message, lock, sender, PLAIN)?)
+}
+
+/// The seal of `message` in a video file: the bits and where they go
+/// (see [`pv_core::plan`]). Write them with [`seal_video_with`].
+pub fn plan_video(file: &[u8], message: &str, lock: &LockSpec, sender: Option<&Sender>) -> Result<SealPlan> {
     let src = container::read(file)?;
-    let bits = api::seal_bits(message, lock, sender, PLAIN)?;
+    let (w, h) = upright(&src);
+    let (fw, fh) = yuv::fitted(w, h).ok_or(Error::UnreadableMedia)?;
+    plan::plan_video(fw, fh, src.units.len(), message, lock, sender)
+}
+
+/// Writes the bits of a [`plan_video`] into a video file. Returns the sealed MP4.
+pub fn seal_video_with(file: &[u8], bits: &[u8]) -> Result<Vec<u8>> {
+    let src = container::read(file)?;
     let (w, h) = upright(&src);
     let (fw, fh) = yuv::fitted(w, h).ok_or(Error::UnreadableMedia)?;
     let available = video::capacity_bits(src.units.len(), fw, fh);
     if bits.len() > available {
         return Err(Error::CapacityExceeded { needed: bits.len().div_ceil(8), available: available / 8 });
     }
-    let sealed = encode(&src, true, &bits, h264::SEAL, Some(h264::TAIL), usize::MAX)?;
+    let sealed = encode(&src, true, bits, h264::SEAL, Some(h264::TAIL), usize::MAX)?;
     read_video(&container::read(&sealed)?)?;
     Ok(sealed)
 }
@@ -232,6 +261,7 @@ fn read_video(src: &Source) -> Result<Found> {
     }
     found.map(|mut f| {
         f.report.blocks_read = f.report.bits_read;
+        f.report.map = Some(CarrierMap::video(w, h, f.report.bits_read));
         f
     })
 }
@@ -344,6 +374,23 @@ pub(crate) mod tests {
         let info = video_info(&sealed).unwrap();
         assert_eq!((info.width, info.height, info.frames), (320, 240, 30));
         assert!(reveal_video(&file, &Unlock::NONE).is_err(), "a clean video holds nothing");
+    }
+
+    #[test]
+    fn the_plan_is_what_the_seal_writes_and_the_reveal_reads() {
+        let file = sample_mp4(30, 320, 240);
+        let plan = plan_video(&file, "Andén 4", &LockSpec::Open, None).unwrap();
+        assert_eq!(plan.map, CarrierMap::video(320, 240, plan.bits.len()));
+        let sealed = seal_video_with(&file, &plan.bits).unwrap();
+        let out = reveal_video(&sealed, &Unlock::NONE).unwrap();
+        assert_eq!(out.message, "Andén 4");
+        assert_eq!(out.report.bits, plan.bits);
+        assert_eq!(out.report.map, Some(plan.map));
+        let info = video_info(&file).unwrap();
+        assert_eq!(info.strip.len(), STRIP_FRAMES);
+        assert_eq!((info.strip[0].width, info.strip[0].height), (STRIP_SIDE as u32, 120));
+        assert_eq!(video_info(&sample_mp4(5, 320, 240)).unwrap().strip.len(), 5);
+        assert!(plan_video(b"nope", "x", &LockSpec::Open, None).is_err());
     }
 
     #[test]

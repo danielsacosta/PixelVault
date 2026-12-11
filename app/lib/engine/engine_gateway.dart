@@ -63,7 +63,8 @@ class TimePuzzle {
   final int squarings;
 }
 
-/// A picked audio clip: its length and a spectrogram to draw.
+/// A picked audio clip: its length, a spectrogram, and the real waveform and
+/// block detail the seal animation draws.
 class AudioClip {
   const AudioClip({
     required this.rate,
@@ -73,7 +74,16 @@ class AudioClip {
     required this.spectrum,
     required this.columns,
     required this.rows,
+    this.detail = const [],
+    this.wave = const [],
   });
+
+  /// Milliseconds per [detail] block and per [wave] pair.
+  static const detailMs = 40;
+  static const waveMs = 20;
+
+  /// Bands per [detail] block.
+  static const detailBands = 16;
 
   final int rate;
   final int channels;
@@ -86,11 +96,28 @@ class AudioClip {
   final int rows;
 
   int level(int column, int row) => spectrum[column * rows + row];
+
+  /// Real energy (0–255) per 40 ms block × [detailBands] bands, low band first.
+  final List<int> detail;
+
+  /// Real waveform: (min, max) per 20 ms, 0–255, 128 is silence.
+  final List<int> wave;
+
+  int get detailBlocks => detail.length ~/ detailBands;
+  int get wavePairs => wave.length ~/ 2;
 }
 
 /// A picked video: the size it will have once sealed, its length and a poster.
 class VideoClip {
-  const VideoClip({required this.width, required this.height, required this.frames, required this.durationMs, required this.hasAudio, required this.poster});
+  const VideoClip({
+    required this.width,
+    required this.height,
+    required this.frames,
+    required this.durationMs,
+    required this.hasAudio,
+    required this.poster,
+    this.strip = const [],
+  });
 
   final int width;
   final int height;
@@ -98,6 +125,69 @@ class VideoClip {
   final int durationMs;
   final bool hasAudio;
   final PvImage poster;
+
+  /// The first frames of the clip, small (12 at most).
+  final List<PvImage> strip;
+}
+
+/// Where a carrier keeps each written bit, in order (spec/03-engine.md § Plan).
+sealed class CarrierMap {
+  const CarrierMap();
+}
+
+/// One bit per 8×8 block, row by row from the top left, filling [frames] in order
+/// (a photo is frame 0; a video 0, 3, 6… as many as the bits need).
+class BlockMap extends CarrierMap {
+  const BlockMap({required this.columns, required this.rows, required this.frames});
+
+  final int columns;
+  final int rows;
+  final List<int> frames;
+
+  int get perFrame => columns * rows;
+}
+
+/// Audio: written bit `i` moves the energy of band [band] in time block [block].
+class CellMap extends CarrierMap {
+  const CellMap({required this.blockMs, required this.bands, required this.pilotEvery, required this.chunkBlocks, required this.cells});
+
+  final int blockMs;
+
+  /// (low, high) Hz per band.
+  final List<(int, int)> bands;
+  final int pilotEvery;
+  final int chunkBlocks;
+
+  /// Pairs (block, band), flattened.
+  final List<int> cells;
+
+  int get length => cells.length ~/ 2;
+  int block(int i) => cells[2 * i];
+  int band(int i) => cells[2 * i + 1];
+
+  /// One past the last block any cell touches.
+  int get blocks {
+    var top = 0;
+    for (var i = 0; i < length; i++) {
+      if (block(i) >= top) top = block(i) + 1;
+    }
+    return top;
+  }
+
+  bool isPilot(int block) => pilotEvery > 0 && block % pilotEvery == 0;
+}
+
+/// The exact bits a seal writes and where; written by the `seal…With` methods.
+class SealPlan {
+  const SealPlan({required this.bits, required this.written, required this.map, this.layout = 0});
+
+  /// The framed bits (container plus Reed-Solomon parity).
+  final Uint8List bits;
+
+  /// What lands in the carrier, in [map] order: the bits, or their code in audio.
+  final Uint8List written;
+  final CarrierMap map;
+  final int layout;
 }
 
 /// Your identity when sealing: the keystore secret and your name.
@@ -137,7 +227,16 @@ class QrMatrix {
 
 /// What a reveal returns: the message plus real numbers for the animation.
 class RevealData {
-  const RevealData({required this.message, required this.hint, required this.lock, required this.bitsRead, required this.bytesCorrected, this.sender});
+  const RevealData({
+    required this.message,
+    required this.hint,
+    required this.lock,
+    required this.bitsRead,
+    required this.bytesCorrected,
+    this.sender,
+    this.written,
+    this.map,
+  });
 
   final String message;
   final String hint;
@@ -145,6 +244,10 @@ class RevealData {
   final int bitsRead;
   final int bytesCorrected;
   final SenderCard? sender;
+
+  /// What the carrier held, as read, in [map] order.
+  final Uint8List? written;
+  final CarrierMap? map;
 }
 
 class Inspection {
@@ -194,6 +297,12 @@ abstract interface class EngineGateway {
   Future<PvImage> sealImage(PvImage cover, String message, LockChoice lock, {SealSender? sender});
   Future<Inspection> inspectImage(PvImage image);
 
+  /// The exact bits sealing [message] in a [width]×[height] photo writes, and where.
+  Future<SealPlan> planImage(int width, int height, String message, LockChoice lock, {SealSender? sender});
+
+  /// Writes the bits of a [planImage] into [cover].
+  Future<PvImage> sealImageWith(PvImage cover, SealPlan plan);
+
   /// [Unlock.password] opens "Clave", [Unlock.identity] (this phone's secret)
   /// "Solo para" and [Unlock.time] (the finished puzzle) "Tiempo".
   Future<RevealData> revealImage(PvImage image, Unlock unlock);
@@ -241,6 +350,12 @@ abstract interface class EngineGateway {
   /// Hides [message] in an audio file; returns the sealed clip as WAV.
   Future<Uint8List> sealAudio(Uint8List file, String message, LockChoice lock, {SealSender? sender});
   Future<Inspection> inspectAudio(Uint8List file);
+
+  /// The exact bits sealing [message] in [clip] writes, and where.
+  Future<SealPlan> planAudio(AudioClip clip, String message, LockChoice lock, {SealSender? sender});
+
+  /// Writes the bits of a [planAudio]; returns the sealed WAV.
+  Future<Uint8List> sealAudioWith(Uint8List file, SealPlan plan);
   Future<RevealData> revealAudio(Uint8List file, Unlock unlock);
 
   /// Whether the message survives each app's voice notes.
@@ -253,6 +368,12 @@ abstract interface class EngineGateway {
   /// Hides [message] in a video; returns the sealed MP4.
   Future<Uint8List> sealVideo(Uint8List file, String message, LockChoice lock, {SealSender? sender});
   Future<Inspection> inspectVideo(Uint8List file);
+
+  /// The exact bits sealing [message] in a video file writes, and where.
+  Future<SealPlan> planVideo(Uint8List file, String message, LockChoice lock, {SealSender? sender});
+
+  /// Writes the bits of a [planVideo]; returns the sealed MP4.
+  Future<Uint8List> sealVideoWith(Uint8List file, SealPlan plan);
   Future<RevealData> revealVideo(Uint8List file, Unlock unlock);
   Future<List<ChannelSurvival>> videoSurvival(Uint8List sealed);
 

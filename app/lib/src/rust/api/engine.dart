@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'engine.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `as_unlock`, `image`, `key32`, `sealing`, `verdicts`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// Maximum message bytes (open lock) for an image of this size.
 int capacityImage({required int width, required int height}) => RustLib.instance.api.crateApiEngineCapacityImage(width: width, height: height);
@@ -29,6 +29,14 @@ Future<Uint8List> sealImage({
   required SealLock lock,
   SealSender? sender,
 }) => RustLib.instance.api.crateApiEngineSealImage(width: width, height: height, rgba: rgba, message: message, lock: lock, sender: sender);
+
+/// The exact bits sealing `message` in a `width`×`height` photo writes, and where.
+Future<SealPlan> planImage({required int width, required int height, required String message, required SealLock lock, SealSender? sender}) =>
+    RustLib.instance.api.crateApiEnginePlanImage(width: width, height: height, message: message, lock: lock, sender: sender);
+
+/// Writes the bits of a [`plan_image`]; returns the new RGBA pixels.
+Future<Uint8List> sealImageWith({required int width, required int height, required List<int> rgba, required List<int> bits}) =>
+    RustLib.instance.api.crateApiEngineSealImageWith(width: width, height: height, rgba: rgba, bits: bits);
 
 /// Reads lock kind and hint without opening the message.
 Future<InspectResult> inspectImage({required int width, required int height, required List<int> rgba}) =>
@@ -66,6 +74,14 @@ int audioMessageCapacity({required BigInt frames, required int rate, required Fo
 Future<Uint8List> sealAudio({required List<int> file, required String message, required SealLock lock, SealSender? sender}) =>
     RustLib.instance.api.crateApiEngineSealAudio(file: file, message: message, lock: lock, sender: sender);
 
+/// The exact bits sealing `message` in a clip of `frames` samples at `rate` writes, and where.
+Future<SealPlan> planAudio({required BigInt frames, required int rate, required String message, required SealLock lock, SealSender? sender}) =>
+    RustLib.instance.api.crateApiEnginePlanAudio(frames: frames, rate: rate, message: message, lock: lock, sender: sender);
+
+/// Writes the bits of a [`plan_audio`] with its layout; returns the sealed WAV.
+Future<Uint8List> sealAudioWith({required List<int> file, required List<int> bits, required int layout}) =>
+    RustLib.instance.api.crateApiEngineSealAudioWith(file: file, bits: bits, layout: layout);
+
 /// Lock and hint of the secret in an audio file.
 Future<InspectResult> inspectAudio({required List<int> file}) => RustLib.instance.api.crateApiEngineInspectAudio(file: file);
 
@@ -99,6 +115,13 @@ int videoMessageCapacity({
 /// Hides `message` in a video; returns the sealed MP4.
 Future<Uint8List> sealVideo({required List<int> file, required String message, required SealLock lock, SealSender? sender}) =>
     RustLib.instance.api.crateApiEngineSealVideo(file: file, message: message, lock: lock, sender: sender);
+
+/// The exact bits sealing `message` in a video writes, and where.
+Future<SealPlan> planVideo({required List<int> file, required String message, required SealLock lock, SealSender? sender}) =>
+    RustLib.instance.api.crateApiEnginePlanVideo(file: file, message: message, lock: lock, sender: sender);
+
+/// Writes the bits of a [`plan_video`]; returns the sealed MP4.
+Future<Uint8List> sealVideoWith({required List<int> file, required List<int> bits}) => RustLib.instance.api.crateApiEngineSealVideoWith(file: file, bits: bits);
 
 /// Lock and hint of the secret in a video.
 Future<InspectResult> inspectVideo({required List<int> file}) => RustLib.instance.api.crateApiEngineInspectVideo(file: file);
@@ -156,6 +179,13 @@ class AudioClip {
   final int columns;
   final int rows;
 
+  /// Real energy per 40 ms block × 16 bands (0–255), block by block, low
+  /// band first. Always set; optional so the Dart type takes it as a named extra.
+  final Uint8List? detail;
+
+  /// Real waveform: (min, max) per 20 ms, 0–255, 128 is silence. Always set.
+  final Uint8List? wave;
+
   const AudioClip({
     required this.rate,
     required this.channels,
@@ -164,10 +194,21 @@ class AudioClip {
     required this.spectrum,
     required this.columns,
     required this.rows,
+    this.detail,
+    this.wave,
   });
 
   @override
-  int get hashCode => rate.hashCode ^ channels.hashCode ^ frames.hashCode ^ durationMs.hashCode ^ spectrum.hashCode ^ columns.hashCode ^ rows.hashCode;
+  int get hashCode =>
+      rate.hashCode ^
+      channels.hashCode ^
+      frames.hashCode ^
+      durationMs.hashCode ^
+      spectrum.hashCode ^
+      columns.hashCode ^
+      rows.hashCode ^
+      detail.hashCode ^
+      wave.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -180,7 +221,27 @@ class AudioClip {
           durationMs == other.durationMs &&
           spectrum == other.spectrum &&
           columns == other.columns &&
-          rows == other.rows;
+          rows == other.rows &&
+          detail == other.detail &&
+          wave == other.wave;
+}
+
+@freezed
+sealed class CarrierLayout with _$CarrierLayout {
+  const CarrierLayout._();
+
+  /// One bit per 8×8 block, row by row from the top left, filling `frames` in order.
+  const factory CarrierLayout.blocks({required int columns, required int rows, required Uint32List frames}) = CarrierLayout_Blocks;
+
+  /// Audio: written bit `i` lives in time block `cells[2i]`, band `cells[2i+1]`.
+  /// `bands` holds (low, high) Hz pairs; every `pilot_every`-th block is a pilot.
+  const factory CarrierLayout.cells({
+    required int blockMs,
+    required Uint32List bands,
+    required int pilotEvery,
+    required int chunkBlocks,
+    required Uint32List cells,
+  }) = CarrierLayout_Cells;
 }
 
 /// Measured survival of a sealed image on one channel.
@@ -292,6 +353,11 @@ class RevealResult {
   final int bitsRead;
   final int bytesCorrected;
 
+  /// The bits read from the carrier, in map order (the code, in audio).
+  /// Set whenever `map` is.
+  final Uint8List? written;
+  final CarrierLayout? map;
+
   const RevealResult({
     required this.message,
     required this.hint,
@@ -300,10 +366,21 @@ class RevealResult {
     required this.blocksRead,
     required this.bitsRead,
     required this.bytesCorrected,
+    this.written,
+    this.map,
   });
 
   @override
-  int get hashCode => message.hashCode ^ hint.hashCode ^ lock.hashCode ^ sender.hashCode ^ blocksRead.hashCode ^ bitsRead.hashCode ^ bytesCorrected.hashCode;
+  int get hashCode =>
+      message.hashCode ^
+      hint.hashCode ^
+      lock.hashCode ^
+      sender.hashCode ^
+      blocksRead.hashCode ^
+      bitsRead.hashCode ^
+      bytesCorrected.hashCode ^
+      written.hashCode ^
+      map.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -316,7 +393,9 @@ class RevealResult {
           sender == other.sender &&
           blocksRead == other.blocksRead &&
           bitsRead == other.bitsRead &&
-          bytesCorrected == other.bytesCorrected;
+          bytesCorrected == other.bytesCorrected &&
+          written == other.written &&
+          map == other.map;
 }
 
 /// Who sent a revealed secret; `verified` only when the engine proved it.
@@ -349,6 +428,26 @@ sealed class SealLock with _$SealLock {
   /// "Tiempo": opening takes this many sequential squarings
   /// (see [`time_lock_squarings`]).
   const factory SealLock.time({required BigInt squarings}) = SealLock_Time;
+}
+
+/// The exact bits a seal will write and where; pass `bits` back to `seal_*_with`.
+class SealPlan {
+  final Uint8List bits;
+
+  /// What lands in the carrier, in map order (the bits, or their code in audio).
+  final Uint8List written;
+  final CarrierLayout map;
+  final int layout;
+
+  const SealPlan({required this.bits, required this.written, required this.map, required this.layout});
+
+  @override
+  int get hashCode => bits.hashCode ^ written.hashCode ^ map.hashCode ^ layout.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SealPlan && runtimeType == other.runtimeType && bits == other.bits && written == other.written && map == other.map && layout == other.layout;
 }
 
 /// Your identity when sealing: secret key (from the keystore) and name.
@@ -416,10 +515,21 @@ class VideoClip {
   final bool hasAudio;
   final ImageData poster;
 
-  const VideoClip({required this.width, required this.height, required this.frames, required this.durationMs, required this.hasAudio, required this.poster});
+  /// The first frames of the clip, small (12 at most). Always set.
+  final List<ImageData>? strip;
+
+  const VideoClip({
+    required this.width,
+    required this.height,
+    required this.frames,
+    required this.durationMs,
+    required this.hasAudio,
+    required this.poster,
+    this.strip,
+  });
 
   @override
-  int get hashCode => width.hashCode ^ height.hashCode ^ frames.hashCode ^ durationMs.hashCode ^ hasAudio.hashCode ^ poster.hashCode;
+  int get hashCode => width.hashCode ^ height.hashCode ^ frames.hashCode ^ durationMs.hashCode ^ hasAudio.hashCode ^ poster.hashCode ^ strip.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -431,5 +541,6 @@ class VideoClip {
           frames == other.frames &&
           durationMs == other.durationMs &&
           hasAudio == other.hasAudio &&
-          poster == other.poster;
+          poster == other.poster &&
+          strip == other.strip;
 }

@@ -39,7 +39,7 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
   - Pie: **Compartir** (abre la hoja del sistema con el archivo) y una fila Guardar · Bóveda · Inicio. **Guardar** pregunta dónde guardarlo y confirma "Guardada. Compártela como archivo para que llegue intacta." (audio y video: "Guardado. Compártelo como archivo para que llegue intacto.").
 - **Salir a mitad de camino:** si sales mientras el motor sella o mide, el secreto sellado igual queda en la bóveda y la app no falla.
 - **CA:** sin archivo, mensaje vacío o largo bloquea; Clave sin respuesta bloquea; sellar llama al motor una vez; error de capacidad muestra "El mensaje no cabe en este archivo."; compartir y guardar entregan el mismo archivo (`.png`, `.wav`, `.mp4`) que guarda la bóveda; Tiempo sella con el trabajo que este celular hace en el tiempo elegido.
-- **Keys:** `hide`, `hide-pick`, `hide-loading`, `hide-message`, `hide-next`, `lock-prev`, `lock-next`, `lock-name`, `lock-hint`, `lock-password`, `lock-to-<i>`, `lock-connect`, `lock-time-<i>`, `seal-hold`, `sealed`, `survival-<canal>` (`whatsApp`, `telegram`, `instagram`, `direct`), `sealed-share`, `sealed-save`, `sealed-notice`, `sealed-vault`, `sealed-home`.
+- **Keys:** `hide`, `hide-pick`, `hide-loading`, `hide-message`, `hide-next`, `lock-prev`, `lock-next`, `lock-name`, `lock-hint`, `lock-password`, `lock-to-<i>`, `lock-connect`, `lock-time-<i>`, `seal-hold`, `seal-tape` (el mensaje y su cinta de bits), `seal-count` ("Tu mensaje cifrado son N bits. Mantén para escribirlos." → "Bit i de N. Si sueltas, se pausa." → "Los N bits están dentro."), `sealed`, `survival-<canal>` (`whatsApp`, `telegram`, `instagram`, `direct`), `sealed-share`, `sealed-save`, `sealed-notice`, `sealed-vault`, `sealed-home`.
 
 ## 3 · Revelar ✅ (imagen, audio y video)
 `/reveal/:id` · `features/reveal/`.
@@ -64,7 +64,7 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 - Un Solo para que no es tuyo: "Este secreto es para otra persona.". Tu propia copia de un Solo para: "Lo sellaste para Bea. Solo su celular puede abrirlo.".
 - Encabezado: volver, **Compartir** (otra vez el mismo archivo), **Borrar** y "!". Borrar pide confirmar: "Se borra de tu celular. Las copias que ya compartiste siguen existiendo.". Al confirmar, vuelve a la pantalla anterior.
 - **CA:** sin clave correcta no hay mensaje; con la clave correcta, al mantener aparece el texto exacto; archivo sin secreto → "Este archivo no guarda ningún secreto."; borrar solo ocurre después de confirmar y quita el archivo del disco; Tiempo no abre antes de terminar el trabajo, y al salir y volver no lo empieza de nuevo.
-- **Keys:** `reveal`, `reveal-key`, `reveal-key-submit`, `reveal-error`, `reveal-hold`, `reveal-message`, `reveal-replay`, `reveal-share`, `reveal-delete`, `reveal-delete-confirm`, `reveal-from`, `reveal-request`, `reveal-time`.
+- **Keys:** `reveal`, `reveal-key`, `reveal-key-submit`, `reveal-error`, `reveal-hold`, `reveal-message`, `reveal-tape` (la cinta de bits leídos que se convierte en el texto), `reveal-replay`, `reveal-share`, `reveal-delete`, `reveal-delete-confirm`, `reveal-from`, `reveal-request`, `reveal-time`.
 
 ## 3b · Recibir ✅
 `/inbox` · `features/inbox/`. Va entre "tengo un archivo" y la revelación.

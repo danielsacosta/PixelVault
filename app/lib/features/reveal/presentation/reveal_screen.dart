@@ -15,8 +15,10 @@ import '../../../core/design/widgets/pv_field.dart';
 import '../../../core/design/widgets/pv_page.dart';
 import '../../../core/design/widgets/spectrogram.dart';
 import '../../../core/design/widgets/status_mark.dart';
+import '../../../core/motion/bit_stream.dart';
 import '../../../core/motion/carrier_view.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/motion/scene.dart';
 import '../../../core/testing/keys.dart';
 import '../../../data/vault_repository.dart';
 import '../../../engine/engine_gateway.dart';
@@ -41,6 +43,9 @@ class RevealScreen extends ConsumerStatefulWidget {
 class _RevealScreenState extends ConsumerState<RevealScreen> {
   final _key = TextEditingController();
   double _p = 0;
+
+  /// Joins the carrier and the bit tape, so each bit read flies to the text.
+  final _link = BitLink();
 
   @override
   void dispose() {
@@ -94,91 +99,111 @@ class _RevealScreenState extends ConsumerState<RevealScreen> {
           ? _Failure(message: s.error ?? 'No se pudo abrir.')
           : frame == null
           ? const SizedBox()
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: _frameHeight,
-                  child: ClipPath(
-                    clipper: const PixelClipper(4),
-                    child: CarrierView(
-                      photo: s.picture?.photo,
-                      backdrop: clip == null ? null : Spectrogram(levels: clip.spectrum, columns: clip.columns, rows: clip.rows),
-                      kind: switch (format) {
-                        MediaFormat.audio => CarrierKind.audio,
-                        MediaFormat.video => CarrierKind.video,
-                        _ => CarrierKind.photo,
-                      },
-                      spectrum: clip == null ? null : SpectrumLevels(clip.spectrum, clip.columns, clip.rows),
-                      mode: CarrierMode.reveal,
-                      progress: p,
-                      working: time != null || (!ready && _p >= revealWaitCap),
-                      done: done,
+          : BitStage(
+              link: _link,
+              bits: s.data?.written ?? const [],
+              mode: BitDirection.reveal,
+              p: p,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: _frameHeight,
+                    child: ClipPath(
+                      clipper: const PixelClipper(4),
+                      child: CarrierView(
+                        photo: s.picture?.photo,
+                        backdrop: clip == null ? null : Spectrogram(levels: clip.spectrum, columns: clip.columns, rows: clip.rows),
+                        kind: switch (format) {
+                          MediaFormat.audio => CarrierKind.audio,
+                          MediaFormat.video => CarrierKind.video,
+                          _ => CarrierKind.photo,
+                        },
+                        spectrum: clip == null ? null : SpectrumLevels(clip.spectrum, clip.columns, clip.rows),
+                        mode: CarrierMode.reveal,
+                        progress: p,
+                        working: time != null || (!ready && _p >= revealWaitCap),
+                        done: done,
+                        scene: CarrierScene(
+                          map: s.data?.map,
+                          written: s.data?.written,
+                          width: s.picture?.width ?? 0,
+                          height: s.picture?.height ?? 0,
+                          frames: s.picture?.frames ?? const [],
+                          clip: clip,
+                        ),
+                        link: _link,
+                      ),
                     ),
                   ),
-                ),
-                if (time != null) ...[const SizedBox(height: PvSpace.l), _TimeBlock(time: time)],
-                const SizedBox(height: PvSpace.l),
-                _Origin(mine: item?.mine ?? false, card: s.data?.sender, toName: item?.toName),
-                const SizedBox(height: PvSpace.m),
-                Text(done ? 'Revelado' : frame.labels[frame.step.clamp(0, 3)], style: PvType.title),
-                const SizedBox(height: PvSpace.m),
-                Row(
-                  children: [
-                    for (var i = 0; i < 4; i++) ...[
-                      if (i > 0) const SizedBox(width: PvSpace.xs),
-                      Expanded(
-                        child: Container(
-                          height: 8,
-                          color: PvColors.surface3,
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: frame.fills[i],
-                            child: Container(color: PvColors.accent),
+                  if (time != null) ...[const SizedBox(height: PvSpace.l), _TimeBlock(time: time)],
+                  const SizedBox(height: PvSpace.l),
+                  _Origin(mine: item?.mine ?? false, card: s.data?.sender, toName: item?.toName),
+                  const SizedBox(height: PvSpace.m),
+                  Text(done ? 'Revelado' : frame.labels[frame.step.clamp(0, 3)], style: PvType.title),
+                  const SizedBox(height: PvSpace.m),
+                  Row(
+                    children: [
+                      for (var i = 0; i < 4; i++) ...[
+                        if (i > 0) const SizedBox(width: PvSpace.xs),
+                        Expanded(
+                          child: Container(
+                            height: 8,
+                            color: PvColors.surface3,
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: frame.fills[i],
+                              child: Container(color: PvColors.accent),
+                            ),
                           ),
                         ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: PvSpace.s),
+                  Text(frame.counter, style: PvType.caption),
+                  const SizedBox(height: PvSpace.m),
+                  PixelBox(
+                    color: PvColors.surface1,
+                    padding: const EdgeInsets.all(PvSpace.l - 2),
+                    child: BitTape(
+                      key: PvKeys.revealTape,
+                      bits: s.data?.written ?? const [],
+                      mode: BitDirection.reveal,
+                      p: p,
+                      link: _link,
+                      minHeight: 72,
+                      child: Text(
+                        frame.text.isEmpty ? '· · · · · ·' : frame.text,
+                        key: PvKeys.revealMessage,
+                        style: PvType.heading.copyWith(color: done ? PvColors.ink : PvColors.accentLight),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: PvSpace.m),
+                  Text(frame.caption, style: PvType.label.copyWith(color: PvColors.inkMuted)),
+                  if (item != null && item.request == RequestState.pending && done) ...[const SizedBox(height: PvSpace.l), _RequestBanner(item: item)],
+                  if (s.status == RevealStatus.needsKey) ...[
+                    const SizedBox(height: PvSpace.l),
+                    if (s.hint.isNotEmpty) ...[Text('Pista: ${s.hint}', style: PvType.body), const SizedBox(height: PvSpace.s)],
+                    PvField(
+                      key: PvKeys.revealKey,
+                      controller: _key,
+                      hint: 'La clave',
+                      obscure: true,
+                      onSubmitted: (_) => ref.read(provider.notifier).submitKey(_key.text),
+                    ),
+                    if (s.error != null) ...[
+                      const SizedBox(height: PvSpace.s),
+                      Text(
+                        s.error!,
+                        key: PvKeys.revealError,
+                        style: PvType.label.copyWith(color: PvColors.sand),
                       ),
                     ],
                   ],
-                ),
-                const SizedBox(height: PvSpace.s),
-                Text(frame.counter, style: PvType.caption),
-                const SizedBox(height: PvSpace.m),
-                PixelBox(
-                  color: PvColors.surface1,
-                  padding: const EdgeInsets.all(PvSpace.l - 2),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 72),
-                    child: Text(
-                      frame.text.isEmpty ? '· · · · · ·' : frame.text,
-                      key: PvKeys.revealMessage,
-                      style: PvType.heading.copyWith(color: done ? PvColors.ink : PvColors.accentLight),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: PvSpace.m),
-                Text(frame.caption, style: PvType.label.copyWith(color: PvColors.inkMuted)),
-                if (item != null && item.request == RequestState.pending && done) ...[const SizedBox(height: PvSpace.l), _RequestBanner(item: item)],
-                if (s.status == RevealStatus.needsKey) ...[
-                  const SizedBox(height: PvSpace.l),
-                  if (s.hint.isNotEmpty) ...[Text('Pista: ${s.hint}', style: PvType.body), const SizedBox(height: PvSpace.s)],
-                  PvField(
-                    key: PvKeys.revealKey,
-                    controller: _key,
-                    hint: 'La clave',
-                    obscure: true,
-                    onSubmitted: (_) => ref.read(provider.notifier).submitKey(_key.text),
-                  ),
-                  if (s.error != null) ...[
-                    const SizedBox(height: PvSpace.s),
-                    Text(
-                      s.error!,
-                      key: PvKeys.revealError,
-                      style: PvType.label.copyWith(color: PvColors.sand),
-                    ),
-                  ],
                 ],
-              ],
+              ),
             ),
       footer: failed || frame == null
           ? null

@@ -29,14 +29,26 @@ extension Carriers on EngineGateway {
   Future<Picture> pictureOf(MediaFormat format, Uint8List file) async => switch (format) {
     MediaFormat.image => Picture(photo: file),
     MediaFormat.audio => Picture(clip: await audioInfo(file)),
-    MediaFormat.video => Picture(photo: await encodePng((await videoInfo(file)).poster)),
+    MediaFormat.video => await _film(file),
   };
+
+  Future<Picture> _film(Uint8List file) async {
+    final v = await videoInfo(file);
+    return Picture(photo: await encodePng(v.poster), frames: [for (final f in v.strip) await encodePng(f)], width: v.width, height: v.height);
+  }
 }
 
 /// An encoded image to show, or an audio clip whose spectrogram is drawn.
 class Picture {
-  const Picture({this.photo, this.clip});
+  const Picture({this.photo, this.clip, this.frames = const [], this.width = 0, this.height = 0});
 
   final Uint8List? photo;
   final AudioClip? clip;
+
+  /// A video's first frames (PNG), for its film strip.
+  final List<Uint8List> frames;
+
+  /// A video's size as sealed (what its blocks count over); 0 when unknown.
+  final int width;
+  final int height;
 }

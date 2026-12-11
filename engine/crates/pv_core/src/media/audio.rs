@@ -188,7 +188,7 @@ impl Layout {
 
     /// Where cell `i` lives: (block, band). Neighbouring cells are
     /// [`STRIDE`] data blocks apart; pilots are skipped.
-    fn cell(&self, i: usize) -> (usize, usize) {
+    pub fn cell(&self, i: usize) -> (usize, usize) {
         let (n, d) = (self.chunk_cells(), self.data_blocks());
         let (chunk, j) = (i / n, i % n);
         let band = j / d;

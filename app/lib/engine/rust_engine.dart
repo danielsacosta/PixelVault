@@ -33,6 +33,16 @@ class RustEngine implements EngineGateway {
       _guard(() async => mapReveal(await rust.revealImage(width: image.width, height: image.height, rgba: image.rgba, unlock: unlockWith(unlock))));
 
   @override
+  Future<SealPlan> planImage(int width, int height, String message, LockChoice lock, {SealSender? sender}) =>
+      _guard(() async => mapPlan(await rust.planImage(width: width, height: height, message: message, lock: sealLock(lock), sender: _sender(sender))));
+
+  @override
+  Future<PvImage> sealImageWith(PvImage cover, SealPlan plan) => _guard(() async {
+    final out = await rust.sealImageWith(width: cover.width, height: cover.height, rgba: cover.rgba, bits: plan.bits);
+    return PvImage(width: cover.width, height: cover.height, rgba: Uint8List.fromList(out));
+  });
+
+  @override
   Uint8List identityNew() => Uint8List.fromList(rust.identityNew());
 
   @override
@@ -105,6 +115,15 @@ class RustEngine implements EngineGateway {
       _guard(() => rust.sealAudio(file: file, message: message, lock: sealLock(lock), sender: _sender(sender)));
 
   @override
+  Future<SealPlan> planAudio(AudioClip clip, String message, LockChoice lock, {SealSender? sender}) => _guard(
+    () async =>
+        mapPlan(await rust.planAudio(frames: BigInt.from(clip.frames), rate: clip.rate, message: message, lock: sealLock(lock), sender: _sender(sender))),
+  );
+
+  @override
+  Future<Uint8List> sealAudioWith(Uint8List file, SealPlan plan) => _guard(() => rust.sealAudioWith(file: file, bits: plan.bits, layout: plan.layout));
+
+  @override
   Future<Inspection> inspectAudio(Uint8List file) => _guard(() async => mapInspection(await rust.inspectAudio(file: file)));
 
   @override
@@ -130,6 +149,13 @@ class RustEngine implements EngineGateway {
   @override
   Future<Uint8List> sealVideo(Uint8List file, String message, LockChoice lock, {SealSender? sender}) =>
       _guard(() => rust.sealVideo(file: file, message: message, lock: sealLock(lock), sender: _sender(sender)));
+
+  @override
+  Future<SealPlan> planVideo(Uint8List file, String message, LockChoice lock, {SealSender? sender}) =>
+      _guard(() async => mapPlan(await rust.planVideo(file: file, message: message, lock: sealLock(lock), sender: _sender(sender))));
+
+  @override
+  Future<Uint8List> sealVideoWith(Uint8List file, SealPlan plan) => _guard(() => rust.sealVideoWith(file: file, bits: plan.bits));
 
   @override
   Future<Inspection> inspectVideo(Uint8List file) => _guard(() async => mapInspection(await rust.inspectVideo(file: file)));
@@ -177,8 +203,24 @@ class RustEngine implements EngineGateway {
       bitsRead: r.bitsRead,
       bytesCorrected: r.bytesCorrected,
       sender: s == null ? null : SenderCard(public: Uint8List.fromList(s.public), name: s.name, verified: s.verified),
+      written: r.written == null ? null : Uint8List.fromList(r.written!),
+      map: r.map == null ? null : mapCarrier(r.map!),
     );
   }
+
+  static SealPlan mapPlan(rust.SealPlan p) =>
+      SealPlan(bits: Uint8List.fromList(p.bits), written: Uint8List.fromList(p.written), map: mapCarrier(p.map), layout: p.layout);
+
+  static CarrierMap mapCarrier(rust.CarrierLayout m) => switch (m) {
+    rust.CarrierLayout_Blocks(:final columns, :final rows, :final frames) => BlockMap(columns: columns, rows: rows, frames: List.of(frames)),
+    rust.CarrierLayout_Cells(:final blockMs, :final bands, :final pilotEvery, :final chunkBlocks, :final cells) => CellMap(
+      blockMs: blockMs,
+      bands: [for (var i = 0; i + 1 < bands.length; i += 2) (bands[i], bands[i + 1])],
+      pilotEvery: pilotEvery,
+      chunkBlocks: chunkBlocks,
+      cells: List.of(cells),
+    ),
+  };
 
   static List<ChannelSurvival> mapSurvival(List<rust.ChannelSurvival> report) => [
     for (final r in report) ChannelSurvival(mapChannel(r.channel), mapVerdict(r.verdict)),
@@ -192,10 +234,19 @@ class RustEngine implements EngineGateway {
     spectrum: Uint8List.fromList(a.spectrum),
     columns: a.columns,
     rows: a.rows,
+    detail: a.detail ?? const [],
+    wave: a.wave ?? const [],
   );
 
-  static VideoClip mapVideo(rust.VideoClip v) =>
-      VideoClip(width: v.width, height: v.height, frames: v.frames, durationMs: v.durationMs.toInt(), hasAudio: v.hasAudio, poster: _image(v.poster));
+  static VideoClip mapVideo(rust.VideoClip v) => VideoClip(
+    width: v.width,
+    height: v.height,
+    frames: v.frames,
+    durationMs: v.durationMs.toInt(),
+    hasAudio: v.hasAudio,
+    poster: _image(v.poster),
+    strip: [for (final f in v.strip ?? const <rust.ImageData>[]) _image(f)],
+  );
 
   static PvImage _image(rust.ImageData d) => PvImage(width: d.width, height: d.height, rgba: Uint8List.fromList(d.rgba));
 

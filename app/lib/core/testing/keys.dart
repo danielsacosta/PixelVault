@@ -38,6 +38,8 @@ abstract final class PvKeys {
   static const lockPassword = Key('lock-password');
   static const lockHint = Key('lock-hint');
   static const sealHold = Key('seal-hold');
+  static const sealTape = Key('seal-tape');
+  static const sealCount = Key('seal-count');
   static const sealed = Key('sealed');
   static const sealedHome = Key('sealed-home');
   static const sealedShare = Key('sealed-share');
@@ -56,6 +58,7 @@ abstract final class PvKeys {
   static const revealKey = Key('reveal-key');
   static const revealKeySubmit = Key('reveal-key-submit');
   static const revealMessage = Key('reveal-message');
+  static const revealTape = Key('reveal-tape');
   static const revealError = Key('reveal-error');
   static const revealReplay = Key('reveal-replay');
   static const revealShare = Key('reveal-share');

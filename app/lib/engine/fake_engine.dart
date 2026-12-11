@@ -45,6 +45,15 @@ class FakeEngine implements EngineGateway {
   /// The last sender card passed to [sealImage].
   SealSender? lastSender;
 
+  /// What each plan was asked for: sealing with a plan seals that request,
+  /// so a test engine that makes sealing fail fails both ways.
+  final _requests = Expando<(String, LockChoice, SealSender?)>();
+
+  SealPlan _remember(SealPlan plan, String message, LockChoice lock, SealSender? sender) {
+    _requests[plan] = (message, lock, sender);
+    return plan;
+  }
+
   static const _fileMagic = [0x46, 0x49, 0x4D, 0x47]; // FIMG
   static const _audioMagic = [0x46, 0x41, 0x55, 0x44]; // FAUD
   static const _videoMagic = [0x46, 0x56, 0x49, 0x44]; // FVID
@@ -111,6 +120,60 @@ class FakeEngine implements EngineGateway {
     return PvImage(width: cover.width, height: cover.height, rgba: out);
   }
 
+  /// The fake's plan: the secret it would write, as bits, MSB first.
+  @override
+  Future<SealPlan> planImage(int width, int height, String message, LockChoice lock, {SealSender? sender}) async {
+    await _wait();
+    final room = messageCapacity(width, height, _type(lock), hintBytes: _hintBytes(lock), senderNameBytes: _nameBytes(sender));
+    final bits = bitsOf(_secret(message, lock, sender, room));
+    return _remember(
+      SealPlan(
+        bits: bits,
+        written: bits,
+        map: BlockMap(columns: width ~/ 8, rows: height ~/ 8, frames: const [0]),
+      ),
+      message,
+      lock,
+      sender,
+    );
+  }
+
+  @override
+  Future<PvImage> sealImageWith(PvImage cover, SealPlan plan) {
+    final (message, lock, sender) = _request(plan);
+    return sealImage(cover, message, lock, sender: sender);
+  }
+
+  (String, LockChoice, SealSender?) _request(SealPlan plan) =>
+      _requests[plan] ?? (throw const EngineFailure(EngineFailureKind.invalidInput, 'plan from another engine'));
+
+  /// Bytes as bits, most significant first.
+  static Uint8List bitsOf(List<int> bytes) => Uint8List.fromList([
+    for (final b in bytes)
+      for (var k = 7; k >= 0; k--) b >> k & 1,
+  ]);
+
+  static Uint8List bytesOf(List<int> bits) =>
+      Uint8List.fromList([for (var i = 0; i + 8 <= bits.length; i += 8) bits.sublist(i, i + 8).fold(0, (a, b) => a << 1 | b)]);
+
+  /// A fake voice-note-proof layout: 3 bands, a pilot every 4 blocks, two cells per bit.
+  static CellMap cellsFor(int written) {
+    final cells = <int>[];
+    var block = 1;
+    for (var i = 0; i < written; i++) {
+      cells.addAll([block, i % 3]);
+      if (i % 3 == 2) {
+        block++;
+        if (block % 4 == 0) block++;
+      }
+    }
+    return CellMap(blockMs: 120, bands: const [(300, 1000), (1000, 1800), (1800, 2800)], pilotEvery: 4, chunkBlocks: 16, cells: cells);
+  }
+
+  static Uint8List _code(Uint8List bits) => Uint8List.fromList([
+    for (final b in bits) ...[b, 1 - b],
+  ]);
+
   static LockType _type(LockChoice lock) => switch (lock) {
     OpenLock() => LockType.open,
     PasswordLock() => LockType.password,
@@ -170,10 +233,19 @@ class FakeEngine implements EngineGateway {
   @override
   Future<RevealData> revealImage(PvImage image, Unlock unlock) async {
     await _wait();
-    return _open(_find(image), unlock);
+    final bits = _readBits(image.rgba, 0);
+    return _open(
+      _find(image),
+      unlock,
+      written: bits,
+      map: BlockMap(columns: image.width ~/ 8, rows: image.height ~/ 8, frames: const [0]),
+    );
   }
 
-  RevealData _open(Map<String, dynamic> s, Unlock unlock) {
+  /// The secret's bytes at [at], as bits.
+  static Uint8List _readBits(Uint8List bytes, int at) => bitsOf(bytes.sublist(at, at + 8 + _readU32(bytes, at + 4)));
+
+  RevealData _open(Map<String, dynamic> s, Unlock unlock, {Uint8List? written, CarrierMap? map}) {
     final locked = s.containsKey('p');
     final recipient = s['r'] as String?;
     final time = s['t'] as int?;
@@ -191,6 +263,8 @@ class FakeEngine implements EngineGateway {
       bitsRead: 4800,
       bytesCorrected: 2,
       sender: card == null ? null : SenderCard(public: _unhex(card['k'] as String), name: card['n'] as String, verified: recipient != null),
+      written: written,
+      map: map,
     );
   }
 
@@ -291,6 +365,7 @@ class FakeEngine implements EngineGateway {
     final [rate, frames, ms, _] = _fields(file, _audioMagic);
     if (ms > 600000) throw const EngineFailure(EngineFailureKind.tooLong, '600');
     const columns = 8, rows = 4;
+    final blocks = ms ~/ AudioClip.detailMs, pairs = ms ~/ AudioClip.waveMs;
     return AudioClip(
       rate: rate,
       channels: 1,
@@ -299,6 +374,10 @@ class FakeEngine implements EngineGateway {
       spectrum: Uint8List.fromList([for (var i = 0; i < columns * rows; i++) (i * 37) % 256]),
       columns: columns,
       rows: rows,
+      detail: Uint8List.fromList([for (var i = 0; i < blocks * AudioClip.detailBands; i++) (i * 53) % 256]),
+      wave: Uint8List.fromList([
+        for (var i = 0; i < pairs; i++) ...[128 - (i * 7) % 90, 128 + (i * 11) % 100],
+      ]),
     );
   }
 
@@ -334,6 +413,21 @@ class FakeEngine implements EngineGateway {
     return _sealClip(file, room, message, lock, sender);
   }
 
+  @override
+  Future<SealPlan> planAudio(AudioClip clip, String message, LockChoice lock, {SealSender? sender}) async {
+    await _wait();
+    final room = audioMessageCapacity(clip, _type(lock), hintBytes: _hintBytes(lock), senderNameBytes: _nameBytes(sender));
+    final bits = bitsOf(_secret(message, lock, sender, room));
+    final written = _code(bits);
+    return _remember(SealPlan(bits: bits, written: written, map: cellsFor(written.length)), message, lock, sender);
+  }
+
+  @override
+  Future<Uint8List> sealAudioWith(Uint8List file, SealPlan plan) {
+    final (message, lock, sender) = _request(plan);
+    return sealAudio(file, message, lock, sender: sender);
+  }
+
   Map<String, dynamic> _findClip(Uint8List file, List<int> magic) {
     _fields(file, magic);
     return _findAt(file, _clipHeader);
@@ -345,7 +439,9 @@ class FakeEngine implements EngineGateway {
   @override
   Future<RevealData> revealAudio(Uint8List file, Unlock unlock) async {
     await _wait();
-    return _open(_findClip(file, _audioMagic), unlock);
+    final secret = _findClip(file, _audioMagic);
+    final written = _code(_readBits(file, _clipHeader));
+    return _open(secret, unlock, written: written, map: cellsFor(written.length));
   }
 
   @override
@@ -366,6 +462,7 @@ class FakeEngine implements EngineGateway {
       durationMs: ms,
       hasAudio: true,
       poster: PvImage(width: 4, height: 4, rgba: Uint8List(64)),
+      strip: [for (var i = 0; i < 12 && i < frames; i++) PvImage(width: 4, height: 4, rgba: Uint8List(64)..fillRange(0, 64, i * 20))],
     );
   }
 
@@ -382,12 +479,36 @@ class FakeEngine implements EngineGateway {
   }
 
   @override
+  Future<SealPlan> planVideo(Uint8List file, String message, LockChoice lock, {SealSender? sender}) async {
+    final clip = await videoInfo(file);
+    final room = videoMessageCapacity(clip, _type(lock), hintBytes: _hintBytes(lock), senderNameBytes: _nameBytes(sender));
+    final bits = bitsOf(_secret(message, lock, sender, room));
+    return _remember(SealPlan(bits: bits, written: bits, map: videoMap(clip.width, clip.height, bits.length)), message, lock, sender);
+  }
+
+  /// Frames 0, 3, 6… as many as [bits] need, like the real carrier.
+  static BlockMap videoMap(int width, int height, int bits) {
+    final per = (width ~/ 8) * (height ~/ 8);
+    final used = per == 0 ? 1 : ((bits + per - 1) ~/ per).clamp(1, 1 << 20);
+    return BlockMap(columns: width ~/ 8, rows: height ~/ 8, frames: [for (var i = 0; i < used; i++) i * 3]);
+  }
+
+  @override
+  Future<Uint8List> sealVideoWith(Uint8List file, SealPlan plan) {
+    final (message, lock, sender) = _request(plan);
+    return sealVideo(file, message, lock, sender: sender);
+  }
+
+  @override
   Future<Inspection> inspectVideo(Uint8List file) async => _inspect(_findClip(file, _videoMagic));
 
   @override
   Future<RevealData> revealVideo(Uint8List file, Unlock unlock) async {
     await _wait();
-    return _open(_findClip(file, _videoMagic), unlock);
+    final secret = _findClip(file, _videoMagic);
+    final [w, h, _, _] = _fields(file, _videoMagic);
+    final bits = _readBits(file, _clipHeader);
+    return _open(secret, unlock, written: bits, map: videoMap(w, h, bits.length));
   }
 
   @override
