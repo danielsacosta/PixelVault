@@ -1,0 +1,4 @@
+✓ flutter build apk --release (44M)
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf: error: '/tmp/tmp.CWkExsmyG7/lib/arm64-v8a//libpv_bridge.so': No such file or directory
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf: error: '/tmp/tmp.CWkExsmyG7/lib/armeabi-v7a//libpv_bridge.so': No such file or directory
+✓ native libraries complete (arm64-v8a armeabi-v7a x86_64 )

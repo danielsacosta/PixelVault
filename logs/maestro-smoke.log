@@ -1,0 +1,10 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on test
+ > Flow smoke
+Launch app "dev.pixelvault.pixelvault" with clear state... COMPLETED
+Run subflows/skip-onboarding.yaml...
+  Assert that id: onboarding-skip is visible... COMPLETED
+  Tap on id: onboarding-skip... COMPLETED
+  Assert that id: home-reveal is visible... COMPLETED
+Run subflows/skip-onboarding.yaml... COMPLETED

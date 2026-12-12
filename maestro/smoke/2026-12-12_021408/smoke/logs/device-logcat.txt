@@ -1,0 +1,373 @@
+--------- beginning of system
+12-12 02:14:18.083 I/ActivityManager(  637): Force stopping dev.pixelvault.pixelvault appid=10151 user=0: clear data
+12-12 02:14:18.084 I/ActivityManager(  637): Killing 2503:dev.pixelvault.pixelvault/u0a151 (adj 0): stop dev.pixelvault.pixelvault due to clear data
+12-12 02:14:18.087 W/ActivityTaskManager(  637): Force removing ActivityRecord{146039591 u0 dev.pixelvault.pixelvault/.MainActivity t8 f}}: app died, no saved state
+12-12 02:14:18.088 V/WindowManagerShell(  973): Transition requested (#7): android.os.BinderProxy@5de3910 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10151 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=dev.pixelvault.pixelvault/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity} numActivities=0 lastActiveTime=215476 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@7615c09} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(70, 148 - 250, 468) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 7 }
+--------- beginning of main
+12-12 02:14:18.093 W/IPCThreadState(  507): Sending oneway calls to frozen process.
+12-12 02:14:18.093 D/BackgroundInstallControlService(  637): Package event received: 0
+12-12 02:14:18.094 D/InetDiagMessage(  637): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-12 02:14:18.094 D/InetDiagMessage(  637): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-12 02:14:18.094 D/InetDiagMessage(  637): Destroyed live tcp sockets for uids={10151} in 0ms
+12-12 02:14:18.094 D/InetDiagMessage(  637): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-12 02:14:18.095 D/InetDiagMessage(  637): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-12 02:14:18.095 D/InetDiagMessage(  637): Destroyed live tcp sockets for uids={20151} in 1ms
+12-12 02:14:18.099 D/ViewRootImpl( 1412): Skipping stats log for color mode
+12-12 02:14:18.099 I/AppWidgetServiceImpl(  637): startListening() 0
+12-12 02:14:18.100 D/WindowManagerShell(  973): setLauncherKeepClearAreaHeight: visible=true, height=110
+12-12 02:14:18.100 D/StatsLog( 1412): LAUNCHER_ONRESUME
+12-12 02:14:18.101 W/ProcessStats(  637): Tracking association SourceState{19db7f5 com.android.dialer/10101 ImpBg #650} whose proc state 6 is better than process ProcessState{ab2298a android.process.acore/10062 pkg=com.android.providers.contacts (sub)} proc state 15 (13 skipped)
+12-12 02:14:18.105 E/AppOps  (  637): package pm not found, can't check for attributionTag null
+12-12 02:14:18.105 E/AppOps  (  637): Bad call made by uid 1000. Package "pm" does not belong to uid 1000.
+12-12 02:14:18.105 E/AppOps  (  637): Cannot noteOperation: non-application UID 1000
+12-12 02:14:18.106 I/ActivityManager(  637): Force stopping dev.pixelvault.pixelvault appid=10151 user=-1: clearApplicationUserData
+12-12 02:14:18.106 I/WindowManager(  637):   Force removing ActivityRecord{146039591 u0 dev.pixelvault.pixelvault/.MainActivity t8 f} isExiting}
+12-12 02:14:18.106 W/WindowManager(  637): removeAppToken: Attempted to remove non-existing token: Token{62c377d ActivityRecord{146039591 u0 dev.pixelvault.pixelvault/.MainActivity t8 f} isExiting}}
+12-12 02:14:18.106 D/BackgroundInstallControlService(  637): Package event received: 0
+12-12 02:14:18.106 D/BackgroundInstallControlService(  637): Package event received: 0
+12-12 02:14:18.107 I/BpBinder(  507): onLastStrongRef automatically unlinking death recipients: 
+12-12 02:14:18.108 W/InputDispatcher(  637): channel '104eefb dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-12 02:14:18.108 E/InputDispatcher(  637): channel '104eefb dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity' ~ Channel is unrecoverably broken and will be disposed!
+12-12 02:14:18.110 I/ImeTracker(  637): dev.pixelvault.pixelvault:f8621f60: onRequestHide at ORIGIN_SERVER reason HIDE_REMOVE_CLIENT fromUser false
+12-12 02:14:18.110 I/ImeTracker(  637): dev.pixelvault.pixelvault:f8621f60: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-12 02:14:18.111 I/keystore2(  233): system/security/keystore2/src/maintenance.rs:607 - clearNamespace(r#APP, nspace=10151)
+12-12 02:14:18.112 V/ActivityManager(  637): Got obituary of 2503:dev.pixelvault.pixelvault
+12-12 02:14:18.112 I/Zygote  (  436): Process 2503 exited due to signal 9 (Killed)
+12-12 02:14:18.112 I/WindowManager(  637): WINDOW DIED Window{104eefb u0 dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity}
+12-12 02:14:18.113 I/WindowManager(  637): WIN DEATH: Window{104eefb u0 dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity EXITING}
+--------- beginning of kernel
+12-12 02:14:18.266 I/binder  (    0): undelivered transaction 125222, process died.
+12-12 02:14:18.114 I/libprocessgroup(  637): Removed cgroup /sys/fs/cgroup/apps/uid_10151/pid_2503
+12-12 02:14:18.115 E/TaskPersister(  637): File error accessing recents directory (directory doesn't exist?).
+12-12 02:14:18.116 W/ActivityManager(  637): setHasOverlayUi called on unknown pid: 2503
+12-12 02:14:18.122 D/ActivityManager(  637): sync unfroze 1611 com.android.documentsui for 3
+12-12 02:14:18.126 I/AppWidgetServiceImpl(  637): Received broadcast: android.intent.action.PACKAGE_DATA_CLEARED on user 0
+12-12 02:14:18.126 D/ShortcutService(  637): received package broadcast intent: Intent { act=android.intent.action.PACKAGE_DATA_CLEARED dat=package: flg=0x5000010 (has extras) }
+12-12 02:14:18.126 D/ShortcutService(  637): clearing data for package: dev.pixelvault.pixelvault userId=0
+12-12 02:14:18.128 D/BaseDepthController( 1412): setSurface:
+12-12 02:14:18.128 D/BaseDepthController( 1412): 	mWaitingOnSurfaceValidity: false
+12-12 02:14:18.128 D/BaseDepthController( 1412): 	mBaseSurface: Surface(name=com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher)/@0x3dc1d1
+12-12 02:14:18.154 V/WindowManager(  637): Unknown focus tokens, dropping reportFocusChanged
+12-12 02:14:18.155 W/JobInfo (  637): Job 'com.android.providers.media.module/com.android.providers.media.MediaService#-300' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-12 02:14:18.159 W/ActivityTaskManager(  637): Unable to send transaction to client proc dev.pixelvault.pixelvault: no app thread
+12-12 02:14:18.161 I/AppWidgetServiceImpl(  637): Received broadcast: android.intent.action.PACKAGE_RESTARTED on user 0
+12-12 02:14:18.161 I/AppWidgetServiceImpl(  637): Updating package stopped masked state for uid 10151 package dev.pixelvault.pixelvault isStopped false
+12-12 02:14:18.162 D/CarrierSvcBindHelper( 1124): onHandleForceStop: [dev.pixelvault.pixelvault]
+12-12 02:14:18.162 D/CarrierSvcBindHelper( 1124): No carrier app for: 0
+12-12 02:14:18.169 V/WindowManagerShell(  973): onTransitionReady(transaction=2735894167895)
+12-12 02:14:18.170 V/WindowManagerShell(  973): onTransitionReady (#7) android.os.BinderProxy@5de3910: {id=7 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-12 02:14:18.170 V/WindowManagerShell(  973):         {m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0xbda402f sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},
+12-12 02:14:18.170 V/WindowManagerShell(  973):         {m=CLOSE f=NONE leash=Surface(name=Task=8)/@0xed5d63c sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},
+12-12 02:14:18.170 V/WindowManagerShell(  973):         {m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{1217ad showWhenLocked=false})/@0x6baafc5 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0}
+12-12 02:14:18.170 V/WindowManagerShell(  973):     ]}
+12-12 02:14:18.174 V/WindowManagerShell(  973): Playing animation for (#7) android.os.BinderProxy@5de3910@0
+12-12 02:14:18.175 V/WindowManager(  637): Sent Transition (#7) createdAt=12-12 02:14:18.087 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10151 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=dev.pixelvault.pixelvault/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity} numActivities=0 lastActiveTime=215476 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{2ea30b8 Task{22e49d4 #8 type=standard I=dev.pixelvault.pixelvault/.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(70, 148 - 250, 468) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 7 }
+12-12 02:14:18.175 V/WindowManager(  637):     startWCT=WindowContainerTransaction { changes= {} hops= [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-12 02:14:18.175 V/ShellRecents(  973): RecentsTransitionHandler.startAnimation: no controller found
+12-12 02:14:18.175 V/WindowManager(  637):     info={id=7 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-12 02:14:18.175 V/WindowManager(  637):         {WCT{RemoteToken{ba8c1f6 Task{cbe7713 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x381009e sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},
+12-12 02:14:18.175 V/WindowManager(  637):         {WCT{RemoteToken{2ea30b8 Task{22e49d4 #8 type=standard I=dev.pixelvault.pixelvault/.MainActivity}}} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0x570a3cc sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},
+12-12 02:14:18.175 V/WindowManager(  637):         {m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{1217ad showWhenLocked=false})/@0xeb089ff sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0}
+12-12 02:14:18.175 V/WindowManager(  637):     ]}
+12-12 02:14:18.176 V/WindowManagerShell(  973): Transition doesn't have explicit remote, search filters for match for {id=7 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0xbda402f sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},{m=CLOSE f=NONE leash=Surface(name=Task=8)/@0xed5d63c sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},{m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{1217ad showWhenLocked=false})/@0x6baafc5 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0}]}
+12-12 02:14:18.176 V/WindowManagerShell(  973):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@31fbe49, appThread = android.app.IApplicationThread$Stub$Proxy@5f4734e, debugName = QuickstepLaunchHome }}
+12-12 02:14:18.176 D/RemoteTransitionHandler(  973): Found filterPair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@31fbe49, appThread = android.app.IApplicationThread$Stub$Proxy@5f4734e, debugName = QuickstepLaunchHome }}
+12-12 02:14:18.176 V/WindowManagerShell(  973):  Delegate animation for (#7) to RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@31fbe49, appThread = android.app.IApplicationThread$Stub$Proxy@5f4734e, debugName = QuickstepLaunchHome }
+12-12 02:14:18.182 V/WindowManagerShell(  973):  animated by com.android.wm.shell.transition.RemoteTransitionHandler@218b0d4
+12-12 02:14:18.184 D/StateManager( 1412): createAtomicAnimation - fromState: Background, toState: Normal, partial trace:
+12-12 02:14:18.184 D/StateManager( 1412): 	at com.android.quickstep.util.WorkspaceRevealAnim.prepareToAnimate(WorkspaceRevealAnim.java:146)
+12-12 02:14:18.184 D/StateManager( 1412): 	at com.android.quickstep.util.WorkspaceRevealAnim.<init>(WorkspaceRevealAnim.java:69)
+12-12 02:14:18.184 D/StateManager( 1412): 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(QuickstepTransitionManager.java:1844)
+12-12 02:14:18.186 D/b/311077782( 1412): LauncherAnimationRunner.setAnimation
+12-12 02:14:18.188 I/MediaProvider( 1550): Begin Intent { act=android.intent.action.PACKAGE_DATA_CLEARED dat=package: flg=0x5000010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-12 02:14:18.188 D/SafetySourceDataValidat(  637): No cert check requested for package com.android.permissioncontroller
+12-12 02:14:18.189 D/MediaProvider( 1550): Deleted 0 Android/media items belonging to dev.pixelvault.pixelvault on /data/user/0/com.android.providers.media.module/databases/external.db
+12-12 02:14:18.189 I/FuseDaemon( 1550): Successfully deleted rows in leveldb for owner_id:  and ownerPackageIdentifier: dev.pixelvault.pixelvault::0
+12-12 02:14:18.190 D/MediaGrants( 1550): Removed 0 media_grants for 0 user for [dev.pixelvault.pixelvault, dev.pixelvault.pixelvault]. Reason: Package orphaned
+12-12 02:14:18.190 I/MediaProvider( 1550): End Intent { act=android.intent.action.PACKAGE_DATA_CLEARED dat=package: flg=0x5000010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-12 02:14:18.197 I/ImeTracker(  637): com.android.launcher3:b8cf6b00: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-12 02:14:18.199 D/InsetsController( 1412): hide(ime(), fromIme=false)
+12-12 02:14:18.199 I/ImeTracker( 1412): com.android.launcher3:b8cf6b00: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-12 02:14:18.202 D/PersistedStoragePackageUninstalledReceiver(  990): Received android.intent.action.PACKAGE_DATA_CLEARED for dev.pixelvault.pixelvault for u0
+12-12 02:14:18.204 I/ImeTracker(  637): system_server:2e0f2bac: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-12 02:14:18.205 I/ImeTracker(  637): system_server:2e0f2bac: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-12 02:14:18.224 W/ActivityTaskManager(  637): Unable to send transaction to client proc dev.pixelvault.pixelvault: no app thread
+12-12 02:14:18.545 D/WorkspaceRevealAnim( 1412): onAnimationEnd: workspace alpha = 1.0
+12-12 02:14:18.550 V/WindowManagerShell(  973): Transition animation finished (aborted=false), notifying core (#7) android.os.BinderProxy@5de3910@0
+12-12 02:14:18.551 V/WindowManager(  637): Finish Transition (#7): created at 12-12 02:14:18.087 collect-started=0.025ms request-sent=0.103ms started=11.524ms ready=11.513ms sent=79.596ms commit=27.287ms finished=463.078ms
+12-12 02:14:18.553 E/IPCThreadState(  637): Binder transaction failure. id: 125823, BR_*: 29189, error: -22 (Invalid argument)
+12-12 02:14:18.553 W/ActivityManager(  637): pid 637 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-12 02:14:18.708 I/binder  (    0): 1247:637 cannot find target node
+12-12 02:14:18.709 I/binder  (    0): 637:1247 transaction async to 0:0 failed 125823/29189/-22, size 64-0 line 3348
+12-12 02:14:18.554 W/WindowManager(  637): Exception thrown during dispatchAppVisibility Window{104eefb u0 dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity EXITING}
+12-12 02:14:18.554 W/WindowManager(  637): android.os.DeadObjectException
+12-12 02:14:18.554 W/WindowManager(  637): 	at android.os.BinderProxy.transactNative(Native Method)
+12-12 02:14:18.554 W/WindowManager(  637): 	at android.os.BinderProxy.transact(BinderProxy.java:592)
+12-12 02:14:18.554 W/WindowManager(  637): 	at android.view.IWindow$Stub$Proxy.dispatchAppVisibility(IWindow.java:557)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.WindowState.sendAppVisibilityToClients(WindowState.java:3151)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.WindowContainer.sendAppVisibilityToClients(WindowContainer.java:1311)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.WindowToken.setClientVisible(WindowToken.java:389)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.ActivityRecord.setClientVisible(ActivityRecord.java:6650)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.ActivityRecord.commitVisibility(ActivityRecord.java:5561)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.Transition.finishTransition(Transition.java:1391)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.TransitionController.finishTransition(TransitionController.java:1029)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.WindowOrganizerController.finishTransition(WindowOrganizerController.java:496)
+12-12 02:14:18.554 W/WindowManager(  637): 	at android.window.IWindowOrganizerController$Stub.onTransact(IWindowOrganizerController.java:261)
+12-12 02:14:18.554 W/WindowManager(  637): 	at com.android.server.wm.WindowOrganizerController.onTransact(WindowOrganizerController.java:223)
+12-12 02:14:18.554 W/WindowManager(  637): 	at android.os.Binder.execTransactInternal(Binder.java:1421)
+12-12 02:14:18.554 W/WindowManager(  637): 	at android.os.Binder.execTransact(Binder.java:1365)
+12-12 02:14:18.554 W/Process (  637): Unable to open /proc/2503/status
+12-12 02:14:18.562 V/WindowManagerShell(  973): Track 0 became idle
+12-12 02:14:18.562 V/WindowManagerShell(  973): All active transition animations finished
+12-12 02:14:18.579 D/RecentsView( 1412): onTaskRemoved: 8, not handling task stack changes
+12-12 02:14:18.580 D/RecentsView( 1412): onTaskRemoved: 8, not handling task stack changes
+12-12 02:14:18.590 E/BpTransactionCompletedListener(  507): Failed to transact (-32)
+12-12 02:14:18.591 E/BpTransactionCompletedListener(  507): Failed to transact (-32)
+12-12 02:14:18.666 W/FrameTracker( 1412): Missed SF frame:JANK_COMPOSER, 16945, 275846902, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME_FALLBACK>
+12-12 02:14:18.666 W/FrameTracker( 1412): Missed SF frame:JANK_COMPOSER, 16960, 294448165, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME_FALLBACK>
+12-12 02:14:18.666 W/FrameTracker( 1412): Missed SF frame:JANK_COMPOSER, 16983, 45152482, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME_FALLBACK>
+12-12 02:14:18.666 W/FrameTracker( 1412): Missed SF frame:JANK_COMPOSER, 16991, 42486173, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME_FALLBACK>
+12-12 02:14:18.666 W/FrameTracker( 1412): Missed SF frame:JANK_COMPOSER, 16999, 46484232, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME_FALLBACK>
+12-12 02:14:18.666 W/FrameTracker( 1412): Missed SF frame:JANK_COMPOSER, 17007, 44276025, CUJ=J<LAUNCHER_APP_CLOSE_TO_HOME_FALLBACK>
+12-12 02:14:18.667 V/PerfettoTrigger( 1412): Not triggering com.android.telemetry.interaction-jank-monitor-78 - not enough time since last trigger
+12-12 02:14:18.727 I/ActivityManager(  637): Force stopping dev.pixelvault.pixelvault appid=10151 user=0: from pid 2690
+12-12 02:14:18.731 I/AppWidgetServiceImpl(  637): Received broadcast: android.intent.action.PACKAGE_RESTARTED on user 0
+12-12 02:14:18.731 I/AppWidgetServiceImpl(  637): Updating package stopped masked state for uid 10151 package dev.pixelvault.pixelvault isStopped true
+12-12 02:14:18.732 D/CarrierSvcBindHelper( 1124): onHandleForceStop: [dev.pixelvault.pixelvault]
+12-12 02:14:18.734 D/CarrierSvcBindHelper( 1124): No carrier app for: 0
+12-12 02:14:18.759 V/GrammaticalInflectionUtils(  637): AttributionSource: AttributionSource { uid = 10151, packageName = null, attributionTag = null, token = android.os.Binder@3753bda, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-12 02:14:18.759 W/OptProp (  637): Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES
+12-12 02:14:18.759 W/OptProp (  637): Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE
+12-12 02:14:18.761 W/OptProp (  637): Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE
+12-12 02:14:18.762 V/WindowManagerShell(  973): Transition requested (#8): android.os.BinderProxy@b96423b TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 effectiveUid=10151 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=dev.pixelvault.pixelvault cmp=dev.pixelvault.pixelvault/.MainActivity } baseActivity=ComponentInfo{dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity} topActivity=ComponentInfo{dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity} origActivity=null realActivity=ComponentInfo{dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity} numActivities=1 lastActiveTime=232232 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@bca5d58} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{7aabeb1 dev.pixelvault.pixelvault.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(70, 148 - 250, 468) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 320, 640) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 8 }
+12-12 02:14:18.762 D/ShellSplitScreen(  973): logExit: no-op, mLoggerSessionId is null
+12-12 02:14:18.763 I/ActivityTaskManager(  637): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 xflg=0x4 pkg=dev.pixelvault.pixelvault cmp=dev.pixelvault.pixelvault/.MainActivity} with LAUNCH_SINGLE_TOP from uid 10152 (BAL_ALLOW_PERMISSION) result code=0
+12-12 02:14:18.763 D/CompatChangeReporter(  637): Compat change id reported: 377864165; UID 10151; state: ENABLED
+12-12 02:14:18.764 W/SplitSelectStateCtor( 1412): Missing session instanceIds
+12-12 02:14:18.764 D/StatsLog( 1412): LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-12 02:14:18.764 D/WindowManagerShell(  973): setLauncherKeepClearAreaHeight: visible=false, height=110
+12-12 02:14:18.765 D/SplashScreenView(  973): Build android.window.SplashScreenView{7b34f96 V.E...... ......ID 0,0-0,0}
+12-12 02:14:18.765 D/SplashScreenView(  973): Icon: view: null drawable: null size: 0
+12-12 02:14:18.765 D/SplashScreenView(  973): Branding: view: android.view.View{d9cc717 G.ED..... ......I. 0,0-0,0 #1020541 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-12 02:14:18.766 V/GrammaticalInflectionUtils(  637): AttributionSource: AttributionSource { uid = 10151, packageName = null, attributionTag = null, token = android.os.Binder@3753bda, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-12 02:14:18.768 D/BackgroundInstallControlService(  637): Package event received: 0
+12-12 02:14:18.776 I/BpBinder(  507): onLastStrongRef automatically unlinking death recipients: 
+12-12 02:14:18.784 D/Zygote  (  436): Forked child process 2699
+12-12 02:14:18.784 I/AppWidgetServiceImpl(  637): Received broadcast: android.intent.action.PACKAGE_UNSTOPPED on user 0
+12-12 02:14:18.785 I/AppWidgetServiceImpl(  637): Updating package stopped masked state for uid 10151 package dev.pixelvault.pixelvault isStopped false
+12-12 02:14:18.785 I/ActivityManager(  637): Start proc 2699:dev.pixelvault.pixelvault/u0a151 for next-top-activity {dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity}
+12-12 02:14:18.785 I/ActivityManager(  637): ProcessObserver broadcast disabled
+12-12 02:14:18.786 I/netd    (  433): tetherGetStats() -> {[]} <0.36ms>
+12-12 02:14:18.801 I/ault.pixelvault( 2699): Using CollectorTypeCMC GC.
+12-12 02:14:18.802 W/ault.pixelvault( 2699): Unexpected CPU variant for x86: x86_64.
+12-12 02:14:18.802 W/ault.pixelvault( 2699): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-12 02:14:18.804 V/WindowManagerShell(  973): onTransitionReady(transaction=2735894167914)
+12-12 02:14:18.804 V/WindowManagerShell(  973): onTransitionReady (#8) android.os.BinderProxy@b96423b: {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-12 02:14:18.804 V/WindowManagerShell(  973):         {m=OPEN f=NONE leash=Surface(name=Task=9)/@0xccd207a sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},
+12-12 02:14:18.804 V/WindowManagerShell(  973):         {m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xb98302b sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},
+12-12 02:14:18.804 V/WindowManagerShell(  973):         {m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{1217ad showWhenLocked=false})/@0xabbcc88 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0}
+12-12 02:14:18.804 V/WindowManagerShell(  973):     ]}
+12-12 02:14:18.804 V/WindowManagerShell(  973): Playing animation for (#8) android.os.BinderProxy@b96423b@0
+12-12 02:14:18.804 V/ShellRecents(  973): RecentsTransitionHandler.startAnimation: no controller found
+12-12 02:14:18.804 V/WindowManagerShell(  973): Transition doesn't have explicit remote, search filters for match for {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=NONE leash=Surface(name=Task=9)/@0xccd207a sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},{m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xb98302b sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},{m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{1217ad showWhenLocked=false})/@0xabbcc88 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0}]}
+12-12 02:14:18.804 V/WindowManagerShell(  973):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@31fbe49, appThread = android.app.IApplicationThread$Stub$Proxy@5f4734e, debugName = QuickstepLaunchHome }}
+12-12 02:14:18.804 V/WindowManagerShell(  973):  Delegate animation for (#8) to null
+12-12 02:14:18.804 V/WindowManagerShell(  973): start default transition animation, info = {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=NONE leash=Surface(name=Task=9)/@0xccd207a sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},{m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xb98302b sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},{m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{1217ad showWhenLocked=false})/@0xabbcc88 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0}]}
+12-12 02:14:18.805 V/WindowManagerShell(  973): loadAnimation: anim=android.view.animation.AnimationSet@1fcca46 animAttr=0x13 type=OPEN isEntrance=false
+12-12 02:14:18.805 V/WindowManagerShell(  973): loadAnimation: anim=android.view.animation.AnimationSet@667a407 animAttr=0x12 type=OPEN isEntrance=true
+12-12 02:14:18.810 V/WindowManager(  637): Sent Transition (#8) createdAt=12-12 02:14:18.759 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 effectiveUid=10151 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=dev.pixelvault.pixelvault cmp=dev.pixelvault.pixelvault/.MainActivity } baseActivity=ComponentInfo{dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity} topActivity=ComponentInfo{dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity} origActivity=null realActivity=ComponentInfo{dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity} numActivities=1 lastActiveTime=232232 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{b89c8fe Task{ca67150 #9 type=standard I=dev.pixelvault.pixelvault/.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{75c285f dev.pixelvault.pixelvault.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=Rect(70, 148 - 250, 468) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 320, 640) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 8 }
+12-12 02:14:18.811 V/WindowManager(  637):     startWCT=WindowContainerTransaction { changes= {} hops= [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-12 02:14:18.811 V/WindowManager(  637):     info={id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-12 02:14:18.811 V/WindowManager(  637):         {WCT{RemoteToken{b89c8fe Task{ca67150 #9 type=standard I=dev.pixelvault.pixelvault/.MainActivity}}} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x920ce80 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},
+12-12 02:14:18.811 V/WindowManager(  637):         {WCT{RemoteToken{ba8c1f6 Task{cbe7713 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x381009e sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0 taskParent=-1},
+12-12 02:14:18.811 V/WindowManager(  637):         {m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{1217ad showWhenLocked=false})/@0xeb089ff sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) epz=Point(320, 640) d=0}
+12-12 02:14:18.811 V/WindowManager(  637):     ]}
+12-12 02:14:18.812 V/WindowManagerShell(  973):  animated by com.android.wm.shell.transition.DefaultTransitionHandler@99107b6
+12-12 02:14:18.814 E/ault.pixelvault( 2699): Not starting debugger since process cannot load the jdwp agent.
+12-12 02:14:18.816 D/nativeloader( 2699): Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-12 02:14:18.821 D/BackgroundInstallControlService(  637): Package event received: 0
+12-12 02:14:18.825 V/WindowManagerShell(  973): Transition animation finished (aborted=false), notifying core (#8) android.os.BinderProxy@b96423b@0
+12-12 02:14:18.834 V/WindowManager(  637): Finish Transition (#8): created at 12-12 02:14:18.759 collect-started=0.018ms request-sent=2.859ms started=4.136ms ready=39.924ms sent=43.957ms commit=6.74ms finished=74.495ms
+12-12 02:14:18.837 I/DisplayManager(  637): Choreographer implicitly registered for the refresh rate.
+12-12 02:14:18.837 V/WindowManagerShell(  973): Track 0 became idle
+12-12 02:14:18.837 I/EGL_emulation(  637): Opening libGLESv1_CM_emulation.so
+12-12 02:14:18.838 I/EGL_emulation(  637): Opening libGLESv2_emulation.so
+12-12 02:14:18.838 D/VRI[QuickstepLauncher]( 1412): visibilityChanged oldVisibility=true newVisibility=false
+12-12 02:14:18.841 V/WindowManagerShell(  973): All active transition animations finished
+12-12 02:14:18.843 D/ApplicationLoaders( 2699): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-12 02:14:18.844 D/ApplicationLoaders( 2699): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-12 02:14:18.845 D/nativeloader( 2699): Configuring clns-9 for other apk /data/app/~~jSGQc9_MMN_YXFRfkD_UnQ==/dev.pixelvault.pixelvault-48w2oWjnewRyyjzp51952g==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~jSGQc9_MMN_YXFRfkD_UnQ==/dev.pixelvault.pixelvault-48w2oWjnewRyyjzp51952g==/lib/x86_64:/data/app/~~jSGQc9_MMN_YXFRfkD_UnQ==/dev.pixelvault.pixelvault-48w2oWjnewRyyjzp51952g==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/dev.pixelvault.pixelvault
+12-12 02:14:18.847 I/ault.pixelvault( 2699): AssetManager2(0x7614e34dd058) locale list changing from [] to [en-US]
+12-12 02:14:18.849 V/GraphicsEnvironment( 2699): Currently set values for:
+12-12 02:14:18.849 V/GraphicsEnvironment( 2699):   angle_gl_driver_selection_pkgs=[]
+12-12 02:14:18.849 V/GraphicsEnvironment( 2699):   angle_gl_driver_selection_values=[]
+12-12 02:14:18.849 V/GraphicsEnvironment( 2699): dev.pixelvault.pixelvault is not listed in per-application setting
+12-12 02:14:18.849 V/GraphicsEnvironment( 2699): ANGLE allowlist from config: 
+12-12 02:14:18.849 V/GraphicsEnvironment( 2699): dev.pixelvault.pixelvault is not listed in ANGLE allowlist or settings, returning default
+12-12 02:14:18.849 V/GraphicsEnvironment( 2699): Neither updatable production driver nor prerelease driver is supported.
+12-12 02:14:18.859 W/HWUI    (  637): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-12 02:14:18.861 I/DisplayManager( 2699): Choreographer implicitly registered for the refresh rate.
+12-12 02:14:18.867 D/BackgroundInstallControlService(  637): Package event received: 0
+12-12 02:14:18.868 D/BackgroundInstallControlService(  637): Package event received: 0
+12-12 02:14:18.872 I/ault.pixelvault( 2699): AssetManager2(0x7614e34d78d8) locale list changing from [] to [en-US]
+12-12 02:14:18.877 E/ashmem  ( 2699): Pinning is deprecated since Android Q. Please use trim or other methods.
+12-12 02:14:18.896 I/EGL_emulation( 2699): Opening libGLESv1_CM_emulation.so
+12-12 02:14:18.897 I/EGL_emulation( 2699): Opening libGLESv2_emulation.so
+12-12 02:14:18.901 D/nativeloader( 2699): Load /data/app/~~jSGQc9_MMN_YXFRfkD_UnQ==/dev.pixelvault.pixelvault-48w2oWjnewRyyjzp51952g==/base.apk!/lib/x86_64/libflutter.so using class loader ns clns-9 (caller=/data/app/~~jSGQc9_MMN_YXFRfkD_UnQ==/dev.pixelvault.pixelvault-48w2oWjnewRyyjzp51952g==/base.apk): ok
+12-12 02:14:18.904 D/FileUtils(  637): Rounded bytes from 4110614528 to 8000000000
+12-12 02:14:18.905 D/WifiConfigStore(  637): Writing to stores completed in 9 ms.
+12-12 02:14:18.908 D/skia    ( 2699): [SkFontMgr Android Parser] '/product/etc/fonts_customization.xml' could not be opened
+12-12 02:14:18.917 I/ault.pixelvault( 2699): AssetManager2(0x7614e34e2af8) locale list changing from [] to [en-US]
+12-12 02:14:18.920 W/ault.pixelvault( 2699): type=1400 audit(0.0:21): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=17772 scontext=u:r:untrusted_app:s0:c151,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=dev.pixelvault.pixelvault
+12-12 02:14:18.938 D/DesktopModeFlags( 2699): Toggle override initialized to: OVERRIDE_UNSET
+12-12 02:14:18.966 W/HWUI    ( 2699): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-12 02:14:18.976 I/flutter ( 2699): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-12 02:14:18.977 D/nativeloader( 2699): Load /data/app/~~jSGQc9_MMN_YXFRfkD_UnQ==/dev.pixelvault.pixelvault-48w2oWjnewRyyjzp51952g==/base.apk!/lib/x86_64/libdartjni.so using class loader ns clns-9 (caller=/data/app/~~jSGQc9_MMN_YXFRfkD_UnQ==/dev.pixelvault.pixelvault-48w2oWjnewRyyjzp51952g==/base.apk): ok
+12-12 02:14:18.988 D/CompatChangeReporter( 2699): Compat change id reported: 377864165; UID 10151; state: ENABLED
+12-12 02:14:18.993 W/HWUI    ( 2699): Unknown dataspace 0
+12-12 02:14:19.149 I/servicemanager(    0): Caller(pid=2699,uid=10151,sid=u:r:untrusted_app:s0:c151,c256,c512,c768) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+12-12 02:14:19.152 I/servicemanager(    0): Caller(pid=2699,uid=10151,sid=u:r:untrusted_app:s0:c151,c256,c512,c768) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+12-12 02:14:19.155 I/servicemanager(    0): Caller(pid=2699,uid=10151,sid=u:r:untrusted_app:s0:c151,c256,c512,c768) Found mapper/ranchu in device VINTF manifest.
+12-12 02:14:19.033 D/CoreBackPreview(  637): Window{157b4c2 u0 dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@57f6d09, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-12 02:14:19.034 I/WindowExtensionsImpl( 2699): Initializing Window Extensions, vendor API level=9, activity embedding enabled=true
+12-12 02:14:19.063 D/WindowLayoutComponentImpl( 2699): Register WindowLayoutInfoListener on Context=dev.pixelvault.pixelvault.MainActivity@bb76d62, of which baseContext=android.app.ContextImpl@3eccedc
+12-12 02:14:19.065 V/Configuration( 2699): Updating configuration, locales updated from [en_US] to [en]
+12-12 02:14:19.066 I/ault.pixelvault( 2699): AssetManager2(0x7614e34dd698) locale list changing from [] to [en]
+12-12 02:14:19.129 D/SoftKeymaster(  234): system/keymaster/km_openssl/certificate_utils.cpp, Line 148: Using TAG_CERTIFICATE_NOT_BEFORE: 1797041659067
+12-12 02:14:19.130 D/SoftKeymaster(  234): system/keymaster/km_openssl/certificate_utils.cpp, Line 154: Using TAG_CERTIFICATE_NOT_AFTER: 2585960059067
+12-12 02:14:19.130 D/SoftKeymaster(  234): system/keymaster/km_openssl/certificate_utils.cpp, Line 159: Got certificate date params:  NotBefore = 1797041659067, NotAfter = 2585960059067
+12-12 02:14:19.130 D/SoftKeymaster(  234): system/keymaster/km_openssl/certificate_utils.cpp, Line 273: Setting notBefore to 1797041659
+12-12 02:14:19.130 D/SoftKeymaster(  234): system/keymaster/km_openssl/certificate_utils.cpp, Line 282: Setting notAfter to 2585960059
+12-12 02:14:19.133 V/Configuration( 2699): Updating configuration, locales updated from [en] to [en_US]
+12-12 02:14:19.134 I/ault.pixelvault( 2699): AssetManager2(0x7614e34dd378) locale list changing from [] to [en-US]
+12-12 02:14:19.206 D/CoreBackPreview(  637): Window{157b4c2 u0 dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a4ab441, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-12 02:14:19.283 W/AccessibilityManagerService(  637):  wait for adding window timeout: 19
+12-12 02:14:19.498 D/WifiClientModeImpl[24455:wlan0](  637): updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=2 freq=2437 RxLinkSpeed=2
+12-12 02:14:19.499 D/WifiDataStall(  637): tx tput in kbps: 37000
+12-12 02:14:19.499 D/WifiDataStall(  637): rx tput in kbps: 37000
+12-12 02:14:19.499 V/WifiConfigManager(  637): Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-12 02:14:19.499 D/WifiThroughputPredictor(  637):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-12 02:14:19.499 D/WifiThroughputPredictor(  637):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-12 02:14:19.499 D/WifiThroughputPredictor(  637):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-12 02:14:19.499 D/WifiThroughputPredictor(  637):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-12 02:14:19.499 D/WifiThroughputPredictor(  637):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-12 02:14:19.499 D/WifiThroughputPredictor(  637):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-12 02:14:19.499 D/WifiThroughputPredictor(  637):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-12 02:14:19.499 D/WifiThroughputPredictor(  637):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-12 02:14:19.501 D/WifiScoreCard(  637): BSSID update SIGNAL_POLL ID: 1620963622 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 2Mbps, Tx Link speed: 2Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-12 02:14:19.501 D/WifiScoreCard(  637): txRate: 1 txSpeed: 2
+12-12 02:14:19.501 D/WifiScoreCard(  637): network update SIGNAL_POLL "AndroidWifi" ID: 1945526052 RSSI -50 txSpeed -1
+12-12 02:14:19.501 D/WifiClientModeImpl[24455:wlan0](  637):  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=2 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3011] from screen [on:0 period:1745329773] score=60
+12-12 02:14:19.550 W/AccessibilityManagerService(  637):  wait for adding window timeout: 20
+12-12 02:14:19.551 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:19.552 D/Maestro ( 2616): Requesting view hierarchy
+12-12 02:14:19.557 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:19.557 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:19.707 W/AccessibilityManagerService(  637):  wait for adding window timeout: 20
+12-12 02:14:19.707 W/AccessibilityManagerService(  637):  wait for adding window timeout: 20
+12-12 02:14:19.857 I/ActivityTaskManager(  637): Displayed dev.pixelvault.pixelvault/.MainActivity for user 0: +1s93ms
+12-12 02:14:19.857 I/ActivityTaskManager(  637): Fully drawn dev.pixelvault.pixelvault/.MainActivity: +1s93ms
+12-12 02:14:19.880 D/BaseDepthController( 1412): setSurface:
+12-12 02:14:19.880 D/BaseDepthController( 1412): 	mWaitingOnSurfaceValidity: false
+12-12 02:14:19.880 D/BaseDepthController( 1412): 	mBaseSurface: null
+12-12 02:14:19.881 D/BaseDepthController( 1412): mSurface is null and mCurrentBlur is: 0
+12-12 02:14:19.882 D/StateManager( 1412): goToState - fromState: Normal, toState: Normal, partial trace:
+12-12 02:14:19.882 D/StateManager( 1412): 	at com.android.launcher3.statemanager.StateManager.moveToRestState(StateManager.java:463)
+12-12 02:14:19.882 D/StateManager( 1412): 	at com.android.launcher3.statemanager.StateManager.moveToRestState(StateManager.java:454)
+12-12 02:14:19.882 D/StateManager( 1412): 	at com.android.launcher3.statemanager.StatefulActivity.onStop(StatefulActivity.java:120)
+12-12 02:14:19.883 D/StatsLog( 1412): LAUNCHER_ONSTOP
+12-12 02:14:19.884 I/ImeTracker(  637): dev.pixelvault.pixelvault:feefce9d: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-12 02:14:19.885 D/InsetsController( 2699): hide(ime(), fromIme=false)
+12-12 02:14:19.885 I/ImeTracker( 2699): dev.pixelvault.pixelvault:feefce9d: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-12 02:14:19.892 I/netd    (  433): tetherGetStats() -> {[]} <0.48ms>
+12-12 02:14:19.896 I/AppWidgetServiceImpl(  637): setAppWidgetHidden() 0
+12-12 02:14:19.898 I/ImeTracker(  637): system_server:4bea08d8: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-12 02:14:19.898 I/ImeTracker(  637): system_server:4bea08d8: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-12 02:14:19.905 D/BackgroundInstallControlService(  637): Package event received: 0
+12-12 02:14:20.130 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@781ed; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(245, 12 - 245, 12); boundsInWindow: Rect(245, 12 - 245, 12); packageName: com.android.systemui; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:20.131 D/Maestro ( 2616): View hierarchy received in 579 ms
+12-12 02:14:20.388 D/Maestro ( 2616): Requesting view hierarchy
+12-12 02:14:20.389 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:20.389 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:20.423 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8719; boundsInParent: Rect(0, 0 - 320, 48); boundsInScreen: Rect(0, 592 - 320, 640); boundsInWindow: Rect(0, 592 - 320, 640); packageName: dev.pixelvault.pixelvault; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: android:id/navigationBarBackground; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:20.471 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@781ed; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(245, 12 - 245, 12); boundsInWindow: Rect(245, 12 - 245, 12); packageName: com.android.systemui; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:20.472 D/Maestro ( 2616): View hierarchy received in 84 ms
+12-12 02:14:20.619 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:20.622 D/UiDevice( 2616): Waiting 500ms for window update of package dev.pixelvault.pixelvault.
+12-12 02:14:21.168 W/UiDevice( 2616): Timed out waiting 500ms on window update.
+12-12 02:14:21.168 W/UiDevice( 2616): java.util.concurrent.TimeoutException: Expected event not received before timeout, events: []
+12-12 02:14:21.168 W/UiDevice( 2616): 	at android.app.UiAutomation.executeAndWaitForEvent(UiAutomation.java:1204)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at androidx.test.uiautomator.UiDevice.waitForWindowUpdate(UiDevice.java:1253)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at dev.mobile.maestro.Service.isWindowUpdating(MaestroDriverService.kt:361)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at maestro_android.MaestroDriverGrpc$MethodHandlers.invoke(MaestroDriverGrpc.java:965)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:355)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:867)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-12 02:14:21.168 W/UiDevice( 2616): 	at java.lang.Thread.run(Thread.java:1119)
+12-12 02:14:21.234 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:21.235 D/UiDevice( 2616): Waiting 500ms for window update of package dev.pixelvault.pixelvault.
+12-12 02:14:21.735 W/UiDevice( 2616): Timed out waiting 500ms on window update.
+12-12 02:14:21.735 W/UiDevice( 2616): java.util.concurrent.TimeoutException: Expected event not received before timeout, events: []
+12-12 02:14:21.735 W/UiDevice( 2616): 	at android.app.UiAutomation.executeAndWaitForEvent(UiAutomation.java:1204)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at androidx.test.uiautomator.UiDevice.waitForWindowUpdate(UiDevice.java:1253)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at dev.mobile.maestro.Service.isWindowUpdating(MaestroDriverService.kt:361)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at maestro_android.MaestroDriverGrpc$MethodHandlers.invoke(MaestroDriverGrpc.java:965)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:355)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:867)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1156)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:651)
+12-12 02:14:21.735 W/UiDevice( 2616): 	at java.lang.Thread.run(Thread.java:1119)
+12-12 02:14:21.873 D/Maestro ( 2616): Requesting view hierarchy
+12-12 02:14:21.877 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:21.877 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:21.884 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8719; boundsInParent: Rect(0, 0 - 320, 48); boundsInScreen: Rect(0, 592 - 320, 640); boundsInWindow: Rect(0, 592 - 320, 640); packageName: dev.pixelvault.pixelvault; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: android:id/navigationBarBackground; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:21.902 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@781ed; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(245, 12 - 245, 12); boundsInWindow: Rect(245, 12 - 245, 12); packageName: com.android.systemui; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:21.904 D/Maestro ( 2616): View hierarchy received in 31 ms
+12-12 02:14:22.013 D/TaskbarManager( 1412): dispatchTouchEvent:  displayId=0 isDefaultDisplay=true
+12-12 02:14:22.062 E/TaskPersister(  637): File error accessing recents directory (directory doesn't exist?).
+12-12 02:14:22.167 W/WindowOnBackDispatcher( 2699): sendCancelIfRunning: isInProgress=false callback=lv@34dab36
+12-12 02:14:22.168 D/CoreBackPreview(  637): Window{157b4c2 u0 dev.pixelvault.pixelvault/dev.pixelvault.pixelvault.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4b52746, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-12 02:14:22.502 D/WifiClientModeImpl[24455:wlan0](  637): updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=2 freq=2437 RxLinkSpeed=2
+12-12 02:14:22.502 D/WifiDataStall(  637): tx tput in kbps: 37000
+12-12 02:14:22.502 D/WifiDataStall(  637): rx tput in kbps: 37000
+12-12 02:14:22.502 V/WifiConfigManager(  637): Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-12 02:14:22.502 D/WifiThroughputPredictor(  637):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-12 02:14:22.502 D/WifiThroughputPredictor(  637):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-12 02:14:22.502 D/WifiThroughputPredictor(  637):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-12 02:14:22.502 D/WifiThroughputPredictor(  637):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-12 02:14:22.502 D/WifiThroughputPredictor(  637):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-12 02:14:22.502 D/WifiThroughputPredictor(  637):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-12 02:14:22.502 D/WifiThroughputPredictor(  637):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-12 02:14:22.502 D/WifiThroughputPredictor(  637):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-12 02:14:22.502 D/WifiScoreCard(  637): BSSID update SIGNAL_POLL ID: 1620963622 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 2Mbps, Tx Link speed: 2Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-12 02:14:22.502 D/WifiScoreCard(  637): txRate: 1 txSpeed: 2
+12-12 02:14:22.502 D/WifiScoreCard(  637): network update SIGNAL_POLL "AndroidWifi" ID: 1945526052 RSSI -50 txSpeed -1
+12-12 02:14:22.503 D/WifiClientModeImpl[24455:wlan0](  637):  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=2 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3002] from screen [on:0 period:1745332775] score=60
+12-12 02:14:22.681 D/Maestro ( 2616): Requesting view hierarchy
+12-12 02:14:22.682 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:22.682 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:22.697 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8719; boundsInParent: Rect(0, 0 - 320, 48); boundsInScreen: Rect(0, 592 - 320, 640); boundsInWindow: Rect(0, 592 - 320, 640); packageName: dev.pixelvault.pixelvault; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: android:id/navigationBarBackground; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:22.714 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@781ed; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(245, 12 - 245, 12); boundsInWindow: Rect(245, 12 - 245, 12); packageName: com.android.systemui; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:22.715 D/Maestro ( 2616): View hierarchy received in 34 ms
+12-12 02:14:22.840 D/Maestro ( 2616): Requesting view hierarchy
+12-12 02:14:22.843 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:22.843 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:22.850 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8719; boundsInParent: Rect(0, 0 - 320, 48); boundsInScreen: Rect(0, 592 - 320, 640); boundsInWindow: Rect(0, 592 - 320, 640); packageName: dev.pixelvault.pixelvault; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: android:id/navigationBarBackground; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:22.866 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@781ed; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(245, 12 - 245, 12); boundsInWindow: Rect(245, 12 - 245, 12); packageName: com.android.systemui; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:22.870 D/Maestro ( 2616): View hierarchy received in 29 ms
+12-12 02:14:22.951 D/Maestro ( 2616): Requesting view hierarchy
+12-12 02:14:22.952 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:22.952 W/QueryController( 2616): Could not detect idle state.
+12-12 02:14:22.958 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8719; boundsInParent: Rect(0, 0 - 320, 48); boundsInScreen: Rect(0, 592 - 320, 640); boundsInWindow: Rect(0, 592 - 320, 640); packageName: dev.pixelvault.pixelvault; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: android:id/navigationBarBackground; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:22.980 I/Maestro ( 2616): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@781ed; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(245, 12 - 245, 12); boundsInWindow: Rect(245, 12 - 245, 12); packageName: com.android.systemui; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-12 02:14:22.981 D/Maestro ( 2616): View hierarchy received in 30 ms
+12-12 02:14:23.506 D/OomAdjuster(  637): Not killing cached processes
+12-12 02:14:23.522 I/netd    (  433): tetherGetStats() -> {[]} <0.56ms>
+12-12 02:14:23.953 I/logd    (    0): logdr: UID=2000 GID=2000 PID=2740 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
