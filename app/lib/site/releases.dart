@@ -14,6 +14,7 @@ class SiteRelease {
     required this.commit,
     this.notes = '',
     this.files = const [],
+    this.prerelease = false,
   });
 
   final String tag;
@@ -25,6 +26,16 @@ class SiteRelease {
   final String commit;
   final String notes;
   final List<ReleaseFile> files;
+
+  /// A test build ("apk"), not a version: the landing leaves it out.
+  final bool prerelease;
+
+  /// "1.0.0" for a numbered tag (`v1.0.0`), else the commit, else the tag.
+  String get version {
+    final m = RegExp(r'^v?(\d+\.\d+\.\d+\S*)$').firstMatch(tag);
+    if (m != null) return m.group(1)!;
+    return shortCommit.isNotEmpty ? shortCommit : tag;
+  }
 
   String get shortCommit => commit.length >= 7 ? commit.substring(0, 7) : commit;
 
@@ -48,11 +59,12 @@ class SiteRelease {
       commit: commit is String && RegExp(r'^[0-9a-f]{7,40}$').hasMatch(commit) ? commit : '',
       notes: json['body'] is String ? json['body']! as String : '',
       files: [if (assets is List) ...assets.map(ReleaseFile.fromGitHub).nonNulls],
+      prerelease: json['prerelease'] == true,
     );
   }
 
-  /// Parses the whole list, newest first. Drafts and anything unreadable are
-  /// left out; bad JSON gives an empty list.
+  /// Parses the whole list, newest first. Drafts, test builds (prereleases)
+  /// and anything unreadable are left out; bad JSON gives an empty list.
   static List<SiteRelease> parseAll(String source) {
     if (source.trim().isEmpty) return const [];
     final Object? json;
@@ -64,7 +76,7 @@ class SiteRelease {
     if (json is! List) return const [];
     final out = [
       for (final r in json)
-        if (!(r is Map && r['draft'] == true)) ?fromGitHub(r),
+        if (!(r is Map && (r['draft'] == true || r['prerelease'] == true))) ?fromGitHub(r),
     ]..sort((a, b) => b.published.compareTo(a.published));
     return out;
   }

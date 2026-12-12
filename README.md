@@ -11,7 +11,7 @@
 
 <p>
   <a href="https://danielsacosta.github.io/PixelVault/"><img alt="Sitio web" src="https://img.shields.io/badge/sitio-PixelVault-A493FF?style=for-the-badge&labelColor=EDEBF2"></a>
-  <a href="https://github.com/danielsacosta/PixelVault/releases/tag/apk"><img alt="Descargar APK" src="https://img.shields.io/badge/descargar-APK-A493FF?style=for-the-badge&logo=android&logoColor=0E0D12&labelColor=EDEBF2"></a>
+  <a href="https://github.com/danielsacosta/PixelVault/releases/latest"><img alt="Descargar APK" src="https://img.shields.io/badge/descargar-APK-A493FF?style=for-the-badge&logo=android&logoColor=0E0D12&labelColor=EDEBF2"></a>
 </p>
 
 <p>
@@ -85,7 +85,7 @@ Cada formato tiene su propia animación de sellado y revelado, y todo lo sellado
 
 **Sitio:** [danielsacosta.github.io/PixelVault](https://danielsacosta.github.io/PixelVault/) muestra cómo funciona, con la misma animación de la app, y todas las versiones para descargar.
 
-**Android:** baja el APK desde el [Release `apk`](https://github.com/danielsacosta/PixelVault/releases/tag/apk). Siempre es la última versión de `main`, para arm64, arm y x64. Al instalarlo, permite "instalar apps de origen desconocido".
+**Android:** baja el APK desde la [página](https://danielsacosta.github.io/PixelVault/) o desde la [última versión](https://github.com/danielsacosta/PixelVault/releases/latest), para arm64, arm y x64 (Android 7 o más). El Release `apk` es el build de prueba de `main`. Al instalarlo, permite "instalar apps de origen desconocido".
 
 iOS compila desde el código. Todavía no hay versión en tiendas.
 
@@ -124,7 +124,7 @@ Verificar:
 ```bash
 tool/check.sh                                # formato, lint, tests y cobertura (Rust + Dart), en local
 tool/device.sh run "smoke maestro e2e:full"  # la app real en Android 16 (GitHub Actions + Maestro)
-tool/release.sh                              # compila el APK y lo publica en el Release `apk`
+tool/release.sh [version]                    # compila el APK: build de prueba `apk`, o versión v<pubspec>
 ```
 
 **Calidad:** cobertura mínima del 90 % en el motor y del 85 % en la app, pruebas de punta a punta sobre el APK real en un emulador Android 16, y un guardia en el pre-push que rechaza cualquier cambio que debilite las pruebas.

@@ -82,7 +82,11 @@ Nada corre en cada push ([ADR 0007](adr/0007-sin-ci-remoto.md)). Todo se verific
 
 `android-device.yml` ([ADR 0008](adr/0008-dispositivo-android-en-actions.md)) es un emulador Android 16 (API 36) con KVM en un runner de Actions. Se maneja desde la sesión con `tool/device.sh` y prueba el commit ya empujado.
 
-`android-apk.yml` también se lanza solo a pedido, con `tool/release.sh`: compila el APK release para arm64, arm y x64 (firmado con la clave de depuración) y lo publica en el Release `apk` de GitHub. Hay un solo Release: cada build lo reemplaza. `tool/release.sh get` baja el actual a `.logs/apk/`. Los APK nunca se guardan en ramas.
+`android-apk.yml` también se lanza solo a pedido, con `tool/release.sh`: compila el APK release para arm64, arm y x64 (firmado con la clave de depuración) y lo publica:
+- **Prueba** (`tool/release.sh`): en el Release `apk`, marcado prerelease. Hay uno solo: cada build lo reemplaza. Es el que se pasa al teléfono para probar; la landing no lo muestra.
+- **Versión** (`tool/release.sh version`): en un Release nuevo `v<versión de app/pubspec.yaml>`, marcado como el último, que nunca se borra. Si ese número ya existe, se niega: primero se sube la versión del pubspec. La landing ofrece el último y lista los anteriores.
+
+`tool/release.sh get` baja el build de prueba actual a `.logs/apk/`. Los APK nunca se guardan en ramas.
 
 | Comando | Qué hace |
 |---|---|

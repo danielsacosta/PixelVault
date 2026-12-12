@@ -72,6 +72,8 @@ class _DemoStageState extends State<DemoStage> with SingleTickerProviderStateMix
     CarrierKind.video => (DemoMedia.filmScene(), DemoMedia.frames.first),
   };
 
+  Widget _fill(bool bounded, Widget child) => bounded ? Expanded(child: child) : SizedBox(height: widget.height, child: child);
+
   @override
   Widget build(BuildContext context) {
     final (scene, photo) = _media;
@@ -82,46 +84,49 @@ class _DemoStageState extends State<DemoStage> with SingleTickerProviderStateMix
       builder: (context, _) {
         final beat = DemoBeat.at(_loop.value);
         final direction = beat.sealing ? BitDirection.seal : BitDirection.reveal;
-        return BitStage(
-          link: _link,
-          bits: bits,
-          mode: direction,
-          p: beat.p,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PixelBox(
-                color: PvColors.surface1,
-                padding: const EdgeInsets.all(PvSpace.m),
-                child: BitTape(
-                  bits: bits,
-                  mode: direction,
-                  p: beat.p,
-                  link: _link,
-                  minHeight: 44,
-                  child: Text(DemoMedia.message, style: PvType.body),
-                ),
-              ),
-              const SizedBox(height: PvSpace.m),
-              SizedBox(
-                height: widget.height,
-                child: ClipRect(
-                  child: CarrierView(
-                    photo: photo,
-                    kind: widget.kind,
-                    backdrop: clip == null ? null : Spectrogram(levels: clip.spectrum, columns: clip.columns, rows: clip.rows),
-                    spectrum: clip == null ? null : SpectrumLevels(clip.spectrum, clip.columns, clip.rows),
-                    mode: beat.sealing ? CarrierMode.seal : CarrierMode.reveal,
-                    progress: beat.done ? 1 : beat.p,
-                    done: beat.done,
-                    scene: scene,
+        return LayoutBuilder(
+          builder: (context, box) => BitStage(
+            link: _link,
+            bits: bits,
+            mode: direction,
+            p: beat.p,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PixelBox(
+                  color: PvColors.surface1,
+                  padding: const EdgeInsets.all(PvSpace.m),
+                  child: BitTape(
+                    bits: bits,
+                    mode: direction,
+                    p: beat.p,
                     link: _link,
+                    minHeight: 44,
+                    child: Text(DemoMedia.message, style: PvType.body),
                   ),
                 ),
-              ),
-              const SizedBox(height: PvSpace.s),
-              Text(beat.caption(bits.length), style: PvType.caption),
-            ],
+                const SizedBox(height: PvSpace.m),
+                // In a box of fixed height the picture takes what is left.
+                _fill(
+                  box.hasBoundedHeight,
+                  ClipRect(
+                    child: CarrierView(
+                      photo: photo,
+                      kind: widget.kind,
+                      backdrop: clip == null ? null : Spectrogram(levels: clip.spectrum, columns: clip.columns, rows: clip.rows),
+                      spectrum: clip == null ? null : SpectrumLevels(clip.spectrum, clip.columns, clip.rows),
+                      mode: beat.sealing ? CarrierMode.seal : CarrierMode.reveal,
+                      progress: beat.done ? 1 : beat.p,
+                      done: beat.done,
+                      scene: scene,
+                      link: _link,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: PvSpace.s),
+                Text(beat.caption(bits.length), style: PvType.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ],
+            ),
           ),
         );
       },

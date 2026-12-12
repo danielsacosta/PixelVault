@@ -36,8 +36,11 @@ Future<List<Uri>> _pump(WidgetTester t, {Size size = const Size(1366, 900), List
 }
 
 Future<void> _tap(WidgetTester t, Key key) async {
-  await t.ensureVisible(find.byKey(key));
-  await t.pump(const Duration(milliseconds: 50));
+  // To the middle of the window: the bar floats over the top of the page.
+  await Scrollable.ensureVisible(t.element(find.byKey(key)), alignment: 0.5);
+  // Long enough for what rises into view to settle where it is tapped.
+  await t.pump();
+  await t.pump(const Duration(seconds: 1));
   await t.tap(find.byKey(key));
   await t.pump(const Duration(milliseconds: 50));
 }
@@ -87,18 +90,19 @@ void main() {
     expect(t.getTopLeft(find.byKey(PvKeys.siteSection('downloads'))).dy, lessThan(before - 1000));
   });
 
-  testWidgets('the carrier tabs switch the demo between photo, audio and video', (t) async {
+  testWidgets('the carrier chips take you to the photo, audio and video demos', (t) async {
     await _pump(t);
-    CarrierKind shown() => t.widgetList<DemoStage>(find.byType(DemoStage)).last.kind;
-    expect(shown(), CarrierKind.photo);
+    final stages = find.byType(DemoStage);
+    // The hero shows the photo; then one card per carrier.
+    expect([for (final s in t.widgetList<DemoStage>(stages)) s.kind], [CarrierKind.photo, ...CarrierKind.values]);
     for (final kind in [CarrierKind.audio, CarrierKind.video, CarrierKind.photo]) {
       await _tap(t, PvKeys.siteCarrier(kind.name));
-      await t.pump(const Duration(milliseconds: 500));
-      expect(shown(), kind);
+      await t.pump(const Duration(milliseconds: 700));
+      final top = t.getTopLeft(find.byWidgetPredicate((w) => w is DemoStage && w.kind == kind).last).dy;
+      expect(top, inInclusiveRange(0, 900), reason: kind.name);
     }
-    expect(find.textContaining('tres bandas de la voz'), findsNothing);
-    await _tap(t, PvKeys.siteCarrier('audio'));
     expect(find.textContaining('tres bandas de la voz'), findsOneWidget);
+    expect(t.takeException(), isNull);
     // The demos keep playing: later frames say how far they got.
     await t.pump(const Duration(seconds: 3));
     expect(find.textContaining(RegExp(r'^(Escribiendo|Leyendo) el bit \d+ de 240\.$|^Los 240 bits')), findsWidgets);

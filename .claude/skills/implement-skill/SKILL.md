@@ -95,7 +95,7 @@ Palabras: `smoke` · `maestro` (todos los flujos) · `maestro:<flujo>` · `e2e[:
 
 **Límites:** si tras 3 intentos la causa sigue sin estar clara, detente y reporta lo que sabes (paso, error, captura) en vez de seguir probando a ciegas. No dejes sesiones abiertas: consumen minutos de Actions.
 
-**APK para el teléfono:** `tool/release.sh` compila en Actions el commit empujado (~15 min), lo publica en el Release `apk` de GitHub (uno solo, cada build reemplaza al anterior) y lo baja a `.logs/apk/`. `tool/release.sh get` solo baja el actual. Nunca se guardan APK en ramas.
+**APK para el teléfono:** `tool/release.sh` compila en Actions el commit empujado (~15 min), lo publica en el Release `apk` de GitHub (prerelease de prueba, uno solo, cada build reemplaza al anterior) y lo baja a `.logs/apk/`. `tool/release.sh version` publica en cambio una versión `v<pubspec>` que queda para siempre y sale en la landing: solo cuando la persona lo pide. `tool/release.sh get` solo baja el actual. Nunca se guardan APK en ramas.
 
 **Flujos Maestro** (`app/maestro/*.yaml`): uno por funcionalidad que toque la plataforma, corto, seleccionando por `id:` (el valor de `PvKeys`, expuesto como `Semantics(identifier:)`) y afirmando por texto. Si un widget interactivo no tiene `identifier`, agrégalo con `semanticsId(PvKeys.x)`.
 

@@ -1,6 +1,7 @@
-# Release APK on demand: not CI. Builds every ABI a phone may have and
-# publishes it as the single "apk" GitHub Release, which each build replaces.
-# From the session: tool/release.sh.
+# Release APK on demand: not CI. Builds every ABI a phone may have.
+#   kind=test     the single "apk" prerelease, replaced by each build (to try on the phone)
+#   kind=version  a numbered release v<version of app/pubspec.yaml>, kept for good and shown on the landing
+# From the session: tool/release.sh [version].
 name: android-apk
 on:
   workflow_dispatch:
@@ -8,6 +9,11 @@ on:
       ref:
         description: Branch or commit to build
         default: main
+      kind:
+        description: test (the "apk" prerelease) or version (v<pubspec version>)
+        type: choice
+        options: [test, version]
+        default: test
 permissions:
   contents: write
 concurrency:
@@ -49,15 +55,29 @@ jobs:
           cd app && flutter pub get > /dev/null
       - name: Build
         run: bash tool/apk.sh release
-      - name: Publish the apk release (replaces the previous one)
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          KIND: ${{ inputs.kind || 'test' }}
         run: |
           sha=$(git rev-parse HEAD); short=${sha:0:7}
-          file="/tmp/PixelVault-$short.apk"
-          cp app/build/app/outputs/flutter-apk/app-release.apk "$file"
-          gh release delete apk --cleanup-tag --yes 2>/dev/null || true
-          # The apk branch held the file before releases did: drop it if it is left.
-          gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/apk" 2>/dev/null || true
-          gh release create apk "$file" --target "$sha" --title "PixelVault $short" --notes \
-            "APK release de \`$short\` para arm64, arm y x64, firmado con la clave de depuración. Build: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          build="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [[ "$KIND" == version ]]; then
+            v=$(sed -nE 's/^version: *([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' app/pubspec.yaml)
+            [[ -n "$v" ]] || { echo "::error::no version in app/pubspec.yaml"; exit 1; }
+            if gh release view "v$v" >/dev/null 2>&1; then
+              echo "::error::v$v is already published: raise the version in app/pubspec.yaml"; exit 1
+            fi
+            file="/tmp/PixelVault-$v.apk"
+            cp app/build/app/outputs/flutter-apk/app-release.apk "$file"
+            gh release create "v$v" "$file" --target "$sha" --title "PixelVault $v" --latest --notes \
+              "PixelVault $v para Android 7 o más (arm64, arm y x64), compilado de \`$short\`. Firmado con la clave de depuración: Android te pide permitir apps de origen desconocido. Build: $build"
+          else
+            file="/tmp/PixelVault-$short.apk"
+            cp app/build/app/outputs/flutter-apk/app-release.apk "$file"
+            gh release delete apk --cleanup-tag --yes 2>/dev/null || true
+            # The apk branch held the file before releases did: drop it if it is left.
+            gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/apk" 2>/dev/null || true
+            gh release create apk "$file" --target "$sha" --title "Prueba $short" --prerelease --latest=false --notes \
+              "Compilación de prueba de \`$short\` (arm64, arm y x64), firmada con la clave de depuración. No es una versión: las versiones llevan número. Build: $build"
+          fi

@@ -108,4 +108,5 @@ abstract final class PvKeys {
   static Key siteCarrier(String kind) => Key('site-carrier-$kind');
   static Key siteRelease(String tag) => Key('site-release-$tag');
   static Key siteSection(String id) => Key('site-section-$id');
+  static Key siteFaq(int i) => Key('site-faq-$i');
 }

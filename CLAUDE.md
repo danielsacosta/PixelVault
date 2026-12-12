@@ -27,7 +27,7 @@ App móvil que esconde mensajes cifrados dentro de imágenes, audios y videos. S
 export PATH=/opt/flutter/bin:$HOME/.cargo/bin:$PATH
 tool/check.sh [rust|dart|tool]  # formato + lint + tests + metas de cobertura (el pre-push lo corre completo, tras tool/guard.sh)
 tool/device.sh run|start|send|stop # funcionalidades: Android 16 en Actions, Maestro + E2E (skill §7b)
-tool/release.sh [get]           # APK para el teléfono: Release `apk` de GitHub, baja a .logs/apk/
+tool/release.sh [version|get]   # APK: prueba en el Release `apk` (o versión v<pubspec>), baja a .logs/apk/
 ```
 Los logs completos quedan en `.logs/`: léelos con `grep` o `tail`, nunca enteros.
 El hook `pre-push` (`.githooks/`) rechaza el push si `tool/check.sh` falla: corrige y vuelve a empujar, nunca `--no-verify`. Se activa con `git config core.hooksPath .githooks` (en las sesiones de Claude, solo).
