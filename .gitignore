@@ -12,3 +12,4 @@ app/coverage/
 .idea/
 .DS_Store
 *.sw?
+__pycache__/
