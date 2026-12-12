@@ -17,6 +17,7 @@ App móvil que esconde mensajes cifrados dentro de imágenes, audios y videos. S
 ## Estructura
 - `engine/crates/pv_core`: toda la lógica de negocio (Rust puro). `engine/crates/pv_bridge`: solo FFI.
 - `app/lib/{app,core,engine,data,features/<f>/{domain,application,presentation}}`: Flutter.
+- `app/lib/site/`: la landing en Flutter web (GitHub Pages, `.github/workflows/site.yml`). Solo usa `core/`, nunca el motor.
 - `app/lib/src/rust/`: generado, no se edita. Para regenerar: `cd app && flutter_rust_bridge_codegen generate`.
 - `tool/`: `check.sh`, `coverage.sh`, `apk.sh`, `device.sh` (+ `device-runner.sh`, `device-steps.sh`), `release.sh`.
 - `app/maestro/`: flujos Maestro sobre el APK real.

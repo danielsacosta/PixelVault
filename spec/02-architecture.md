@@ -40,6 +40,7 @@ flowchart TB
 │   │   ├── engine/             EngineGateway + RustEngine + FakeEngine + provider
 │   │   ├── data/               Bóveda, ajustes, conexiones, identidad, almacenamiento cifrado,
 │   │   │                       llavero, MediaPort y CodeScanner
+│   │   ├── site/               Landing en Flutter web (GitHub Pages): no es parte de la app
 │   │   ├── features/<f>/       Una carpeta por funcionalidad
 │   │   │   ├── domain/         Estado inmutable y reglas puras
 │   │   │   ├── application/    Notifier que conecta dominio, motor y datos
@@ -64,6 +65,7 @@ flowchart TB
 | `data` | engine (tipos) | features |
 | `engine/rust_engine.dart` | `src/rust` | — es el **único** archivo que toca el puente |
 | `core` | Flutter, material_ui | features, data, engine |
+| `site` | core, tipos de `engine/engine_gateway.dart`, `package:web` (solo `site/main.dart`) | features, data, `src/rust`, `rust_engine.dart`: la landing nunca carga el motor |
 | `pv_bridge` | pv_core, pv_video | — |
 | `pv_video` | pv_core, openh264, mp4 | lógica de portador, cifrado (los toma de pv_core) |
 | `pv_core` | crates puros (aes-gcm, argon2, reed-solomon, rustfft, symphonia, ropus, num-bigint-dig…) | FFI, I/O, red |

@@ -26,11 +26,11 @@ Traducción en código de la hoja **"Marca y reglas"** del lienzo de diseño. Im
 
 ## Tipografía (`PvType`)
 Una sola fuente pixelada y proporcional: **Pixelify Sans** (OFL, `app/assets/fonts/`). Todo va en peso regular, fácil de leer; solo los contadores grandes (`display`) van en seminegrita. La jerarquía va con tamaño y color. Reemplazó a DotGothic16, que se veía alta y estirada ([ADR 0005](adr/0005-conexiones-solo-para-y-pagina.md)).
-Escala: **28 · 24 · 20 · 17 · 15 · 14** (`display`, `title`, `heading`, `body`, `label`, `caption`). Interlineado en múltiplos de 4 (32 · 28 · 24 · 24 · 20 · 20) y espaciado de letra 0,2: el ritmo vertical cae en la retícula de 4 px.
+Escala: **(44) · 28 · 24 · 20 · 17 · 15 · 14** (`hero` solo en el titular de la landing en pantallas anchas; luego `display`, `title`, `heading`, `body`, `label`, `caption`). Interlineado en múltiplos de 4 (32 · 28 · 24 · 24 · 20 · 20) y espaciado de letra 0,2: el ritmo vertical cae en la retícula de 4 px.
 **Sin microtextos:** nada por debajo de 14 px, sin mayúsculas diminutas. La jerarquía va con tamaño y color.
 
 ## Espacio (`PvSpace`)
-`xs 4 · s 8 · m 12 · l 20 · xl 28` · objetivo táctil mínimo `touch 44`.
+`xs 4 · s 8 · m 12 · l 20 · xl 28 · xxl 56` · `section 96` (entre secciones de la landing) · objetivo táctil mínimo `touch 44`.
 
 ## El píxel como firma
 - **Esquinas en escalón** de 4 px (`PixelClipper`, `PixelBox`). Nada de radios curvos.

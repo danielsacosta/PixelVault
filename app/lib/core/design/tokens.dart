@@ -22,6 +22,9 @@ abstract final class PvColors {
 abstract final class PvType {
   static const family = 'PixelifySans';
   static const _base = TextStyle(fontFamily: family, color: PvColors.ink, height: 1.25, letterSpacing: 0.2);
+
+  /// Only the landing's headline, on wide screens.
+  static final hero = _base.copyWith(fontSize: 44, height: 48 / 44, fontWeight: FontWeight.w600);
   static final display = _base.copyWith(fontSize: 28, height: 32 / 28, fontWeight: FontWeight.w600);
   static final title = _base.copyWith(fontSize: 24, height: 28 / 24);
   static final heading = _base.copyWith(fontSize: 20, height: 24 / 20);
@@ -37,5 +40,9 @@ abstract final class PvSpace {
   static const m = 12.0;
   static const l = 20.0;
   static const xl = 28.0;
+  static const xxl = 56.0;
+
+  /// Between the landing's sections, on wide screens.
+  static const section = 96.0;
   static const touch = 44.0;
 }

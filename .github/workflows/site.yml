@@ -1,0 +1,65 @@
+# The landing page (app/lib/site, Flutter web) on GitHub Pages: not CI.
+# Built with the releases of the moment baked in (PV_RELEASES), so the page
+# never calls GitHub from a visitor's browser. Republishes when the site or
+# the design it uses changes, after every APK release and on demand.
+name: site
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/lib/site/**
+      - app/lib/core/**
+      - app/web/**
+      - app/assets/fonts/**
+      - app/pubspec.lock
+      - .github/workflows/site.yml
+  workflow_run:
+    workflows: [android-apk]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          cache: true
+      - name: Releases of the moment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases?per_page=30" > /tmp/releases.json
+          python3 -c "import json; json.dump({'PV_RELEASES': open('/tmp/releases.json').read()}, open('/tmp/defines.json', 'w'))"
+      - name: Build
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile > /dev/null
+          flutter build web -t lib/site/main.dart --release --no-web-resources-cdn \
+            --base-href "/${{ github.event.repository.name }}/" --dart-define-from-file=/tmp/defines.json
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

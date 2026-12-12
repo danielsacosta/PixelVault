@@ -112,3 +112,12 @@ Cada pantalla corresponde a un tablero del lienzo de diseño. **Criterios de ace
 
 ## 9 · Partes ⏳
 Juntar k de n partes Shamir en un celular para abrir (M6). El candado Partes se ve en el carrusel con "· pronto".
+
+## 10 · Landing (web) ✅
+`app/lib/site/`, publicada en [https://danielsacosta.github.io/PixelVault/](https://danielsacosta.github.io/PixelVault/) por `.github/workflows/site.yml` ([ADR 0012](adr/0012-landing-en-flutter-web.md)). No es una pantalla de la app: es una página web hecha con el mismo Flutter, la misma paleta, la misma letra y los mismos pintores.
+- **Una sola página que se desplaza entera** (`PvScaffold` + un solo `SingleChildScrollView`, nada fijo). No usa `PvPage` porque esa se mide por intrínsecos y esta página es demasiado larga para eso. Hasta 1 080 px de ancho; desde 920 px, dos columnas.
+- **Secciones:** barra (prisma, "Descargar" que baja a las versiones, "Código"), titular con "Descargar para Android" (el APK de la última versión; sin versiones, "Ver versiones") y "Ver el código", Cómo funciona (3 pasos), Tres portadores (pestañas Foto · Audio · Video), Por qué confiar (6 tarjetas), Descargar (una tarjeta por versión, la última marcada "ÚLTIMA") y pie (licencia, GitHub).
+- **Demostraciones** (`DemoStage`): la animación real de sellar y revelar (`CarrierView`, `BitTape`, `BitStage`) en bucle de 16 s: escribe, descansa, lee, descansa. Las imágenes (un paisaje en pixel art y su película) y la frase hablada se generan en Dart (`DemoMedia`, `png.dart`); los bits son 240 bits uniformes derivados del mensaje de ejemplo y se ubican con la geometría del motor (`DemoPlans`). La landing nunca carga el motor.
+- **Versiones:** se leen de la API de GitHub al compilar (`PV_RELEASES`), no desde el navegador de quien visita. Lo ilegible se omite y la página sigue.
+- **Sin terceros al abrirla:** CanvasKit y la fuente van en el mismo sitio (`--no-web-resources-cdn`).
+- **Keys:** `site-nav`, `site-download`, `site-source`, `site-releases`, `site-carrier-<photo|audio|video>`, `site-release-<tag>`, `site-section-<steps|trust|downloads|footer|nav-download|nav-code|footer-license|footer-code>`.

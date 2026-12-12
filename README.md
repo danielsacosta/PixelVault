@@ -10,6 +10,7 @@
 <p><sub>Open-source steganography app: AES-256-GCM encrypted messages hidden in photos, audio and video. Rust engine, Flutter UI, fully offline.</sub></p>
 
 <p>
+  <a href="https://danielsacosta.github.io/PixelVault/"><img alt="Sitio web" src="https://img.shields.io/badge/sitio-PixelVault-A493FF?style=for-the-badge&labelColor=EDEBF2"></a>
   <a href="https://github.com/danielsacosta/PixelVault/releases/tag/apk"><img alt="Descargar APK" src="https://img.shields.io/badge/descargar-APK-A493FF?style=for-the-badge&logo=android&logoColor=0E0D12&labelColor=EDEBF2"></a>
 </p>
 
@@ -81,6 +82,8 @@ Cada formato tiene su propia animación de sellado y revelado, y todo lo sellado
 - **Límites honestos.** La app dice cuánto cabe y dónde no sobrevive. No promete autodestrucción: una copia del archivo siempre puede existir.
 
 ## Descargar
+
+**Sitio:** [danielsacosta.github.io/PixelVault](https://danielsacosta.github.io/PixelVault/) muestra cómo funciona, con la misma animación de la app, y todas las versiones para descargar.
 
 **Android:** baja el APK desde el [Release `apk`](https://github.com/danielsacosta/PixelVault/releases/tag/apk). Siempre es la última versión de `main`, para arm64, arm y x64. Al instalarlo, permite "instalar apps de origen desconocido".
 

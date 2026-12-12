@@ -7,6 +7,7 @@ Writes into .github/assets/:
   logo.svg     the brand prism (same geometry as PrismPainter and the launcher icon)
   banner.png   prism + PIXELVAULT wordmark in Pixelify Sans, on the app background
   social.png   the same at 1280x640, for GitHub's social preview (Settings)
+And app/web/: the landing's favicon and app icons (the prism on the app background).
 And app/maestro/readme/photo.png: the pixel-art photo the screenshot flow hides
 a message in (made here, so it carries no third-party rights).
 """
@@ -144,6 +145,26 @@ def photo():
     return img.resize((w * 5, h * 5), Image.NEAREST)
 
 
+def icon(size, pad):
+    """The prism on the app background, [pad] of the side left around it."""
+    img = Image.new("RGB", (size, size), hex_rgb(BG))
+    d = ImageDraw.Draw(img)
+    u = (size - 2 * pad) // 5
+    o = (size - 5 * u) // 2
+    for c, x, y, w, h in prism_rects(u):
+        d.rectangle([o + x, o + y, o + x + w - 1, o + y + h - 1], fill=hex_rgb(c))
+    return img
+
+
+def web_icons():
+    web = ROOT / "app/web"
+    icon(32, 3).save(web / "favicon.png", optimize=True)
+    for n in (192, 512):
+        icon(n, n // 8).save(web / f"icons/Icon-{n}.png", optimize=True)
+        # Maskable: the launcher may crop to a circle, so keep it in the safe zone.
+        icon(n, n // 4).save(web / f"icons/Icon-maskable-{n}.png", optimize=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "logo.svg").write_text(logo_svg())
@@ -152,6 +173,7 @@ def main():
     dest = ROOT / "app/maestro/readme"
     dest.mkdir(parents=True, exist_ok=True)
     photo().save(dest / "photo.png", optimize=True)
+    web_icons()
 
 
 if __name__ == "__main__":

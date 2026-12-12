@@ -99,4 +99,13 @@ abstract final class PvKeys {
   static const requestSafety = Key('request-safety');
   static const requestAccept = Key('request-accept');
   static const requestDecline = Key('request-decline');
+
+  // landing (lib/site)
+  static const siteNav = Key('site-nav');
+  static const siteDownload = Key('site-download');
+  static const siteSource = Key('site-source');
+  static const siteReleases = Key('site-releases');
+  static Key siteCarrier(String kind) => Key('site-carrier-$kind');
+  static Key siteRelease(String tag) => Key('site-release-$tag');
+  static Key siteSection(String id) => Key('site-section-$id');
 }

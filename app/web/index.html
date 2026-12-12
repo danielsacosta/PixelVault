@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- `flutter build web --base-href /PixelVault/` fills this in (GitHub Pages serves the site under the repo's name). -->
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelVault · Esconde mensajes cifrados en fotos, audios y videos</title>
+  <meta name="description" content="App de código abierto que esconde mensajes cifrados dentro de fotos, audios y videos. Sin servidor y sin cuentas. Steganography app for Android, Rust + Flutter.">
+  <meta name="theme-color" content="#0E0D12">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PixelVault">
+  <meta property="og:description" content="Esconde mensajes cifrados dentro de fotos, audios y videos. Sin servidor y sin cuentas.">
+  <meta property="og:image" content="https://danielsacosta.github.io/PixelVault/social.png">
+  <meta property="og:url" content="https://danielsacosta.github.io/PixelVault/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0E0D12; }
+    /* Until Flutter draws: the prism, in place. */
+    #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #boot img { width: 72px; height: 72px; image-rendering: pixelated; animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .45; } }
+  </style>
+</head>
+<body>
+  <div id="boot"><img src="icons/Icon-192.png" alt="PixelVault"></div>
+  <noscript><p style="color:#EDEBF2;font-family:sans-serif;padding:24px">PixelVault necesita JavaScript para mostrar esta página. El código y las descargas están en <a style="color:#C6BCFF" href="https://github.com/danielsacosta/PixelVault">GitHub</a>.</p></noscript>
+  <script>
+    window.addEventListener('flutter-first-frame', () => document.getElementById('boot')?.remove());
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

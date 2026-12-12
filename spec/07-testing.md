@@ -107,3 +107,6 @@ Requisitos: Android SDK con plataforma 36, build-tools 36 y NDK 28.2.13676358, m
 El dispositivo compila el APK con `tool/apk.sh [release|debug]` (release por defecto, firmado con la clave de debug mientras no haya una de release), que verifica que toda biblioteca que pide `libpv_bridge.so` venga en el APK o sea del sistema. Si falta una, `dlopen` falla en `RustLib.init()` y la app se queda en el splash.
 - `openh264` es C++ y enlaza `libc++_shared.so`, que Android no trae: `app/android/app/build.gradle.kts` la copia del NDK para cada ABI.
 - El script borra `GeneratedPluginRegistrant.java` antes de compilar: el que deja `flutter test` incluye `integration_test` y rompe el release.
+
+## <a id="landing"></a>Landing
+La landing (`app/lib/site/`) se prueba como el resto del Dart, en la sesión: `test/site/` cubre el PNG, las versiones, los medios de las demostraciones y la página en ancho de escritorio y de teléfono (sin desbordes). `.github/workflows/site.yml` solo compila y publica en GitHub Pages: al cambiar la landing, `core/` o `app/web/`, después de cada APK y a pedido. No es CI: no corre pruebas.
